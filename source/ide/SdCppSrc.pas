@@ -22,6 +22,9 @@ interface
 uses
   Classes;
 
+{ the header with "#include <Unit.hpp>" (after the last include, once) }
+function CppAddInclude(const Header, UnitName: string): string;
+
 { the form class a header declares: "class TForm1 : public TForm" -> TForm1 }
 function CppClassOf(const Header: string): string;
 
@@ -88,6 +91,28 @@ begin
   Q := P;
   while (Q <= Length(Header)) and (Header[Q] in ['A'..'Z', 'a'..'z', '0'..'9', '_']) do Inc(Q);
   Result := Copy(Header, P, Q - P);
+end;
+
+function CppAddInclude(const Header, UnitName: string): string;
+var
+  L: TStringList;
+  I, At: Integer;
+begin
+  Result := Header;
+  if (UnitName = '') or
+    (Pos(LowerCase('<' + UnitName + '.hpp>'), LowerCase(Header)) > 0) then Exit;
+  L := TStringList.Create;
+  try
+    L.Text := Header;
+    At := -1;
+    for I := 0 to L.Count - 1 do
+      if Pos('#include', L[I]) = 1 then At := I;
+    if At < 0 then At := 0;
+    L.Insert(At + 1, '#include <' + UnitName + '.hpp>');
+    Result := L.Text;
+  finally
+    L.Free;
+  end;
 end;
 
 function CppAddField(const Header, TypeName, Name: string): string;

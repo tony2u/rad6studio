@@ -1177,13 +1177,25 @@ begin
   Result := DecodeFile(Bytes, E, False);
 end;
 
-{ the header written again; the IDE's text is UTF-8 and the C++ templates are
-  ASCII, which stays the same bytes (a header of another code page with
-  non-ASCII comments is to be written with EncodeFile: later) }
+{ the header written again, in the encoding it had (a BOM or another code page
+  stays); the IDE's text is UTF-8, the file's bytes as its encoding makes them }
 procedure TPageBridge.SetCppHeaderText(const S: string);
+var
+  Raw, Data: string;
+  E: TSdEncoding;
+  Lost: Boolean;
+  FS: TFileStream;
 begin
   if (S = '') or not FileExistsU(CppHeaderFile) then Exit;
-  WriteFileU(CppHeaderFile, S);
+  Raw := ReadFileU(CppHeaderFile);
+  E := FileEncoding(CppHeaderFile, Raw);
+  Data := EncodeFile(S, E, Lost);
+  FS := TFileStream.Create(CppHeaderFile, fmCreate);
+  try
+    if Data <> '' then FS.WriteBuffer(Data[1], Length(Data));
+  finally
+    FS.Free;
+  end;
 end;
 {$ENDIF}
 
@@ -1228,7 +1240,11 @@ begin
     __published section }
   if FPage.IsCpp then
   begin
-    SetCppHeaderText(CppAddField(CppHeaderText, C.ClassName, C.Name));
+    Src := CppHeaderText;
+    { the component's class is declared in <Unit>.hpp: the header includes it }
+    U := ClassUnitName(C.ClassType);
+    if U <> '' then Src := CppAddInclude(Src, U);
+    SetCppHeaderText(CppAddField(Src, C.ClassName, C.Name));
     Exit;
   end;
 {$ENDIF}

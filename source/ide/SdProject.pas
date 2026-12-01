@@ -71,12 +71,18 @@ type
     FDescription: string;                    // {$DESCRIPTION} of a package
     FRunOnly: Boolean;                       // {$RUNONLY}
     FLibrary: Boolean;                       // the source starts with "library"
+    FCpp: Boolean;                           // a C++Builder project (.bpr)
+    FCppExe: string;                         // the .bpr's PROJECT macro: the program it links
     FRequires: TStringList;                  // the requires clause of a package
     FResScripts: TObjectList;                // TProjectResScript: the resource scripts
     function GetUnit(Index: Integer): TProjectUnit;
     function GetResScript(Index: Integer): TProjectResScript;
     function GetDir: string;
     function GetName: string;
+    { a C++Builder project (.bpr): its FILELIST, RESFILES and the macros the build needs }
+{$IFDEF RAD6}
+    procedure ParseBpr(const AFileName: string);
+{$ENDIF}
     { a folder option of Directories/Conditionals as the compiler needs it: $(DELPHI), $(NAME)
       ... expanded (Delphi expands them when it writes the .cfg; dcc32 does not know them) }
     function DirOpt(const Key: string): string;
@@ -116,6 +122,7 @@ type
     function TargetExt: string;              // ... the extension of a program or library (no dot)
     function IsLibrary: Boolean;             // of the source last parsed (Load, ParseSource)
     function IsPackage: Boolean;             // a .dpk
+    function IsCpp: Boolean;                 // a C++Builder project (.bpr)
     function IsRunOnly: Boolean;             // a package with {$RUNONLY}: cannot be installed
     { the folders of a package's .bpl and .dcp: the options (Directories), else Delphi 7's
       (Tools | Environment Options | Library: Projects\Bpl) }
@@ -1940,6 +1947,19 @@ begin
   FFileName := ExpandFileName(AFileName);
   FRenamedFrom := '';
   FreeAndNil(FDof);
+{$IFDEF RAD6}
+  if SameText(ExtractFileExt(FFileName), '.bpr') then
+  begin
+    { a C++Builder project: the .bpr is XML and its options are the macros; the
+      project has no .dof. An empty in-memory one stands for the options the
+      Pascal side of the IDE asks for (OutputDir ...), which stay at their
+      defaults. }
+    FCpp := True;
+    FDof := TMemIniFile.Create(ChangeFileExt(FFileName, '.dof'));
+    ParseBpr(FFileName);
+    Exit;
+  end;
+{$ENDIF}
   New := not FileExists(ChangeFileExt(FFileName, '.dof'));
   FDof := OpenSystemIniFile(ChangeFileExt(FFileName, '.dof'));
   { a project without options starts with the default ones (Project Options | Default) }
@@ -1955,6 +1975,7 @@ procedure TSdProject.Rename(const AFileName: string);
 begin
   if FRenamedFrom = '' then FRenamedFrom := FFileName;
   FFileName := ExpandFileName(AFileName);
+  if FCpp then Exit;
   if FDof <> nil then FDof.Rename(ChangeFileExt(FFileName, '.dof'), False);
 end;
 
@@ -1999,6 +2020,8 @@ var
   R: TProjectResScript;
   Found: Boolean;
 begin
+  { the .bpr's own files are parsed by ParseBpr, not from Pascal source }
+  if FCpp then Exit;
   { a library: decided here once, the idle state of the commands asks for it all the time }
   FLibrary := SourceIsLibrary(Source);
   FLibPrefix := SourceDirective(Source, 'LIBPREFIX', Found);
@@ -2046,6 +2069,170 @@ begin
     Paths.Free;
     Forms.Free;
   end;
+end;
+
+{$IFDEF RAD6}
+{ a C++Builder project: the XML of the .bpr. The FILELIST names the files the
+  Project Manager shows (FORMNAME marks a form's unit), RESFILES the resource
+  scripts, and the PROJECT macro the program the linker writes. The other
+  macros (OBJFILES, PACKAGES, INCLUDEPATH ...) stay in the file: the build runs
+  bpr2mak and make on it, which read the .bpr themselves. }
+procedure TSdProject.ParseBpr(const AFileName: string);
+var
+  Bytes, S, Sub, Tag, Dir, F, Ext: string;
+  E: TSdEncoding;
+  P, Q: Integer;
+  I: Integer;
+  U: TProjectUnit;
+  R: TProjectResScript;
+  L: TStringList;
+
+  { one attribute of a tag's text, as the XML writes it ("" when it is not there) }
+  function AttrOf(const Tag, Name: string): string;
+  var
+    P, Q: Integer;
+  begin
+    Result := '';
+    P := Pos(UpperCase(Name) + '="', UpperCase(Tag));
+    if P = 0 then Exit;
+    Inc(P, Length(Name) + 2);
+    Q := P;
+    while (Q <= Length(Tag)) and (Tag[Q] <> '"') do Inc(Q);
+    Result := Copy(Tag, P, Q - P);
+  end;
+
+  { the value of a macro such as <PROJECT value="Project1.exe"/> }
+  function Macro(const Name: string): string;
+  var
+    A, B: Integer;
+  begin
+    Result := '';
+    A := Pos(UpperCase('<' + Name + ' value="'), UpperCase(S));
+    if A = 0 then Exit;
+    Inc(A, Length(Name) + 9);
+    B := A;
+    while (B <= Length(S)) and (S[B] <> '"') do Inc(B);
+    Result := Copy(S, A, B - A);
+  end;
+
+  procedure SplitNames(const Value: string; L: TStringList);
+  var
+    I: Integer;
+    Cur: string;
+  begin
+    L.Clear;
+    Cur := '';
+    for I := 1 to Length(Value) do
+      if Value[I] in [' ', #9, #13, #10] then
+      begin
+        if Cur <> '' then
+        begin
+          L.Add(Cur);
+          Cur := '';
+        end;
+      end
+      else Cur := Cur + Value[I];
+    if Cur <> '' then L.Add(Cur);
+  end;
+
+begin
+  FUnits.Clear;
+  FResScripts.Clear;
+  FCpp := True;
+  Bytes := ReadFileU(AFileName);
+  E := FileEncoding(AFileName, Bytes);
+  S := DecodeFile(Bytes, E, False);
+  Dir := ExtractFilePath(FFileName);
+  FCppExe := Macro('PROJECT');
+
+  { FILELIST: the .cpp/.c files - the .res entries are the resource scripts below,
+    the headers belong to their .cpp }
+  P := Pos('<FILELIST>', UpperCase(S));
+  if P > 0 then
+  begin
+    Q := Pos('</FILELIST>', UpperCase(S));
+    if Q = 0 then Q := Length(S) + 1;
+    Sub := Copy(S, P + Length('<FILELIST>'), Q - P - Length('<FILELIST>'));
+    while True do
+    begin
+      P := Pos('<FILE ', UpperCase(Sub));
+      if P = 0 then Break;
+      Q := Pos('>', Sub);
+      if Q = 0 then Break;
+      Tag := Copy(Sub, P, Q - P + 1);
+      Delete(Sub, 1, Q);
+      F := AttrOf(Tag, 'FILENAME');
+      Ext := LowerCase(ExtractFileExt(F));
+      if (F = '') or (Ext = '.res') or (Ext = '.rc') or (Ext = '.h') or (Ext = '.hpp') then Continue;
+      U := TProjectUnit.Create;
+      U.Name := AttrOf(Tag, 'UNITNAME');
+      if U.Name = '' then U.Name := ChangeFileExt(ExtractFileName(F), '');
+      U.FileName := ExpandFileName(Dir + F);
+      U.FormName := AttrOf(Tag, 'FORMNAME');
+      FUnits.Add(U);
+    end;
+  end;
+
+  { OBJFILES, when FILELIST named no unit (an old .bpr): Unit1.obj -> Unit1.cpp }
+  if FUnits.Count = 0 then
+  begin
+    L := TStringList.Create;
+    try
+      SplitNames(Macro('OBJFILES'), L);
+      for I := 0 to L.Count - 1 do
+      begin
+        if not SameText(ExtractFileExt(L[I]), '.obj') then Continue;
+        F := ChangeFileExt(L[I], '.cpp');
+        if not FileExists(ExpandFileName(Dir + F)) then
+        begin
+          F := ChangeFileExt(L[I], '.c');
+          if not FileExists(ExpandFileName(Dir + F)) then Continue;
+        end;
+        U := TProjectUnit.Create;
+        U.Name := ChangeFileExt(ExtractFileName(F), '');
+        U.FileName := ExpandFileName(Dir + F);
+        FUnits.Add(U);
+      end;
+    finally
+      L.Free;
+    end;
+  end;
+
+  { RESFILES: the .res scripts (their .rc is what the Project Manager edits) }
+  L := TStringList.Create;
+  try
+    SplitNames(Macro('RESFILES'), L);
+    for I := 0 to L.Count - 1 do
+    begin
+      F := L[I];
+      Ext := LowerCase(ExtractFileExt(F));
+      if (Ext <> '.res') and (Ext <> '.rc') then Continue;
+      R := TProjectResScript.Create;
+      R.FileName := ExpandFileName(Dir + F);
+      R.ResFileName := ChangeFileExt(R.FileName, '.res');
+      R.RelRes := F;
+      R.RelRc := ChangeFileExt(F, '.rc');
+      R.Name := ExtractFileName(F);
+      FResScripts.Add(R);
+    end;
+  finally
+    L.Free;
+  end;
+
+  { a project whose FILELIST named no unit still shows its main source }
+  if (FUnits.Count = 0) and (Macro('MAINSOURCE') <> '') then
+  begin
+    U := TProjectUnit.Create;
+    U.FileName := ExpandFileName(Dir + Macro('MAINSOURCE'));
+    U.Name := ChangeFileExt(ExtractFileName(U.FileName), '');
+    FUnits.Add(U);
+  end;
+end;
+{$ENDIF}
+
+function TSdProject.IsCpp: Boolean;
+begin
+  Result := FCpp;
 end;
 
 function TSdProject.FindUnit(const AFileName: string): TProjectUnit;
@@ -2213,7 +2400,10 @@ end;
 
 function IsProjectFile(const FileName: string): Boolean;
 begin
-  Result := SameText(ExtractFileExt(FileName), '.dpr') or IsPackageFile(FileName);
+  Result := SameText(ExtractFileExt(FileName), '.dpr') or IsPackageFile(FileName)
+{$IFDEF RAD6}
+    or SameText(ExtractFileExt(FileName), '.bpr')
+{$ENDIF};
 end;
 
 function IsPackageFile(const FileName: string): Boolean;
@@ -2389,6 +2579,14 @@ end;
 
 function TSdProject.OutputDir: string;
 begin
+{$IFDEF RAD6}
+  { a C++Builder project: bpr2mak and make put the program where the .bpr says }
+  if FCpp then
+  begin
+    Result := IncludeTrailingPathDelimiter(GetDir);
+    Exit;
+  end;
+{$ENDIF}
   Result := IncludeTrailingPathDelimiter(FullPath(PlatformDirOpt(Self, 'OutputDir')));
 end;
 
@@ -2400,6 +2598,13 @@ end;
 
 procedure TSdProject.MakeOutputDirs;
 begin
+{$IFDEF RAD6}
+  if FCpp then
+  begin
+    ForceDirectories(GetDir);
+    Exit;
+  end;
+{$ENDIF}
   ForceDirectories(OutputDir);
   if UnitOutputDir <> '' then ForceDirectories(UnitOutputDir);
   if IsPackage then
@@ -2411,6 +2616,14 @@ end;
 
 function TSdProject.ExeName: string;
 begin
+{$IFDEF RAD6}
+  if FCpp then
+  begin
+    if FCppExe = '' then Result := GetDir + Name + '.exe'
+    else Result := ExpandFileName(GetDir + FCppExe);
+    Exit;
+  end;
+{$ENDIF}
   if IsPackage then
     // the directives LIBPREFIX and LIBSUFFIX are part of the file name: dclusr + '70' = dclusr70.bpl
     Result := PackageOutputDir + FLibPrefix + Name + FLibSuffix + '.bpl'
@@ -2422,6 +2635,11 @@ end;
   extension (dcc32's -TX), else exe or dll }
 function TSdProject.TargetExt: string;
 begin
+  if FCpp then
+  begin
+    Result := 'exe';
+    Exit;
+  end;
   Result := Trim(OptStr(ThemeSection, 'TargetExt', ''));
   if Copy(Result, 1, 1) = '.' then Delete(Result, 1, 1);
   if Result = '' then
@@ -2572,6 +2790,8 @@ end;
 procedure TSdProject.SaveOptions;
 begin
   if FDof = nil then Exit;
+  { a C++Builder project keeps its options in the .bpr, not a .dof }
+  if FCpp then Exit;
   if IsDefaults then
   begin
     ForceDirectories(ExtractFilePath(DefaultOptionsFile));
@@ -2648,6 +2868,8 @@ var
 
 begin
   if FFileName = '' then Exit;
+  { a C++Builder project: bpr2mak and make take the options from the .bpr }
+  if FCpp then Exit;
   L := TStringList.Create;
   try
     L.Add('-$A' + IntToStr(OptInt('Compiler', 'A', CompilerSwitchDefault('A'))));

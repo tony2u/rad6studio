@@ -1935,6 +1935,10 @@ type
     function CompileProject(P: TSdProject; Build, ForDebug, SyntaxOnly: Boolean; ForRun: Boolean = False): Boolean;
     function CompileNow(P: TSdProject; Build, ForDebug, SyntaxOnly, ForRun: Boolean;
       out Cancelled: Boolean): Boolean;
+{$IFDEF RAD6}
+    { a C++Builder project: bpr2mak makes its .mak, make runs the compiler and linker }
+    function CompileCppProject(P: TSdProject; Build: Boolean): Boolean;
+{$ENDIF}
     procedure AddMessage(const Text: string; Obj: TObject);
     procedure ShowBottom(Index: Integer; Slide: Boolean = True);
     procedure ClearErrorLine;
@@ -2132,10 +2136,16 @@ const
   InspSection = 'PropertyInspector';   // the Object Inspector's ArrangeBy, HiddenCategories (Delphi's)
   UnitFilter = 'Delphi unit (*.pas)|*.pas|Any file (*.*)|*.*';     // Save / Save As of a page
 
-{ the file dialog filter of a project file: a package (.dpk) or a program/library (.dpr) }
+{ the file dialog filter of a project file: a package (.dpk) or a program/library (.dpr,
+  and under RAD6 a C++Builder project, .bpr) }
 function ProjectFilter(Package: Boolean): string;
 begin
-  if Package then Result := 'Delphi package (*.dpk)|*.dpk' else Result := 'Delphi project (*.dpr)|*.dpr';
+  if Package then Result := 'Delphi package (*.dpk)|*.dpk'
+{$IFDEF RAD6}
+  else Result := 'Delphi project (*.dpr)|*.dpr|C++Builder project (*.bpr)|*.bpr';
+{$ELSE}
+  else Result := 'Delphi project (*.dpr)|*.dpr';
+{$ENDIF}
 end;
 
 { ---------------------------------------------------------------- the Open Tools API's host }
@@ -13808,6 +13818,110 @@ begin
   if not Cancelled then OtaAfterCompile(Result);
 end;
 
+{$IFDEF RAD6}
+{ A C++Builder project builds out of the IDE: bpr2mak writes the .mak of the
+  .bpr, make runs bcc32 and ilink32 over it. The tools write in the project's
+  folder, so their output (the compiler's errors included) goes to the Messages
+  view as it is, and the program's name is the .bpr's PROJECT macro (P.ExeName). }
+function TMainForm.CompileCppProject(P: TSdProject; Build: Boolean): Boolean;
+
+  function ShortPathOf(const Path: string): string;
+  var
+    Buf: array[0..MAX_PATH - 1] of Char;
+  begin
+    if GetShortPathName(PChar(ExcludeTrailingPathDelimiter(Path)), Buf, MAX_PATH) > 0 then
+      Result := Buf
+    else
+      Result := ExcludeTrailingPathDelimiter(Path);
+  end;
+
+  { the tool's output into Messages: "Unit1.cpp(12): E2451 ..." is an error,
+    "...(12): W8004 ..." a warning, the banners and progress lines are not }
+  procedure AddOutput(const Text: string);
+  var
+    Lines: TStringList;
+    I, A, B: Integer;
+    S: string;
+  begin
+    Lines := TStringList.Create;
+    try
+      Lines.Text := Text;
+      for I := 0 to Lines.Count - 1 do
+      begin
+        S := Trim(Lines[I]);
+        if S = '' then Continue;
+        if (Pos('Borland C++', S) = 1) or (Pos('MAKE Version', S) = 1) or
+          (Pos('Copyright (c)', S) = 1) or (Pos('Turbo Incremental Link', S) = 1) then Continue;
+        A := Pos('(', S);
+        B := Pos('): ', S);
+        if (A > 0) and (B > A) then
+        begin
+          if Copy(S, B + 3, 1) = 'E' then AddMessage('[Error] ' + S, nil)
+          else if Copy(S, B + 3, 1) = 'W' then AddMessage('[Warning] ' + S, nil)
+          else AddMessage(S, nil);
+        end
+        else if (Pos('Fatal:', S) = 1) or (Pos('Error ', S) = 1) then AddMessage('[Error] ' + S, nil)
+        else AddMessage(S, nil);
+      end;
+    finally
+      Lines.Free;
+    end;
+  end;
+
+var
+  Cmd, OutText, Mak: string;
+  Code: Cardinal;
+begin
+  Result := False;
+  ClearBuildMessages;
+  if EnvOptions.AutosaveEditor then SaveAllPages;
+  { bpr2mak and make read $(BCB) from the environment }
+  SetEnvironmentVariable('BCB', PChar(ShortPathOf(DelphiRoot)));
+  P.MakeOutputDirs;
+  Mak := ChangeFileExt(P.FileName, '.mak');
+  StatusBar.Panels[spMessage].Text := 'Building ' + ExtractFileName(P.FileName) + '...';
+
+  Cmd := '"' + DelphiBin + 'bpr2mak.exe" "' + P.FileName + '"';
+  if not RunConsoleTool(Cmd, P.OutputDir, OutText, Code) then
+  begin
+    AddMessage('[Fatal Error] Cannot run ' + DelphiBin + 'bpr2mak.exe', nil);
+    ShowBottom(BT_MESSAGES);
+    StatusBar.Panels[spMessage].Text := 'Build failed: bpr2mak did not run.';
+    Exit;
+  end;
+  AddOutput(OutText);
+  if (Code <> 0) or not FileExists(Mak) then
+  begin
+    if Code = 0 then AddMessage('[Fatal Error] bpr2mak wrote no ' + ExtractFileName(Mak), nil);
+    ShowBottom(BT_MESSAGES);
+    StatusBar.Panels[spMessage].Text := 'Build failed: bpr2mak.';
+    Exit;
+  end;
+
+  Cmd := '"' + DelphiBin + 'make.exe" ';
+  if Build then Cmd := Cmd + '-B ';
+  Cmd := Cmd + '-f "' + Mak + '"';
+  if not RunConsoleTool(Cmd, P.OutputDir, OutText, Code) then
+  begin
+    AddMessage('[Fatal Error] Cannot run ' + DelphiBin + 'make.exe', nil);
+    ShowBottom(BT_MESSAGES);
+    StatusBar.Panels[spMessage].Text := 'Build failed: make did not run.';
+    Exit;
+  end;
+  AddOutput(OutText);
+  Result := (Code = 0) and FileExists(P.ExeName);
+  if Result then
+    StatusBar.Panels[spMessage].Text := 'Build succeeded: ' + ExtractFileName(P.ExeName)
+  else
+  begin
+    if Code = 0 then
+      AddMessage('[Fatal Error] make reported success, but ' + P.ExeName + ' is not there', nil);
+    StatusBar.Panels[spMessage].Text := 'Build failed.';
+  end;
+  ShowBottom(BT_MESSAGES);
+end;
+{$ENDIF}
+
 { compiles a project of the group as the editor has its files (CompileTarget). Cancelled: the
   experts were not told of a compile - it could not start, or an expert's BeforeCompile stopped
   it - and get no AfterCompile }
@@ -13848,6 +13962,15 @@ begin
   Result := False;
   Cancelled := True;
   if (P = nil) or FCompiler.Running then Exit;
+{$IFDEF RAD6}
+  { a C++Builder project: the Pascal compiler's path below does not apply }
+  if P.IsCpp then
+  begin
+    Result := CompileCppProject(P, Build);
+    Cancelled := False;
+    Exit;
+  end;
+{$ENDIF}
   { an edit of the Code Explorer's New or Rename ends unchanged (Delphi's BeforeCompile) }
   FCodeExp.CancelEdit;
   ClearErrorLine;

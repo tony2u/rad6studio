@@ -290,6 +290,9 @@ begin
   if (E = '.pas') or (E = '.inc') then Result := iiUnit
   else if E = '.dfm' then Result := iiForm
   else if E = '.dpr' then Result := iiProject
+{$IFDEF RAD6}
+  else if E = '.bpr' then Result := iiProject
+{$ENDIF}
   else if E = '.dpk' then Result := iiPmPackage
   else if E = '.bpg' then Result := iiPmGroup
   else if (E = '.res') or (E = '.rc') or (E = '.dcr') then Result := iiResources

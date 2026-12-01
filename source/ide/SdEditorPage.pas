@@ -18,7 +18,7 @@ interface
 uses SdOtaD7,
   SdCompat,
   Windows, Messages, SysUtils, Classes, Controls, Forms, ExtCtrls, SdTabStrip,
-  TypInfo, SdSciDefs, SdSciEdit, SdEncoding, SdCodeInsight, SdDocComment, SdUnused, SdInspect, SdCodeLens, SdSciPeek, SdFormSrc, SdCompletion, SdDesignHost, SdKeymaps,
+  TypInfo, SdSciDefs, SdSciEdit, SdEncoding, SdCodeInsight, SdDocComment, SdUnused, SdInspect, SdCodeLens, SdSciPeek, SdFormSrc, SdCompletion, SdDesignHost, SdKeymaps, SdCppSrc,
   SdFormDesigner, SdDesignUndo, SdDiagram, SdFileNames, SdHints, SdDbgEval, SdPageBar, SdZoom, SdHistory,
   SdHistoryFrame, SdRichView, SdUnitGraph;
 
@@ -146,6 +146,12 @@ type
   TPageBridge = class(TSdSourceBridge)
   private
     FPage: TEditorPage;
+{$IFDEF RAD6}
+    { the .h beside a C++ page: its text, and it written again }
+    function CppHeaderFile: string;
+    function CppHeaderText: string;
+    procedure SetCppHeaderText(const S: string);
+{$ENDIF}
   public
     function GetUnitName: string; override;
     function GetUnitFileName: string; override;
@@ -542,6 +548,10 @@ type
     { the mark its tab shows (the main form sets the tab's title and this together) }
     property TabMarked: Boolean read FTabMarked write FTabMarked;
     function IsUnitFile: Boolean;
+{$IFDEF RAD6}
+    { a C++Builder source: its form (if any) is designed from the .dfm beside it }
+    function IsCpp: Boolean;
+{$ENDIF}
     { 1-based; Col is the column of code insight and the parser (the bytes of the line before
       the place + 1: tabs and characters of several bytes as they count there). A column as the
       user sees it (tabs to their stops) is Editor.GotoLineCol's. }
@@ -1149,6 +1159,34 @@ end;
 
 { ---------------------------------------------------------------- TPageBridge }
 
+{$IFDEF RAD6}
+function TPageBridge.CppHeaderFile: string;
+begin
+  Result := ChangeFileExt(FPage.FFileName, '.h');
+end;
+
+function TPageBridge.CppHeaderText: string;
+var
+  Bytes: string;
+  E: TSdEncoding;
+begin
+  Result := '';
+  if not FileExistsU(CppHeaderFile) then Exit;
+  Bytes := ReadFileU(CppHeaderFile);
+  E := FileEncoding(CppHeaderFile, Bytes);
+  Result := DecodeFile(Bytes, E, False);
+end;
+
+{ the header written again; the IDE's text is UTF-8 and the C++ templates are
+  ASCII, which stays the same bytes (a header of another code page with
+  non-ASCII comments is to be written with EncodeFile: later) }
+procedure TPageBridge.SetCppHeaderText(const S: string);
+begin
+  if (S = '') or not FileExistsU(CppHeaderFile) then Exit;
+  WriteFileU(CppHeaderFile, S);
+end;
+{$ENDIF}
+
 function TPageBridge.GetUnitName: string;
 begin
   Result := FPage.UnitName;
@@ -1185,6 +1223,15 @@ procedure TPageBridge.ComponentAdded(C: TComponent);
 var
   Src, Old, U: string;
 begin
+{$IFDEF RAD6}
+  { a C++Builder form unit: the component's field goes into the header's
+    __published section }
+  if FPage.IsCpp then
+  begin
+    SetCppHeaderText(CppAddField(CppHeaderText, C.ClassName, C.Name));
+    Exit;
+  end;
+{$ENDIF}
   Src := FPage.GetSource;
   Old := Src;
   FSAddField(Src, FPage.FFormClass, C.Name, C.ClassName);
@@ -1208,6 +1255,13 @@ procedure TPageBridge.ComponentRemoved(const AName: string);
 var
   Src, Old: string;
 begin
+{$IFDEF RAD6}
+  if FPage.IsCpp then
+  begin
+    SetCppHeaderText(CppRemoveField(CppHeaderText, AName));
+    Exit;
+  end;
+{$ENDIF}
   Src := FPage.GetSource;
   Old := Src;
   FSRemoveField(Src, FPage.FFormClass, AName);
@@ -1219,6 +1273,14 @@ var
   Src, Old: string;
   I: Integer;
 begin
+{$IFDEF RAD6}
+  if FPage.IsCpp then
+  begin
+    SetCppHeaderText(CppRenameField(CppHeaderText, OldName, NewName));
+    if IDE <> nil then IDE.ComponentRenamed(FPage, OldName, NewName);
+    Exit;
+  end;
+{$ENDIF}
   Src := FPage.GetSource;
   Old := Src;
   FSRenameField(Src, FPage.FFormClass, OldName, NewName);
@@ -1235,6 +1297,19 @@ procedure TPageBridge.RootRenamed(const OldName, NewName, OldClass, NewClass: st
 var
   Src, Old: string;
 begin
+{$IFDEF RAD6}
+  if FPage.IsCpp then
+  begin
+    SetCppHeaderText(CppRenameClass(CppHeaderText, OldClass, NewClass));
+    Src := FPage.GetSource;
+    Old := Src;
+    Src := CppRenameClass(Src, OldClass, NewClass);
+    if Src <> Old then FPage.SourceEdit(Src, Old, True);
+    FPage.FFormClass := NewClass;
+    if IDE <> nil then IDE.FormRenamed(FPage, OldName, NewName, OldClass, NewClass);
+    Exit;
+  end;
+{$ENDIF}
   Src := FPage.GetSource;
   Old := Src;
   FSRenameClass(Src, OldClass, NewClass);
@@ -1252,6 +1327,13 @@ end;
 
 function TPageBridge.MethodExists(const AName: string): Boolean;
 begin
+{$IFDEF RAD6}
+  if FPage.IsCpp then
+  begin
+    Result := CppHasMethod(CppHeaderText, AName);
+    Exit;
+  end;
+{$ENDIF}
   Result := FSMethodExists(FPage.GetSource, FPage.FFormClass, AName);
 end;
 
@@ -1261,6 +1343,12 @@ var
   Params, ResType, Want: string;
   I: Integer;
 begin
+{$IFDEF RAD6}
+  { the header's methods are not offered yet: an existing handler stays in the
+    form file and is shown by the Object Inspector, a new one is created by
+    CreateMethod }
+  if FPage.IsCpp then Exit;
+{$ENDIF}
   Names := TStringList.Create;
   Sigs := TStringList.Create;
   try
@@ -1280,6 +1368,22 @@ var
   Src, Old, Params, ResType: string;
   L, C: Integer;
 begin
+{$IFDEF RAD6}
+  { a C++Builder event handler: its declaration in the header, its body in the
+    .cpp. The VCL's events take Sender (a few take more - those are edited by
+    hand for now). }
+  if FPage.IsCpp then
+  begin
+    Params := 'TObject *Sender';
+    SetCppHeaderText(CppAddDecl(CppHeaderText, AName, Params));
+    Src := FPage.GetSource;
+    Old := Src;
+    Src := CppAddBody(Src, FPage.FFormClass, AName, Params);
+    if Src <> Old then FPage.SourceEdit(Src, Old, True);
+    Result := True;
+    Exit;
+  end;
+{$ENDIF}
   Src := FPage.GetSource;
   Old := Src;
   Params := MethodParamsFromTypeData(TypeData, ResType);
@@ -1334,6 +1438,17 @@ procedure TPageBridge.RenameMethod(const OldName, NewName: string);
 var
   Src, Old: string;
 begin
+{$IFDEF RAD6}
+  if FPage.IsCpp then
+  begin
+    SetCppHeaderText(CppRenameMethod(CppHeaderText, OldName, NewName));
+    Src := FPage.GetSource;
+    Old := Src;
+    Src := CppRenameMethod(Src, OldName, NewName);
+    if Src <> Old then FPage.SourceEdit(Src, Old, True);
+    Exit;
+  end;
+{$ENDIF}
   Src := FPage.GetSource;
   Old := Src;
   if FSRenameMethod(Src, FPage.FFormClass, OldName, NewName) then FPage.SourceEdit(Src, Old, True);
@@ -1343,6 +1458,19 @@ procedure TPageBridge.ShowMethod(const AName: string);
 var
   L, C: Integer;
 begin
+{$IFDEF RAD6}
+  if FPage.IsCpp then
+  begin
+    L := CppMethodLine(FPage.GetSource, FPage.FFormClass, AName);
+    if L > 0 then
+    begin
+      FPage.ShowDesign(False);
+      FPage.FEditor.GotoLineColVirtual(L - 1, 0);
+      if FPage.FEditor.CanFocus then FPage.FEditor.SetFocus;
+    end;
+    Exit;
+  end;
+{$ENDIF}
   if FSFindMethodBody(FPage.GetSource, FPage.FFormClass, AName, L, C) then
   begin
     FPage.ShowDesign(False);
@@ -1568,6 +1696,16 @@ function TEditorPage.IsUnitFile: Boolean;
 begin
   Result := SameText(ExtractFileExt(FFileName), '.pas') or IsProjectFile(FFileName);
 end;
+
+{$IFDEF RAD6}
+function TEditorPage.IsCpp: Boolean;
+var
+  E: string;
+begin
+  E := LowerCase(ExtractFileExt(FFileName));
+  Result := (E = '.cpp') or (E = '.c') or (E = '.cc') or (E = '.cxx');
+end;
+{$ENDIF}
 
 function TEditorPage.FormFileName: string;
 begin
@@ -1892,7 +2030,13 @@ begin
   FDfmText := '';
   FDfmBinary := False;
   FFormClass := '';
-  if SameText(ExtractFileExt(FFileName), '.pas') then
+  if SameText(ExtractFileExt(FFileName), '.pas')
+{$IFDEF RAD6}
+    { a C++Builder form unit: the .dfm beside the .cpp, as the Pascal units have it }
+    or SameText(ExtractFileExt(FFileName), '.cpp')
+    or SameText(ExtractFileExt(FFileName), '.c')
+{$ENDIF}
+  then
   begin
     Dfm := FormFileName;
     if FileExistsU(Dfm) then

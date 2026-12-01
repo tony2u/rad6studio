@@ -131,6 +131,139 @@ exports
   [IO.File]::WriteAllText($mmDpr, $fixed, [Text.Encoding]::ASCII)
 }
 
+# --- BCB6 fixup: the locks of UxTheme -------------------------------------
+# A package that links UxTheme implicitly (it is not in the unit's 'contains'
+# list) gets the code but not its initialization section, so Lock can still be
+# nil when the first theme call arrives. Create it on first use as well.
+$uxDpr = Join-Path $OutDir 'UxTheme.pas'
+if (Test-Path -LiteralPath $uxDpr) {
+  $text = [IO.File]::ReadAllText($uxDpr)
+  $before = @'
+var
+  ThemeLibrary: THandle;
+  ReferenceCount: Integer;
+  Lock: TCriticalSection;
+
+procedure FreeThemeLibrary;
+begin
+  Lock.Enter;
+'@
+  $after = @'
+var
+  ThemeLibrary: THandle;
+  ReferenceCount: Integer;
+  Lock: TCriticalSection;
+
+{ A package that links this unit implicitly (not in its 'contains' list) gets
+  the code but not the initialization section, so Lock can still be nil when
+  the first theme call arrives. Create it lazily as well. }
+procedure EnsureLock;
+begin
+  if Lock = nil then
+    Lock := TCriticalSection.Create;
+end;
+
+procedure FreeThemeLibrary;
+begin
+  EnsureLock;
+  Lock.Enter;
+'@
+  if ($text -notmatch 'Lock: TCriticalSection;') { throw 'UxTheme.pas: Lock not found' }
+  $nl = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
+  $norm = { param($s) $s -replace "`r?`n", $nl }
+  $before = & $norm $before
+  $after = & $norm $after
+  if (-not $text.Contains($before)) { throw 'UxTheme.pas: FreeThemeLibrary not found' }
+  $text = $text.Replace($before, $after)
+  $initBefore = "function InitThemeLibrary: Boolean;`nbegin`n  Lock.Enter;" -replace "`r?`n", $nl
+  $initAfter = "function InitThemeLibrary: Boolean;`nbegin`n  EnsureLock;`n  Lock.Enter;" -replace "`r?`n", $nl
+  if (-not $text.Contains($initBefore)) { throw 'UxTheme.pas: InitThemeLibrary not found' }
+  $text = $text.Replace($initBefore, $initAfter)
+  [IO.File]::WriteAllText($uxDpr, $text)
+}
+
+# --- BCB6 fixup: C++ headers of the units that declare newer SDK types -----
+# C++Builder 6's headers stop at the Windows XP/2003 SDK. The merged units
+# declare the later records, callbacks and unions themselves, but mark them
+# {$EXTERNALSYM}: that tells dcc32's header generator the C++ header already
+# has them, so it writes only the typedefs and the generated .hpp does not
+# compile. Dropping the directive makes dcc32 emit the type. Only the types
+# C++Builder 6 lacks are listed - the ones whose C headers it has keep theirs.
+$sdkTypes = [ordered]@{
+  'commctrl.pas' = @(
+    '_TTGETTITLE', 'BUTTON_IMAGELIST', 'tagNMBCHOTITEM', 'tagBUTTON_SPLITINFO',
+    'tagNMBCDROPDOWN', '_tagEDITBALLOONTIP', 'TASKDIALOG_BUTTON', 'TASKDIALOGCONFIG',
+    'PFTASKDIALOGCALLBACK')
+  'DwmApi.pas' = @('_DWM_BLURBEHIND', '_DWM_THUMBNAIL_PROPERTIES', '_UNSIGNED_RATIO', '_DWM_TIMING_INFO')
+  'shellapi.pas' = @('_NOTIFYICONIDENTIFIER', '_SHSTOCKICONINFO')
+  'shlobj.pas' = @('_SHSTOCKICONINFO', '_tagpropertykey', '_COMDLG_FILTERSPEC')
+  'UxTheme.pas' = @('_WTA_OPTIONS', '_DTTOPTS', '_BP_ANIMATIONPARAMS', '_BP_PAINTPARAMS')
+  'WindowsEx.pas' = @(
+    '_RTL_SRWLOCK', '_RTL_CONDITION_VARIABLE', 'tagCHANGEFILTERSTRUCT', 'tagTOUCHINPUT',
+    'tagGESTUREINFO', 'tagGESTURENOTIFYSTRUCT', 'tagGESTURECONFIG', 'tagPOINTER_INFO',
+    'tagPOINTER_TOUCH_INFO', 'tagPOINTER_PEN_INFO', '_REASON_CONTEXT', '_RTL_RUN_ONCE',
+    '_PROCESSOR_NUMBER', '_MEMORY_PRIORITY_INFORMATION', '_THREAD_POWER_THROTTLING_STATE',
+    '_PROCESS_POWER_THROTTLING_STATE', '_STARTUPINFOEXA', '_STARTUPINFOEXW',
+    '_FILE_BASIC_INFO', '_FILE_STANDARD_INFO', '_FILE_NAME_INFO', '_FILE_RENAME_INFO',
+    '_FILE_DISPOSITION_INFO', '_FILE_DISPOSITION_INFO_EX', '_FILE_ALLOCATION_INFO',
+    '_FILE_END_OF_FILE_INFO', '_FILE_STREAM_INFO', '_FILE_COMPRESSION_INFO',
+    '_FILE_ATTRIBUTE_TAG_INFO', '_FILE_ID_BOTH_DIR_INFO', '_FILE_IO_PRIORITY_HINT_INFO',
+    '_FILE_STORAGE_INFO', '_FILE_ID_128', '_FILE_ID_INFO', 'FILE_ID_DESCRIPTOR',
+    '_WIN32_FIND_STREAM_DATA', 'COPYFILE2_MESSAGE', 'COPYFILE2_EXTENDED_PARAMETERS',
+    '_OVERLAPPED_ENTRY', '_CACHE_DESCRIPTOR', '_SYSTEM_LOGICAL_PROCESSOR_INFORMATION',
+    '_GROUP_AFFINITY', '_PROCESSOR_RELATIONSHIP', '_NUMA_NODE_RELATIONSHIP',
+    '_CACHE_RELATIONSHIP', '_PROCESSOR_GROUP_INFO', '_GROUP_RELATIONSHIP',
+    '_SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX', '_TIME_DYNAMIC_ZONE_INFORMATION',
+    'POWERBROADCAST_SETTING', 'tagRAWINPUTHEADER', 'tagRAWMOUSE', 'tagRAWKEYBOARD',
+    'tagRAWHID', 'tagRAWINPUT', 'tagRAWINPUTDEVICE', 'tagRAWINPUTDEVICELIST',
+    'tagRID_DEVICE_INFO_MOUSE', 'tagRID_DEVICE_INFO_KEYBOARD', 'tagRID_DEVICE_INFO_HID',
+    'tagRID_DEVICE_INFO', 'tagUPDATELAYEREDWINDOWINFO', '_ICONINFOEXA', '_ICONINFOEXW',
+    'DISPLAYCONFIG_RATIONAL', 'DISPLAYCONFIG_2DREGION', 'DISPLAYCONFIG_VIDEO_SIGNAL_INFO',
+    'DISPLAYCONFIG_SOURCE_MODE', 'DISPLAYCONFIG_TARGET_MODE',
+    'DISPLAYCONFIG_DESKTOP_IMAGE_INFO', 'DISPLAYCONFIG_MODE_INFO',
+    'DISPLAYCONFIG_PATH_SOURCE_INFO', 'DISPLAYCONFIG_PATH_TARGET_INFO',
+    'DISPLAYCONFIG_PATH_INFO', 'DISPLAYCONFIG_DEVICE_INFO_HEADER',
+    'DISPLAYCONFIG_SOURCE_DEVICE_NAME', 'DISPLAYCONFIG_TARGET_DEVICE_NAME',
+    'DISPLAYCONFIG_TARGET_PREFERRED_MODE', 'DISPLAYCONFIG_ADAPTER_NAME',
+    '_DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO', '_DISPLAYCONFIG_SDR_WHITE_LEVEL',
+    '_TOKEN_ELEVATION', '_TOKEN_LINKED_TOKEN', '_TOKEN_MANDATORY_LABEL',
+    '_CREDENTIAL_ATTRIBUTEA', '_CREDENTIAL_ATTRIBUTEW', '_CREDENTIALA', '_CREDENTIALW',
+    'PCOPYFILE2_PROGRESS_ROUTINE', 'PRAWINPUT')
+  'winsvc.pas' = @(
+    '_SERVICE_DELAYED_AUTO_START_INFO', '_SERVICE_FAILURE_ACTIONS_FLAG', '_SERVICE_SID_INFO',
+    '_SERVICE_REQUIRED_PRIVILEGES_INFOA', '_SERVICE_REQUIRED_PRIVILEGES_INFOW',
+    '_SERVICE_PRESHUTDOWN_INFO', '_SERVICE_TIMECHANGE_INFO', '_SERVICE_NOTIFY_2A',
+    '_SERVICE_NOTIFY_2W', '_SERVICE_CONTROL_STATUS_REASON_PARAMSA',
+    '_SERVICE_CONTROL_STATUS_REASON_PARAMSW', 'PFN_SC_NOTIFY_CALLBACK')
+}
+foreach ($unit in $sdkTypes.Keys) {
+  $path = Join-Path $OutDir $unit
+  if (-not (Test-Path -LiteralPath $path)) { throw "missing $unit" }
+  $names = $sdkTypes[$unit]
+  $lines = [IO.File]::ReadAllLines($path)
+  $out = New-Object System.Collections.Generic.List[string]
+  $removed = 0
+  foreach ($line in $lines) {
+    if ($line -match '^\s*\{\$EXTERNALSYM\s+(\w+)\}\s*$' -and $names -contains $matches[1]) {
+      $removed++
+      continue
+    }
+    $out.Add($line)
+  }
+  if ($removed -eq 0) { throw "$unit : no EXTERNALSYM removed" }
+  [IO.File]::WriteAllLines($path, $out)
+}
+
+# System.hpp has no PPointer, so the generated WindowsEx.hpp would name a type
+# that C++ does not have; the callback takes a plain Pointer instead
+$wePas = Join-Path $OutDir 'WindowsEx.pas'
+if (Test-Path -LiteralPath $wePas) {
+  $text = [IO.File]::ReadAllText($wePas)
+  $before = '    Context: PPointer): BOOL; stdcall;'
+  if (-not $text.Contains($before)) { throw 'WindowsEx.pas: PINIT_ONCE_FN not found' }
+  [IO.File]::WriteAllText($wePas, $text.Replace($before, '    Context: Pointer): BOOL; stdcall;'))
+}
+
 $report | Export-Csv -LiteralPath (Join-Path $OutDir 'merge-report.csv') -Encoding UTF8
 $conflicted = @($report | Where-Object { $_.Conflicts -gt 0 })
 Write-Output ("merged {0} files; conflicts in {1}" -f $report.Count, $conflicted.Count)

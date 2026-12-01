@@ -112,7 +112,7 @@ $resPath = $resPath -join ';'
 
 function Invoke-Dcc([string[]]$arguments) {
   $log = & $Dcc32 @arguments 2>&1 | Out-String
-  $errors = @($log -split "`r?`n" | Where-Object { $_ -match ': (Error|Fatal): ' })
+  $errors = @($log -split "`r?`n" | Where-Object { $_ -match '^(Error|Fatal) E\d+|\(\d+\) (Error|Fatal): ' })
   [pscustomobject]@{ ExitCode = $LASTEXITCODE; Errors = $errors.Count; Log = $log }
 }
 
@@ -223,11 +223,20 @@ foreach ($u in $units) {
 # records either: THeapStatus is only referenced there).
 $repaired = 0
 foreach ($h in (Get-ChildItem -LiteralPath (Join-Path $OutDir 'hpp') -Filter '*.hpp' -File)) {
-  $text = [IO.File]::ReadAllText($h.FullName)
-  $new = $text -replace 'extern PACKAGE #pragma', '#pragma'
-  $new = $new -replace 'extern PACKAGE struct (\w+);', 'struct $1;'
-  if ($new -ne $text) {
-    [IO.File]::WriteAllText($h.FullName, $new, [Text.Encoding]::ASCII)
+  $lines = [IO.File]::ReadAllLines($h.FullName)
+  $changed = $false
+  for ($i = 0; $i -lt $lines.Count; $i++) {
+    $line = $lines[$i]
+    $new = $line -replace 'extern PACKAGE #pragma', '#pragma'
+    $new = $new -replace 'extern PACKAGE struct (\w+);', 'struct $1;'
+    # dcc32 6.0 writes TCurrencyField.Currency as "__property Currency  =
+    # {default=1};", which C++ reads as the type System::Currency; Borland's
+    # own db.hpp has it lowercased, which compiles
+    $new = $new -replace '__property Currency(\s+= \{default=)', '__property currency$1'
+    if ($new -ne $line) { $lines[$i] = $new; $changed = $true }
+  }
+  if ($changed) {
+    [IO.File]::WriteAllLines($h.FullName, $lines, [Text.Encoding]::ASCII)
     $repaired++
   }
 }

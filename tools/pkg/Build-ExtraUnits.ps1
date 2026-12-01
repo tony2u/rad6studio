@@ -131,7 +131,7 @@ foreach ($unit in $Units) {
   }
   finally { Pop-Location }
 
-  $errors = @($log -split "`r?`n" | Where-Object { $_ -match ': (Error|Fatal): ' })
+  $errors = @($log -split "`r?`n" | Where-Object { $_ -match '^(Error|Fatal) E\d+|\(\d+\) (Error|Fatal): ' })
   if ($code -ne 0 -or $errors.Count -gt 0 -or -not (Test-Path -LiteralPath $dcu)) {
     Write-Output (($log -split "`r?`n" | Select-Object -Last 15) -join "`n")
   }
@@ -162,7 +162,7 @@ if (-not $UnitsOnly) {
     }
     finally { Pop-Location }
 
-    $errors = @($log -split "`r?`n" | Where-Object { $_ -match ': (Error|Fatal): ' })
+    $errors = @($log -split "`r?`n" | Where-Object { $_ -match '^(Error|Fatal) E\d+|\(\d+\) (Error|Fatal): ' })
     if ($code -ne 0 -or $errors.Count -gt 0 -or -not (Test-Path -LiteralPath $dll)) {
       Write-Output (($log -split "`r?`n" | Select-Object -Last 15) -join "`n")
     }

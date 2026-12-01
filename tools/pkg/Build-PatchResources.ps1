@@ -26,7 +26,7 @@ param(
   # directories searched for <name>.rc (and its .manifest), in order
   [string[]]$ResSrcs = @(
     (Join-Path $PSScriptRoot 'resources'),
-    (Join-Path $PSScriptRoot '..\..\work\src\Source\Vcl')
+    (Join-Path $PSScriptRoot '..\..\work\p1\src-bcb6-full')
   ),
   [string]$OutDir = (Join-Path $PSScriptRoot '..\..\work\res\Lib'),
   [string[]]$Names = @('WindowsXP', 'ModernMan', 'ModernManUtf8'),
@@ -38,8 +38,7 @@ $ErrorActionPreference = 'Stop'
 
 if (-not $Brcc32) {
   $candidates = @(
-    'C:\Program Files (x86)\Borland\Delphi6\Bin\brcc32.exe',
-    'C:\Program Files (x86)\Borland\Delphi7\Bin\brcc32.exe'
+    'C:\Program Files (x86)\Borland\CBuilder6\Bin\brcc32.exe'
   )
   $Brcc32 = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 }

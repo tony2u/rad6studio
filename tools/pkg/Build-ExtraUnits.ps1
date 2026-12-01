@@ -1,30 +1,34 @@
 # Build-ExtraUnits.ps1
 #
 # Compiles the units of the modernisation that are in no runtime package, and
-# the two DLLs it brings. Delphi 7 ships the same units as .dcu only (see
-# tools/pkg/extra-units.txt for the ones that are in rtl/vcl): a program that
-# uses one links it in, nothing else needs it, so they are not in a package.
+# the two DLLs it brings. The Delphi 7 units the modernisation adds ship as
+# .dcu only (see tools/pkg/extra-units.txt for the ones that are in rtl/vcl): a
+# program that uses one links it in, nothing else needs it, so they are not in
+# a package.
 #
-#   units : Rtl\Win\{BCrypt,PowrProf,ShLwApi,UserEnv,WinSock2,WtsApi32}
-#           Rtl\Sys\{FastMM4,FastMM4Messages}
-#           Vcl\{ModernMan,ModernManUtf8}
-#   DLLs  : Rtl\Sys\borlndmm.dpr           -> Bin\borlndmm.dll
-#           Rtl\Sys\FastMM_FullDebugMode.dpr -> Bin\FastMM_FullDebugMode.dll
+#   units : BCrypt, PowrProf, ShLwApi, UserEnv, WinSock2, WtsApi32,
+#           FastMM4, FastMM4Messages, ModernMan, ModernManUtf8
+#   DLLs  : borlndmm.dpr           -> borlndmm.dll
+#           FastMM_FullDebugMode.dpr -> FastMM_FullDebugMode.dll
 #
-# Each unit is compiled on its own, from its own directory and by its bare
-# name, so the .dcu records 'ShLwApi.pas' and not this machine's absolute path
-# (the same reason New-DpkFromBpl.ps1 writes bare names). The units are
-# compiled against the packages built by Build-RtlPackages.ps1 - those .dcu,
-# about to be installed, not the ones still in Delphi 6's Lib - so that a unit
-# that uses System or Windows gets the patched ones.
+# Each unit is compiled on its own, by its bare name, so the .dcu records
+# 'ShLwApi.pas' and not this machine's absolute path (the same reason
+# New-DpkFromBpl.ps1 writes bare names). The units are compiled against the
+# packages built by Build-RtlPackages.ps1 - those .dcu, about to be installed,
+# not the ones still in C++Builder 6's Lib\Obj - so that a unit that uses
+# System or Windows gets the patched ones.
 #
 # ModernMan.pas links ModernMan.res ({$R ModernMan.res}), which
-# Build-PatchResources.ps1 makes; it and the Delphi 6 Lib (Controls.res and so
-# on) have to be in -ResourceDirs.
+# Build-PatchResources.ps1 makes; it and C++Builder 6's resources (Controls.res
+# and so on) have to be in -ResourceDirs.
+#
+# borlndmm.dll keeps Borland's export ordinals (cgdide60.bpl imports it by
+# ordinal 2), which C++Builder 6 needs and Delphi 6 did not: see the exports
+# clause of borlndmm.dpr.
 #
 # Example:
-#   .\Build-ExtraUnits.ps1 -OutDir C:\build\extra-rel -CompiledDir C:\build\d6all-03
-#   .\Build-ExtraUnits.ps1 -OutDir C:\build\extra-dbg -CompiledDir C:\build\d6all-03 -DebugInfo -UnitsOnly
+#   .\Build-ExtraUnits.ps1 -OutDir ..\..\work\p1\extra -CompiledDir ..\..\work\p1\build
+#   .\Build-ExtraUnits.ps1 -OutDir ..\..\work\p1\extra-dbg -CompiledDir ..\..\work\p1\build -DebugInfo -UnitsOnly
 
 param(
   [Parameter(Mandatory = $true)][string]$OutDir,
@@ -32,22 +36,23 @@ param(
   # packages' .dcu are taken from here
   [Parameter(Mandatory = $true)][string]$CompiledDir,
   [string]$SourceRoot,
-  [string]$Dcc32 = 'C:\Program Files (x86)\Borland\Delphi6\Bin\dcc32.exe',
-  [string]$D6Lib = 'C:\Program Files (x86)\Borland\Delphi6\Lib',
+  [string]$Dcc32 = 'C:\Program Files (x86)\Borland\CBuilder6\Bin\dcc32.exe',
+  # the .dcu the modernisation does not rebuild are in Lib\Obj; the .res the
+  # units link are in Lib and Lib\Obj
+  [string]$BcbLib = 'C:\Program Files (x86)\Borland\CBuilder6\Lib',
   [string[]]$ResourceDirs,
   [string[]]$Defines = @(),
   [string[]]$Units = @(
-    'Rtl\Win\BCrypt', 'Rtl\Win\PowrProf', 'Rtl\Win\ShLwApi',
-    'Rtl\Win\UserEnv', 'Rtl\Win\WinSock2', 'Rtl\Win\WtsApi32',
-    'Rtl\Sys\FastMM4', 'Rtl\Sys\FastMM4Messages',
-    'Vcl\ModernMan', 'Vcl\ModernManUtf8',
-    # These two are in no Delphi 6 runtime package - ActnMan and dblookup are in
-    # dclact60.bpl (design time) and no package at all, respectively - but they
-    # have a DCU in Lib, which a project links when it uses them: the patch
-    # ships the modernized one the same way d7studio ships ActnMan's.
-    'Vcl\ActnMan', 'Vcl\dblookup'
+    'BCrypt', 'PowrProf', 'ShLwApi', 'UserEnv', 'WinSock2', 'WtsApi32',
+    'FastMM4', 'FastMM4Messages',
+    'ModernMan', 'ModernManUtf8',
+    # These two are in no runtime package - ActnMan is in dclact60.bpl (design
+    # time) and dblookup in no package at all - but they have a DCU in Lib\Obj,
+    # which a project links when it uses them: the patch ships the modernised
+    # one the same way d7studio ships ActnMan's.
+    'ActnMan', 'dblookup'
   ),
-  [string[]]$Projects = @('Rtl\Sys\borlndmm.dpr', 'Rtl\Sys\FastMM_FullDebugMode.dpr'),
+  [string[]]$Projects = @('borlndmm.dpr', 'FastMM_FullDebugMode.dpr'),
   # debug information in the units: the Lib\Debug set of the patch
   [switch]$DebugInfo,
   # units only, no DLLs (the DLLs are the same in both sets)
@@ -56,9 +61,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-if (-not $SourceRoot) { $SourceRoot = Join-Path $repoRoot 'work\src\Source' }
+if (-not $SourceRoot) { $SourceRoot = Join-Path $repoRoot 'work\p1\src-bcb6-full' }
 if (-not $ResourceDirs) {
-  $ResourceDirs = @($D6Lib, (Join-Path $repoRoot 'work\res\Lib'))
+  $ResourceDirs = @($BcbLib, (Join-Path $BcbLib 'Obj'), (Join-Path $repoRoot 'work\res\Lib'))
 }
 
 if (-not (Test-Path -LiteralPath $SourceRoot)) { throw "Missing source tree: $SourceRoot" }
@@ -75,8 +80,8 @@ if ($DebugInfo) {
 }
 
 # every unit path that exists: the patched System first (it is staged in its
-# own directory so that -U cannot pick the one in Lib), then the packages, then
-# Delphi 6's own .dcu for the units the modernisation does not change
+# own directory so that -U cannot pick the one in Lib\Obj), then the packages,
+# then C++Builder 6's own .dcu for the units the modernisation does not change
 $unitDirs = New-Object System.Collections.Generic.List[string]
 $systemDir = Join-Path $CompiledDir '_system'
 if (-not (Test-Path -LiteralPath (Join-Path $systemDir 'System.dcu'))) {
@@ -87,7 +92,7 @@ foreach ($p in @('rtl', 'vcl', 'dbrtl', 'vcldb', 'vclx')) {
   $d = Join-Path $CompiledDir $p
   if (Test-Path -LiteralPath $d) { $unitDirs.Add($d) }
 }
-$unitDirs.Add((Resolve-Path -LiteralPath $D6Lib).Path)
+$unitDirs.Add((Resolve-Path -LiteralPath (Join-Path $BcbLib 'Obj')).Path)
 # source directories, so that a unit the compiler has to compile along the way
 # (no .dcu anywhere) is found: the whole tree, like the package build does
 foreach ($d in (Get-ChildItem -LiteralPath $SourceRoot -Recurse -Directory | Select-Object -ExpandProperty FullName)) {

@@ -16,6 +16,11 @@ param(
   [string]$DelphiBin = 'C:\Program Files (x86)\Borland\CBuilder6\Bin',
   [string]$RuntimeBplDir = "$env:WINDIR\SysWOW64",
   [string]$Dcc32 = 'C:\Program Files (x86)\Borland\CBuilder6\Bin\dcc32.exe',
+  # the modernised RTL's memory manager is FastMM4, so the rebuilt packages need
+  # the FastMM4-based borlndmm.dll (tools/pkg, Build-ExtraUnits.ps1): with
+  # Borland's memory manager, blocks the RTL's FastMM4 handed out reach a
+  # different heap and designide60.bpl dies in its initialization.
+  [string]$RebuiltBorlndmm = '',
   [int]$TimeoutSec = 60
 )
 
@@ -148,6 +153,10 @@ foreach ($n in $runtimeNames) {
 }
 Prepare-Dir $newDir $candidate
 Copy-Item $hostExe $newDir -Force
+if ($RebuiltBorlndmm) {
+  if (-not (Test-Path -LiteralPath $RebuiltBorlndmm)) { throw "Missing $RebuiltBorlndmm" }
+  Copy-Item -LiteralPath $RebuiltBorlndmm (Join-Path $newDir 'borlndmm.dll') -Force
+}
 
 Write-Output "host: $hostExe"
 Write-Output ("baseline runtime: " + (($stock | ForEach-Object { [IO.Path]::GetFileName($_) }) -join ', '))

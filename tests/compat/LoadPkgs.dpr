@@ -276,7 +276,8 @@ begin
         if H = 0 then
         begin
           Inc(Failed);
-          Log(Format('    FAIL load returned 0 (GetLastError=%d)', [GetLastError]));
+          Log(Format('    FAIL load returned 0 (GetLastError=%d: %s)',
+            [GetLastError, SysErrorMessage(GetLastError)]));
           Log('    after : ' + DescribeMemory + ' | ' + DescribeHeap);
           LogLoadedModules;
         end
@@ -290,8 +291,9 @@ begin
         on E: Exception do
         begin
           Inc(Failed);
-          Log(Format('    FAIL %s: %s %s', [E.ClassName, E.Message,
-            DescribeAddress(ExceptAddr)]));
+          Log(Format('    FAIL %s: %s %s (GetLastError=%d: %s)',
+            [E.ClassName, E.Message, DescribeAddress(ExceptAddr),
+             GetLastError, SysErrorMessage(GetLastError)]));
           Log('    after : ' + DescribeMemory + ' | ' + DescribeHeap);
           try
             LogLoadedModules;

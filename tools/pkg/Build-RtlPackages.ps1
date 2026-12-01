@@ -77,13 +77,15 @@ if (-not (Test-Path -LiteralPath $OutDir)) { New-Item -ItemType Directory -Path 
 $OutDir = (Resolve-Path -LiteralPath $OutDir).Path
 
 # all source directories, for -U (interface units of the packages themselves)
-$srcDirs = Get-ChildItem -LiteralPath $SourceRoot -Recurse -Directory |
-  Select-Object -ExpandProperty FullName
+# include the root itself: BCB6 keeps System.pas directly in Source\vcl
+$srcDirs = @($SourceRoot) + @(Get-ChildItem -LiteralPath $SourceRoot -Recurse -Directory |
+  Select-Object -ExpandProperty FullName)
 
 # nothing compiled in the source tree: such a .dcu is in the unit path, and the
 # packages would link it instead of compiling the unit, silently (dcc32 writes
 # one next to System.pas when it compiles SysConst/Types for -Y, for instance).
-$stray = @(Get-ChildItem -LiteralPath $SourceRoot -Recurse -Include *.dcu, *.dcp, *.bpl -File |
+$stray = @(Get-ChildItem -LiteralPath $SourceRoot -Recurse -File |
+  Where-Object { $_.Extension -in '.dcu', '.dcp', '.bpl' } |
   Select-Object -ExpandProperty FullName)
 if ($stray.Count -gt 0) {
   throw ("Compiled files in the source tree (they would be linked instead of the sources):`n  " +

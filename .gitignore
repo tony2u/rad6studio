@@ -26,6 +26,11 @@ source/D6StudioRes.RES
 
 tests/uitest/*.res
 
+# Phase 0 spike outputs
+tests/spikes/rad6-p0/**/*.bin
+tests/spikes/rad6-p0/**/*.RES
+tests/spikes/rad6-p0/**/dcc32u8.cfg
+
 
 # Setup's payload and its output (tools\release\Make-Installer.ps1 makes them)
 /installer/payload/

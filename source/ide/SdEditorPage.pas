@@ -1390,11 +1390,12 @@ var
 begin
 {$IFDEF RAD6}
   { a C++Builder event handler: its declaration in the header, its body in the
-    .cpp. The VCL's events take Sender (a few take more - those are edited by
-    hand for now). }
+    .cpp; the parameters are the event's own (Sender, and whatever else the
+    event passes), as C++ declares them }
   if FPage.IsCpp then
   begin
-    Params := 'TObject *Sender';
+    Params := CppParamsFromDelphi(MethodParamsFromTypeData(TypeData, ResType));
+    if Params = '' then Params := 'TObject *Sender';
     SetCppHeaderText(CppAddDecl(CppHeaderText, AName, Params));
     Src := FPage.GetSource;
     Old := Src;

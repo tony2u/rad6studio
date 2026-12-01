@@ -1189,6 +1189,11 @@ type
     procedure ActNewPackage(Sender: TObject);
     procedure ActNewUnit(Sender: TObject);
     procedure ActNewForm(Sender: TObject);
+{$IFDEF RAD6}
+    { File | New | Form in a C++Builder project: the unit's .h/.cpp/.dfm and the
+      .bpr's entry }
+    procedure NewCppForm(Sender: TObject);
+{$ENDIF}
     procedure ActOpen(Sender: TObject);
     procedure ActOpenProject(Sender: TObject);
     procedure ActSave(Sender: TObject);
@@ -16665,6 +16670,14 @@ var
 begin
   { a form, a data module or a frame: a unit with a .dfm, added to the project }
   if FProject = nil then Exit;
+{$IFDEF RAD6}
+  { a C++Builder project: C++ form units; its .bpr gets the unit }
+  if FProject.IsCpp then
+  begin
+    NewCppForm(Sender);
+    Exit;
+  end;
+{$ENDIF}
   { the repository's New Form: a copy of it }
   if Sender = FileNewVclFormCommand then
   begin
@@ -16701,6 +16714,33 @@ begin
   end;
   AddFormUnit(Src, UnitName, RootName, Code, Dfm, Comment, Sender <> FileNewVclFrameCommand);
 end;
+
+{$IFDEF RAD6}
+{ File | New | Form of an open C++Builder project: the unit's .h/.cpp/.dfm from
+  the C++ templates, its line in the .bpr, then the unit open in the editor }
+procedure TMainForm.NewCppForm(Sender: TObject);
+var
+  Dir, UnitName, FormName, ClassName: string;
+  U: TProjectUnit;
+begin
+  if Sender <> FileNewVclFormCommand then
+  begin
+    { the data module and the frame of a C++ project have no template yet }
+    MessageBox(Handle, PChar('A C++Builder project has forms only so far.'), AppTitle,
+      MB_OK or MB_ICONINFORMATION);
+    Exit;
+  end;
+  Dir := FProject.OutputDir;
+  UnitName := UniqueUnitName('Unit');
+  FormName := UniqueRootName('Form');
+  ClassName := 'T' + FormName;
+  WriteCppFormUnit(Dir, UnitName, FormName, ClassName);
+  FProject.AddCppUnit(UnitName, FormName);
+  RefreshProjectTree;
+  U := FProject.FindUnit(Dir + UnitName + '.cpp');
+  if U <> nil then OpenProjectUnit(U);
+end;
+{$ENDIF}
 
 procedure TMainForm.ActOpen(Sender: TObject);
 var

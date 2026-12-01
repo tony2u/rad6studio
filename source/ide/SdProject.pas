@@ -123,6 +123,11 @@ type
     function IsLibrary: Boolean;             // of the source last parsed (Load, ParseSource)
     function IsPackage: Boolean;             // a .dpk
     function IsCpp: Boolean;                 // a C++Builder project (.bpr)
+{$IFDEF RAD6}
+    { a form unit added to the .bpr (OBJFILES, RESDEPEN, FILELIST); the units
+      are read again }
+    procedure AddCppUnit(const UnitName, FormName: string);
+{$ENDIF}
     function IsRunOnly: Boolean;             // a package with {$RUNONLY}: cannot be installed
     { the folders of a package's .bpl and .dcp: the options (Directories), else Delphi 7's
       (Tools | Environment Options | Library: Projects\Bpl) }
@@ -559,7 +564,7 @@ implementation
 
 uses
   Registry, StrUtils, SdFormSrc, SdFileNames, SdDelphiDir, SdSettings, SdEnvOptions,
-  SdDebuggerOptions, SdPasLex, SdPEHeader, SdResImage;
+  SdDebuggerOptions, SdPasLex, SdPEHeader, SdResImage, SdCppNew;
 
 const
   CRLF = #13#10;
@@ -2227,6 +2232,26 @@ begin
     U.Name := ChangeFileExt(ExtractFileName(U.FileName), '');
     FUnits.Add(U);
   end;
+end;
+{$ENDIF}
+
+{$IFDEF RAD6}
+{ a form unit of a C++Builder project: the .bpr's OBJFILES and RESDEPEN get it,
+  FILELIST a line for it (the Project Manager's unit and its form), and the
+  units are read again }
+procedure TSdProject.AddCppUnit(const UnitName, FormName: string);
+var
+  Bytes, S: string;
+  E: TSdEncoding;
+begin
+  if not FCpp then Exit;
+  Bytes := ReadFileU(FFileName);
+  E := FileEncoding(FFileName, Bytes);
+  S := DecodeFile(Bytes, E, False);
+  S := CppBprAddUnit(S, UnitName, FormName);
+  WriteFileU(FFileName, S);
+  { the units the Project Manager shows, read again }
+  Load(FFileName);
 end;
 {$ENDIF}
 

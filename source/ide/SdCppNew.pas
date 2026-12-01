@@ -28,12 +28,20 @@ uses
   and <UnitName>.dfm (FormName is the form's name, "Form1") }
 procedure WriteCppApplication(const Dir, ProjName, UnitName, FormName: string);
 
+{ writes <Dir><UnitName>.h/.cpp/.dfm: a new form unit of an open project (the
+  .bpr is added to by TSdProject.AddCppUnit) }
+procedure WriteCppFormUnit(const Dir, UnitName, FormName, ClassName: string);
+
 (* the texts, for the tests and for later code generation *)
 function CppProjectBpr(const ProjName, UnitName: string): string;
 function CppMainSource(const ProjName, UnitName, FormName: string): string;
 function CppUnitHeader(const UnitName, FormName, ClassName: string): string;
 function CppUnitSource(const UnitName, FormName, ClassName: string): string;
 function CppFormDfm(const FormName, ClassName: string): string;
+
+{ the .bpr text with a form unit in it: the unit's .obj after OBJFILES, its .dfm
+  after RESDEPEN and its <FILE> line in FILELIST (added once) }
+function CppBprAddUnit(const Text, UnitName, FormName: string): string;
 
 implementation
 
@@ -231,6 +239,50 @@ begin
   WriteText(D + UnitName + '.h', CppUnitHeader(UnitName, FormName, 'T' + FormName));
   WriteText(D + UnitName + '.cpp', CppUnitSource(UnitName, FormName, 'T' + FormName));
   WriteText(D + UnitName + '.dfm', CppFormDfm(FormName, 'T' + FormName));
+end;
+
+procedure WriteCppFormUnit(const Dir, UnitName, FormName, ClassName: string);
+var
+  D: string;
+begin
+  D := IncludeTrailingPathDelimiter(Dir);
+  ForceDirectories(D);
+  WriteText(D + UnitName + '.h', CppUnitHeader(UnitName, FormName, ClassName));
+  WriteText(D + UnitName + '.cpp', CppUnitSource(UnitName, FormName, ClassName));
+  WriteText(D + UnitName + '.dfm', CppFormDfm(FormName, ClassName));
+end;
+
+function CppBprAddUnit(const Text, UnitName, FormName: string): string;
+var
+  S, Entry: string;
+  I: Integer;
+
+  { " Add" after the macro's value, unless the value already names it }
+  procedure AppendMacro(const Name, Add: string);
+  var
+    A, B: Integer;
+    Old: string;
+  begin
+    A := Pos(UpperCase('<' + Name + ' value="'), UpperCase(S));
+    if A = 0 then Exit;
+    Inc(A, Length(Name) + 9);
+    B := A;
+    while (B <= Length(S)) and (S[B] <> '"') do Inc(B);
+    Old := Copy(S, A, B - A);
+    if Pos(LowerCase(Add), LowerCase(Old)) > 0 then Exit;
+    S := Copy(S, 1, B - 1) + ' ' + Add + Copy(S, B, MaxInt);
+  end;
+
+begin
+  S := Text;
+  AppendMacro('OBJFILES', UnitName + '.obj');
+  AppendMacro('RESDEPEN', UnitName + '.dfm');
+  Entry := '      <FILE FILENAME="' + UnitName + '.cpp" FORMNAME="' + FormName +
+    '" UNITNAME="' + UnitName + '" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>'#13#10;
+  I := Pos('</FILELIST>', UpperCase(S));
+  if (I > 0) and (Pos(UpperCase('FILENAME="' + UnitName + '.cpp"'), UpperCase(S)) = 0) then
+    S := Copy(S, 1, I - 1) + Entry + Copy(S, I, MaxInt);
+  Result := S;
 end;
 
 end.

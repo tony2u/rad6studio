@@ -1344,10 +1344,14 @@ var
   I: Integer;
 begin
 {$IFDEF RAD6}
-  { the header's methods are not offered yet: an existing handler stays in the
-    form file and is shown by the Object Inspector, a new one is created by
-    CreateMethod }
-  if FPage.IsCpp then Exit;
+  { a C++Builder unit: the header's methods with the event's parameters; the
+    strings are offered by the Object Inspector's event editor }
+  if FPage.IsCpp then
+  begin
+    Params := CppParamsFromDelphi(MethodParamsFromTypeData(TypeData, ResType));
+    CppEnumMethods(CppHeaderText, Params, Proc);
+    Exit;
+  end;
 {$ENDIF}
   Names := TStringList.Create;
   Sigs := TStringList.Create;

@@ -19,6 +19,9 @@ unit SdCppSrc;
 
 interface
 
+uses
+  Classes;
+
 { the form class a header declares: "class TForm1 : public TForm" -> TForm1 }
 function CppClassOf(const Header: string): string;
 
@@ -49,10 +52,17 @@ function CppMacroValue(const Text, Name: string): string;
   not there) }
 function CppSetMacro(const Text, Name, Value: string): string;
 
+{ a Delphi parameter list ("Sender: TObject; X: Integer") as C++ declares it
+  ("TObject *Sender, int X") - the Object Inspector's handlers are written so }
+function CppParamsFromDelphi(const Params: string): string;
+{ the header's __fastcall methods whose parameters are Params (C++ text), Proc
+  called with each name - the events the Object Inspector offers }
+procedure CppEnumMethods(const Header, Params: string; Proc: TGetStrProc);
+
 implementation
 
 uses
-  Classes, SysUtils;
+  SysUtils;
 
 function EolOf(const Text: string): string;
 begin
@@ -217,6 +227,124 @@ begin
   Q := P;
   while (Q <= Length(Text)) and (Text[Q] <> '"') do Inc(Q);
   Result := Copy(Text, 1, P - 1) + Value + Copy(Text, Q, MaxInt);
+end;
+
+{ the C++ type of a Delphi parameter type: the event parameters are classes
+  (pointers), enumerations and numbers }
+function CppTypeOf(const DelphiType: string): string;
+var
+  T: string;
+begin
+  T := Trim(DelphiType);
+  if SameText(T, 'Integer') or SameText(T, 'LongInt') then Result := 'int'
+  else if SameText(T, 'Cardinal') or SameText(T, 'LongWord') or SameText(T, 'DWORD') then Result := 'unsigned'
+  else if SameText(T, 'Boolean') or SameText(T, 'LongBool') or SameText(T, 'Bool') then Result := 'bool'
+  else if SameText(T, 'Char') or SameText(T, 'AnsiChar') then Result := 'char'
+  else if SameText(T, 'Byte') then Result := 'unsigned char'
+  else if SameText(T, 'Word') then Result := 'unsigned short'
+  else if SameText(T, 'SmallInt') or SameText(T, 'ShortInt') then Result := 'short'
+  else if SameText(T, 'Single') then Result := 'float'
+  else if SameText(T, 'Double') then Result := 'double'
+  else if SameText(T, 'Extended') then Result := 'long double'
+  else if SameText(T, 'string') or SameText(T, 'AnsiString') or SameText(T, 'WideString') then Result := T
+  else if SameText(T, 'Pointer') then Result := 'void *'
+  else Result := T;
+end;
+
+function CppParamsFromDelphi(const Params: string): string;
+var
+  I, P: Integer;
+  Cur, Part, Name, Typ, Modifier: string;
+
+  { one parameter of the Delphi list }
+  procedure AddPart(const APart: string);
+  var
+    S: string;
+  begin
+    S := Trim(APart);
+    if S = '' then Exit;
+    Modifier := '';
+    if Pos('CONST ', UpperCase(S)) = 1 then
+    begin
+      Modifier := 'const ';
+      Delete(S, 1, 6);
+      S := Trim(S);
+    end;
+    Name := S;
+    P := Pos(':', Name);
+    if P = 0 then
+    begin
+      { untyped (a var or out parameter): passed by address }
+      Typ := 'void *';
+      if Result <> '' then Result := Result + ', ';
+      Result := Result + Modifier + Typ + Trim(Name);
+      Exit;
+    end;
+    Typ := CppTypeOf(Copy(Name, P + 1, MaxInt));
+    Name := Trim(Copy(Name, 1, P - 1));
+    if Result <> '' then Result := Result + ', ';
+    if Typ = 'void *' then Result := Result + Modifier + Typ + Name
+    else if SameText(Typ, 'TObject') then Result := Result + Modifier + Typ + ' *' + Name
+    else Result := Result + Modifier + Typ + ' ' + Name;
+  end;
+
+begin
+  Result := '';
+  Cur := '';
+  { split at ';' by hand: TStrings.DelimitedText takes spaces for delimiters too }
+  for I := 1 to Length(Params) + 1 do
+  begin
+    if (I > Length(Params)) or (Params[I] = ';') then
+    begin
+      AddPart(Trim(Cur));
+      Cur := '';
+    end
+    else
+      Cur := Cur + Params[I];
+  end;
+end;
+
+procedure CppEnumMethods(const Header, Params: string; Proc: TGetStrProc);
+var
+  I, J, K, L: Integer;
+  Name, PList, Cls: string;
+
+  function Norm(const S: string): string;
+  begin
+    Result := LowerCase(Trim(S));
+    while Pos('  ', Result) > 0 do Result := StringReplace(Result, '  ', ' ', [rfReplaceAll]);
+    while Pos(' ,', Result) > 0 do Result := StringReplace(Result, ' ,', ',', [rfReplaceAll]);
+    while Pos(', ', Result) > 0 do Result := StringReplace(Result, ', ', ',', [rfReplaceAll]);
+  end;
+
+begin
+  Cls := LowerCase(CppClassOf(Header));
+  I := 1;
+  while I <= Length(Header) do
+  begin
+    if Copy(Header, I, 11) = '__fastcall ' then
+    begin
+      J := I + 11;
+      while (J <= Length(Header)) and (Header[J] = ' ') do Inc(J);
+      K := J;
+      while (K <= Length(Header)) and (Header[K] in ['A'..'Z', 'a'..'z', '0'..'9', '_']) do Inc(K);
+      Name := Copy(Header, J, K - J);
+      while (K <= Length(Header)) and (Header[K] = ' ') do Inc(K);
+      if (Name <> '') and (K <= Length(Header)) and (Header[K] = '(') then
+      begin
+        L := K + 1;
+        while (L <= Length(Header)) and (Header[L] <> ')') do Inc(L);
+        PList := Copy(Header, K + 1, L - K - 1);
+        { the constructor is not a handler }
+        if (LowerCase(Name) <> Cls) and (Norm(PList) = Norm(Params)) then Proc(Name);
+        I := L;
+      end
+      else
+        I := K;
+    end
+    else
+      Inc(I);
+  end;
 end;
 
 end.

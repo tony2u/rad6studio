@@ -1499,9 +1499,13 @@ begin
       end;
   end;
   { a C++Builder build (bpr2mak and make) leaves the TD32 block beside the program, in
-    <program>.tds, instead of in it }
-  if (Result = '') and FileExistsU(ChangeFileExt(ExeName, '.tds')) then
-    Result := ChangeFileExt(ExeName, '.tds');
+    <program>.tds, instead of in it - unless that file is older than the program, a former
+    build's symbols }
+  if Result = '' then
+  begin
+    B := ChangeFileExt(ExeName, '.tds');
+    if FileExistsU(B) and (FileAge(B) >= FileAge(ExeName)) then Result := B;
+  end;
 end;
 function MoveDebugInfo(const ExeName: string): Boolean;
 var

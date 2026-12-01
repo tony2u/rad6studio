@@ -233,6 +233,10 @@ foreach ($h in (Get-ChildItem -LiteralPath (Join-Path $OutDir 'hpp') -Filter '*.
     # {default=1};", which C++ reads as the type System::Currency; Borland's
     # own db.hpp has it lowercased, which compiles
     $new = $new -replace '__property Currency(\s+= \{default=)', '__property currency$1'
+    # dcc32 writes an interface threadvar as "extern DELPHITHREAD int X;", and
+    # C++Builder 6 defines no DELPHITHREAD. ThemePaintDpi is the only one; its
+    # C++ API is the unit's GetThemePaintDpi/SetThemePaintDpi.
+    if ($new -match '^extern DELPHITHREAD\b') { $new = '' }
     if ($new -ne $line) { $lines[$i] = $new; $changed = $true }
   }
   if ($changed) {

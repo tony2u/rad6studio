@@ -101,9 +101,14 @@ if (-not $Restore) {
     Copy-Item -LiteralPath $manifest (Join-Path $BackupDir 'installed-manifest.txt') -Force
     Write-Output ("applied: {0} files replaced, {1} added; backups in {2}" -f $replaced, $added, $BackupDir)
   }
+  Write-Output 'Apply-PatchBCB6.ps1: done'
 }
 else {
-  if (-not (Test-Path -LiteralPath $stateFile)) { throw "Nothing to restore: no $stateFile" }
+  if (-not (Test-Path -LiteralPath $stateFile)) {
+    Write-Output 'Nothing to restore: the patch was not applied (no state.txt).'
+    Write-Output 'Apply-PatchBCB6.ps1: done'
+    return
+  }
   $restored = 0; $removed = 0
   $lines = @(Get-Content -LiteralPath $stateFile)
   foreach ($line in $lines) {
@@ -126,4 +131,5 @@ else {
     Write-Output ("restored: {0} files back, {1} removed" -f $restored, $removed)
     Write-Output 'state.txt and the backups are kept; delete them by hand if the installation is sold.'
   }
+  Write-Output 'Apply-PatchBCB6.ps1: done'
 }

@@ -1,0 +1,200 @@
+; RAD6 Studio's Setup for C++Builder 6.
+;
+; Installs RAD6 Studio (the IDE rebuilt with C++Builder 6's dcc32 against the
+; modernised RTL/VCL) into an installed C++Builder 6 with Update 4, and patches
+; that C++Builder 6 in place: patch\Update4 - applied by
+; tools\pkg\Apply-PatchBCB6.ps1 - replaces rtl60/vcl60/dbrtl60/vcldb60/vclx60
+; (in the 32-bit system folder), the units, static libraries, C++ headers and
+; the VCL sources under Lib, Include and Source.
+;
+; Build it with tools\release\Make-InstallerBCB6.ps1, which assembles
+; payload-bcb6\ and payload-files-bcb6.iss and then runs Inno Setup 6's
+; ISCC.exe on this file.
+;
+; C++Builder 6's own folder is DefaultDirName: Setup finds it through RootDir of
+; HKEY_CURRENT_USER or HKEY_LOCAL_MACHINE\Software\Borland\C++Builder\6.0. For a
+; test of Setup on a copy of C++Builder 6, /BcbRoot=<folder> chooses it and
+; /SystemFolder=<folder> the 32-bit system folder (SysWOW64) whose run-time
+; packages the patch replaces.
+
+[Setup]
+AppName=RAD6 Studio
+AppVerName=RAD6 Studio 0.1.0
+AppId={{3DD5CDA0-651E-436C-8E93-9EFD39F13E7E}
+AppVersion=0.1.0
+AppPublisher=rad6studio
+DefaultDirName={code:BcbDir}
+DefaultGroupName=RAD6 Studio
+OutputBaseFilename=RAD6Studio-0.1.0-setup
+OutputDir=..\dist
+UninstallDisplayIcon={app}\Bin\RAD6Studio.exe
+UninstallDisplayName=RAD6 Studio
+Compression=lzma2/max
+SolidCompression=yes
+DisableDirPage=yes
+DisableProgramGroupPage=yes
+PrivilegesRequired=admin
+UsedUserAreasWarning=no
+MinVersion=10.0.18362
+CloseApplications=yes
+RestartApplications=no
+
+[Files]
+; the IDE: Bin, and the documents Setup installs beside it
+#include "payload-files-bcb6.iss"
+; the patch and its applier stay under {app}\RAD6Studio: Setup applies them at
+; the end of the installation and they put C++Builder 6's own files back at
+; uninstall
+Source: "payload-bcb6\patch\*"; DestDir: "{app}\RAD6Studio\Patch"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "payload-bcb6\Apply-PatchBCB6.ps1"; DestDir: "{app}\RAD6Studio"; Flags: ignoreversion
+
+[Run]
+Filename: "{app}\Bin\RAD6Studio.exe"; Description: "{cm:LaunchProgram,RAD6 Studio}"; Flags: postinstall skipifsilent nowait
+
+[UninstallDelete]
+; the files RAD6 Studio writes beside itself: its settings, a crash log and its report
+Type: files; Name: "{app}\Bin\D6Studio.ini"
+Type: files; Name: "{app}\Bin\error.log"
+Type: files; Name: "{app}\Bin\import.log"
+Type: files; Name: "{app}\Bin\D6Studio.dof"
+; the patch, its applier and the backups of C++Builder 6's own files
+Type: filesandordirs; Name: "{app}\RAD6Studio"
+
+[Code]
+const
+  BcbKey = 'Software\Borland\C++Builder\6.0';
+  BcbKeyWow = 'SOFTWARE\WOW6432Node\Borland\C++Builder\6.0';
+  PatchDone = 'Apply-PatchBCB6.ps1: done';
+  CRLF = #13#10;
+
+var
+  BcbPath: String;
+  SystemOverride: String;
+
+{ the C++Builder 6 folder: /BcbRoot=<folder> for a test, else RootDir of its key }
+function BcbDir(Param: String): String;
+var
+  RootDir: String;
+begin
+  BcbPath := ExpandConstant('{param:BcbRoot|}');
+  if BcbPath = '' then
+  begin
+    if RegQueryStringValue(HKEY_CURRENT_USER, BcbKey, 'RootDir', RootDir) or
+      RegQueryStringValue(HKEY_LOCAL_MACHINE, BcbKey, 'RootDir', RootDir) or
+      RegQueryStringValue(HKEY_LOCAL_MACHINE, BcbKeyWow, 'RootDir', RootDir) then
+      BcbPath := RootDir;
+  end;
+  BcbPath := RemoveBackslashUnlessRoot(BcbPath);
+  Result := BcbPath;
+end;
+
+function StudioPath: String;
+begin
+  Result := ExpandConstant('{app}') + '\RAD6Studio';
+end;
+
+function PatchRoot: String;
+begin
+  Result := ExpandConstant('{tmp}') + '\{app}\RAD6Studio\Patch';
+end;
+
+function ReadTextFile(const FileName: String): String;
+var
+  A: AnsiString;
+begin
+  Result := '';
+  if LoadStringFromFile(FileName, A) then
+    Result := A;
+end;
+
+{ runs cmd /c powershell ... with the output in Log; True when it ran }
+function RunPowerShell(const ScriptFile, Params, Log: String; var Code: Integer): Boolean;
+var
+  CmdLine: String;
+begin
+  CmdLine := '/c set "PSModulePath=' + ExpandConstant('{sys}\WindowsPowerShell\v1.0\Modules') +
+    '" & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + ScriptFile + '" ' +
+    Params + ' > "' + Log + '" 2>&1';
+  Result := Exec(ExpandConstant('{sys}\cmd.exe'), CmdLine, '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
+{ Apply-PatchBCB6.ps1: the patch, or -Restore }
+function RunPatch(Restore: Boolean; const LogFile: String): Boolean;
+var
+  Script, Params, Text, What: String;
+  Code: Integer;
+begin
+  Result := False;
+  if Restore then What := 'restore' else What := 'apply';
+  Script := StudioPath + '\Apply-PatchBCB6.ps1';
+  if not FileExists(Script) then Exit;
+  Params := '-BcbRoot "' + BcbPath + '" -PayloadDir "' + StudioPath + '\Patch"';
+  if SystemOverride <> '' then Params := Params + ' -SystemDir "' + SystemOverride + '"';
+  if Restore then Params := Params + ' -Restore';
+  if not RunPowerShell(Script, Params, LogFile, Code) then Exit;
+  if FileExists(LogFile) then Text := ReadTextFile(LogFile) else Text := '';
+  Result := (Code = 0) and (Pos(PatchDone, Text) > 0);
+  if not Result then
+  begin
+    Log('RAD6 Studio: the patch did not ' + What + ': ' + Text);
+    if not WizardSilent then
+      MsgBox('The patch did not ' + What + '. Its log:' + CRLF + CRLF + Text, mbError, MB_OK);
+  end;
+end;
+
+function SetupTextPath: String;
+begin
+  Result := StudioPath + '\setup.txt';
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Text: String;
+begin
+  if CurStep = ssPostInstall then
+  begin
+    { the system folder this installation patched, for the restore at uninstall }
+    ForceDirectories(StudioPath);
+    Text := 'SystemFolder=' + SystemOverride + CRLF;
+    SaveStringToFile(SetupTextPath, Text, False);
+    if not RunPatch(False, ExpandConstant('{tmp}\patch.log')) then
+      RaiseException('RAD6 Studio: applying the C++Builder 6 patch failed.');
+  end;
+end;
+
+function InitializeUninstall: Boolean;
+var
+  Text: String;
+  P: Integer;
+begin
+  Result := True;
+  BcbPath := RemoveBackslashUnlessRoot(ExpandConstant('{app}'));
+  SystemOverride := '';
+  if FileExists(SetupTextPath) then
+  begin
+    Text := ReadTextFile(SetupTextPath);
+    P := Pos('SystemFolder=', Text);
+    if P > 0 then
+    begin
+      Text := Copy(Text, P + Length('SystemFolder='), MaxInt);
+      P := Pos(#13, Text);
+      if P = 0 then P := Pos(#10, Text);
+      if P > 0 then Delete(Text, P, MaxInt);
+      SystemOverride := Trim(Text);
+    end;
+  end;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+    RunPatch(True, ExpandConstant('{tmp}\patch-restore.log'));
+end;
+
+function InitializeSetup: Boolean;
+begin
+  { the folder Setup installs into sets BcbPath (BcbDir); the system folder to
+    patch is /SystemFolder=, else the script's own (the 32-bit system folder) }
+  SystemOverride := ExpandConstant('{param:SystemFolder|}');
+  Result := True;
+end;

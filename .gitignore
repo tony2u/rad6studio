@@ -35,6 +35,8 @@ tests/spikes/rad6-p0/**/dcc32u8.cfg
 # Setup's payload and its output (tools\release\Make-Installer.ps1 makes them)
 /installer/payload/
 /installer/payload-files.iss
+/installer/payload-bcb6/
+/installer/payload-files-bcb6.iss
 /dist/
 
 # Microsoft's WinHelp viewer ships in the Setup: keep its executable

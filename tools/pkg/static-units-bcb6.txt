@@ -1,0 +1,62 @@
+# Units whose code the modernisation changes, and the package each belongs to,
+# for Build-StaticLibs.ps1: it recompiles these to .obj and puts the objects
+# into the package's .lib. Every other member of Borland's library is kept as
+# it is, so nothing Borland's binary has and the sources do not (the 41
+# Variants/VarUtils exports of rtl60.bpl) is lost.
+#
+# The changed units are the ones tools/merge/Merge-D6ToBCB6.ps1 merges; the new
+# ones are the units tools/pkg/extra-units.txt puts into a package (Themes,
+# XPMan and SdVclTheme in vcl; UxTheme, Utf8Mode, WindowsEx, DwmApi and
+# ShellScaling in rtl). The units in no package (BCrypt, ShLwApi, FastMM4 ...)
+# are built by Build-ExtraUnits.ps1 and linked by whatever uses them.
+#
+# format: <package>|<unit>
+
+# rtl60.bpl
+rtl|System
+rtl|SysUtils
+rtl|StrUtils
+rtl|Classes
+rtl|Windows
+rtl|ActiveX
+rtl|CommCtrl
+rtl|CommDlg
+rtl|Messages
+rtl|Nsapi
+rtl|ShellAPI
+rtl|ShlObj
+rtl|UrlMon
+rtl|WinInet
+rtl|WinSvc
+rtl|UxTheme
+rtl|Utf8Mode
+rtl|WindowsEx
+rtl|DwmApi
+rtl|ShellScaling
+
+# vcl60.bpl
+vcl|Buttons
+vcl|Clipbrd
+vcl|ComCtrls
+vcl|Controls
+vcl|Dialogs
+vcl|ExtCtrls
+vcl|Forms
+vcl|Graphics
+vcl|Grids
+vcl|ImgList
+vcl|Menus
+vcl|StdCtrls
+vcl|Themes
+vcl|XPMan
+vcl|SdVclTheme
+
+# vclx60.bpl
+vclx|CheckLst
+vclx|FileCtrl
+vclx|Outline
+vclx|Tabs
+
+# vcldb60.bpl
+vcldb|DBCtrls
+vcldb|DBGrids

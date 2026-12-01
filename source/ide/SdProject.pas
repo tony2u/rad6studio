@@ -127,6 +127,12 @@ type
     { a form unit added to the .bpr (OBJFILES, RESDEPEN, FILELIST); the units
       are read again }
     procedure AddCppUnit(const UnitName, FormName: string);
+    { a file already in the project's folder tree (its name relative to the
+      .bpr) added the same way }
+    procedure AddCppFile(const RelFile, UnitName, FormName: string);
+    { a unit taken out of the .bpr (OBJFILES, RESDEPEN, FILELIST); the file
+      stays, the units are read again }
+    procedure RemoveCppFile(const RelFile: string);
     { a macro of the .bpr (INCLUDEPATH, LIBPATH, USERDEFINES ...), and it set:
       the file is written and the units read again }
     function CppMacro(const Name: string): string;
@@ -365,6 +371,12 @@ function IsProjectFile(const FileName: string): Boolean;  // a program/library (
 function IsPackageFile(const FileName: string): Boolean;  // a package (.dpk)
 { what Project | Add to Project takes: a unit (.pas) or a resource script (.rc) }
 function IsProjectAddable(const FileName: string): Boolean;
+{ a C++ source file (.cpp, .c, .cc, .cxx): a C++Builder project takes it }
+function IsCppSource(const FileName: string): Boolean;
+{ a C++Builder build: the .mak bpr2mak wrote, with explicit compile rules for
+  the sources outside the project's folder (make's implicit rules find a source
+  only in its own folder) }
+procedure AddCppMakeRules(P: TSdProject; const Mak: string);
 function IsAbsolutePath(const Path: string): Boolean;     // "C:..." or "\..."
 { a project source that is a library's: its first word, comments skipped, is "library" }
 function SourceIsLibrary(const Source: string): Boolean;
@@ -2256,6 +2268,13 @@ end;
   FILELIST a line for it (the Project Manager's unit and its form), and the
   units are read again }
 procedure TSdProject.AddCppUnit(const UnitName, FormName: string);
+begin
+  AddCppFile(UnitName + '.cpp', UnitName, FormName);
+end;
+
+{ a file already in the project's folder tree: FILELIST and the macros name it
+  as it is relative to the .bpr }
+procedure TSdProject.AddCppFile(const RelFile, UnitName, FormName: string);
 var
   Bytes, S: string;
   E: TSdEncoding;
@@ -2264,10 +2283,56 @@ begin
   Bytes := ReadFileU(FFileName);
   E := FileEncoding(FFileName, Bytes);
   S := DecodeFile(Bytes, E, False);
-  S := CppBprAddUnit(S, UnitName, FormName);
+  S := CppBprAddUnit(S, UnitName, FormName, RelFile);
   WriteFileU(FFileName, S);
   { the units the Project Manager shows, read again }
   Load(FFileName);
+end;
+
+{ a unit taken out of the .bpr: its entries leave OBJFILES, RESDEPEN and
+  FILELIST }
+procedure TSdProject.RemoveCppFile(const RelFile: string);
+var
+  Bytes, S: string;
+  E: TSdEncoding;
+begin
+  if not FCpp then Exit;
+  Bytes := ReadFileU(FFileName);
+  E := FileEncoding(FFileName, Bytes);
+  S := DecodeFile(Bytes, E, False);
+  S := CppBprRemoveUnit(S, RelFile);
+  WriteFileU(FFileName, S);
+  Load(FFileName);
+end;
+
+{ the .mak bpr2mak wrote gets explicit compile rules for the sources outside the
+  project's folder: Borland make's implicit rules (.cpp.obj) find a source only in
+  the folder it runs in, so "..\other\Unit.cpp" would have no rule }
+procedure AddCppMakeRules(P: TSdProject; const Mak: string);
+var
+  I: Integer;
+  U: TProjectUnit;
+  RelSrc, RelObj, Text: string;
+begin
+  if (P = nil) or not P.IsCpp or not FileExistsU(Mak) then Exit;
+  Text := '';
+  for I := 0 to P.UnitCount - 1 do
+  begin
+    U := P.Units[I];
+    if SameText(ExcludeTrailingPathDelimiter(ExtractFileDir(U.FileName)),
+      ExcludeTrailingPathDelimiter(P.Dir)) then Continue;
+    RelSrc := ExtractRelativePath(IncludeTrailingPathDelimiter(P.Dir), U.FileName);
+    RelObj := ChangeFileExt(RelSrc, '.obj');
+    Text := Text + #13#10 + RelObj + ': ' + RelSrc + #13#10 +
+      '    $(BCB)\BIN\$(BCC32) $(CFLAG1) $(WARNINGS) -I$(INCLUDEPATH) -D$(USERDEFINES);$(SYSDEFINES) -n$(@D) ' +
+      RelSrc + #13#10;
+  end;
+  if Text <> '' then
+  begin
+    { the file's own text, the rules after it (a rule later in the file wins) }
+    Text := ReadFileU(Mak) + Text;
+    WriteFileU(Mak, Text);
+  end;
 end;
 
 function TSdProject.CppMacro(const Name: string): string;
@@ -2481,6 +2546,13 @@ end;
 function IsProjectAddable(const FileName: string): Boolean;
 begin
   Result := SameText(ExtractFileExt(FileName), '.pas') or SameText(ExtractFileExt(FileName), '.rc');
+end;
+
+{ a C++ source file a C++Builder project can have: .cpp, .c, .cc, .cxx }
+function IsCppSource(const FileName: string): Boolean;
+begin
+  Result := SameText(ExtractFileExt(FileName), '.cpp') or SameText(ExtractFileExt(FileName), '.c') or
+    SameText(ExtractFileExt(FileName), '.cc') or SameText(ExtractFileExt(FileName), '.cxx');
 end;
 
 function IsAbsolutePath(const Path: string): Boolean;

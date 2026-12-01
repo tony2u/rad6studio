@@ -44,9 +44,15 @@ function CppUnitHeader(const UnitName, FormName, ClassName: string): string;
 function CppUnitSource(const UnitName, FormName, ClassName: string): string;
 function CppFormDfm(const FormName, ClassName: string): string;
 
-{ the .bpr text with a form unit in it: the unit's .obj after OBJFILES, its .dfm
-  after RESDEPEN and its <FILE> line in FILELIST (added once) }
-function CppBprAddUnit(const Text, UnitName, FormName: string): string;
+{ the .bpr text with a unit in it: its .obj after OBJFILES, its .dfm after
+  RESDEPEN (a unit with a form) and its <FILE> line in FILELIST (added once);
+  RelFile is the file's name relative to the .bpr ('' - UnitName.cpp) }
+function CppBprAddUnit(const Text, UnitName, FormName: string;
+  const RelFile: string = ''): string;
+
+{ the .bpr text without a unit: its .obj from OBJFILES, its .dfm from RESDEPEN
+  and its <FILE> line }
+function CppBprRemoveUnit(const Text, RelFile: string): string;
 
 implementation
 
@@ -292,9 +298,10 @@ begin
   WriteText(D + UnitName + '.cpp', CppPlainSource(UnitName));
 end;
 
-function CppBprAddUnit(const Text, UnitName, FormName: string): string;
+function CppBprAddUnit(const Text, UnitName, FormName: string;
+  const RelFile: string = ''): string;
 var
-  S, Entry: string;
+  S, Entry, Rel: string;
   I: Integer;
 
   { " Add" after the macro's value, unless the value already names it }
@@ -315,13 +322,58 @@ var
 
 begin
   S := Text;
-  AppendMacro('OBJFILES', UnitName + '.obj');
-  if FormName <> '' then AppendMacro('RESDEPEN', UnitName + '.dfm');
-  Entry := '      <FILE FILENAME="' + UnitName + '.cpp" FORMNAME="' + FormName +
+  if RelFile = '' then Rel := UnitName + '.cpp' else Rel := RelFile;
+  AppendMacro('OBJFILES', ChangeFileExt(Rel, '.obj'));
+  if FormName <> '' then AppendMacro('RESDEPEN', ChangeFileExt(Rel, '.dfm'));
+  Entry := '      <FILE FILENAME="' + Rel + '" FORMNAME="' + FormName +
     '" UNITNAME="' + UnitName + '" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>'#13#10;
   I := Pos('</FILELIST>', UpperCase(S));
-  if (I > 0) and (Pos(UpperCase('FILENAME="' + UnitName + '.cpp"'), UpperCase(S)) = 0) then
+  if (I > 0) and (Pos(UpperCase('FILENAME="' + Rel + '"'), UpperCase(S)) = 0) then
     S := Copy(S, 1, I - 1) + Entry + Copy(S, I, MaxInt);
+  Result := S;
+end;
+
+function CppBprRemoveUnit(const Text, RelFile: string): string;
+var
+  S, Obj, Dfm: string;
+  P, Q, R: Integer;
+
+  { the item out of the macro's space-separated value }
+  procedure RemoveFromMacro(const Name, Item: string);
+  var
+    A, B: Integer;
+    Value: string;
+  begin
+    A := Pos(UpperCase('<' + Name + ' value="'), UpperCase(S));
+    if A = 0 then Exit;
+    Inc(A, Length(Name) + 9);
+    B := A;
+    while (B <= Length(S)) and (S[B] <> '"') do Inc(B);
+    Value := ' ' + Copy(S, A, B - A) + ' ';
+    if Pos(' ' + LowerCase(Item) + ' ', LowerCase(Value)) = 0 then Exit;
+    Value := StringReplace(Value, ' ' + LowerCase(Item) + ' ', ' ', [rfReplaceAll, rfIgnoreCase]);
+    Value := Trim(Value);
+    S := Copy(S, 1, A - 1) + Value + Copy(S, B, MaxInt);
+  end;
+
+begin
+  S := Text;
+  Obj := ChangeFileExt(RelFile, '.obj');
+  Dfm := ChangeFileExt(RelFile, '.dfm');
+  RemoveFromMacro('OBJFILES', Obj);
+  RemoveFromMacro('RESDEPEN', Dfm);
+  { the <FILE> line }
+  P := Pos(UpperCase('FILENAME="' + RelFile + '"'), UpperCase(S));
+  if P > 0 then
+  begin
+    Q := P;
+    while (Q > 1) and (S[Q - 1] <> #10) do Dec(Q);
+    R := P;
+    while (R <= Length(S)) and (S[R] <> #10) and (S[R] <> #13) do Inc(R);
+    if (R <= Length(S)) and (S[R] = #13) then Inc(R);
+    if (R <= Length(S)) and (S[R] = #10) then Inc(R);
+    Delete(S, Q, R - Q);
+  end;
   Result := S;
 end;
 

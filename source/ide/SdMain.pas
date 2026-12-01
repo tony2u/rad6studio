@@ -2920,7 +2920,8 @@ var
   P: TSdProject;
 begin
   P := FMain.FProject;
-  Result := (P <> nil) and IsProjectAddable(FileName) and (P.FindUnit(FileName) = nil) and (P.FindResScript(FileName) = nil);
+  Result := (P <> nil) and (IsProjectAddable(FileName) or (P.IsCpp and IsCppSource(FileName))) and
+    (P.FindUnit(FileName) = nil) and (P.FindResScript(FileName) = nil);
 end;
 
 procedure TFileExpMainHost.AddToProject(const FileName: string);
@@ -13926,6 +13927,9 @@ begin
     Exit;
   end;
 
+  { a source outside the project's folder needs a rule of its own }
+  AddCppMakeRules(P, Mak);
+
   Cmd := '"' + DelphiBin + 'make.exe" ';
   if Build then Cmd := Cmd + '-B ';
   Cmd := Cmd + '-f "' + Mak + '"';
@@ -19761,7 +19765,7 @@ var
   I: Integer;
 begin
   for I := 0 to Files.Count - 1 do
-    if (FProject <> nil) and IsProjectAddable(Files[I]) then
+    if (FProject <> nil) and (IsProjectAddable(Files[I]) or (FProject.IsCpp and IsCppSource(Files[I]))) then
       AddFileToProject(Files[I])
     else
       OpenAny(Files[I]);
@@ -19824,6 +19828,20 @@ begin
     if Result then OtaProjectFileChanged(FileName, True);
     Exit;
   end;
+{$IFDEF RAD6}
+  { a C++Builder project: the file's entry in the .bpr, named as the file is
+    relative to the project }
+  if P.IsCpp then
+  begin
+    if not FileExistsU(FileName) or not IsCppSource(FileName) then Exit;
+    Rel := ExtractRelativePath(IncludeTrailingPathDelimiter(P.Dir), ExpandPathU(FileName));
+    P.AddCppFile(Rel, ChangeFileExt(ExtractFileName(FileName), ''), UnitFormName(FileName));
+    RefreshProjectTree;
+    OtaProjectFileChanged(FileName, True);
+    Result := True;
+    Exit;
+  end;
+{$ENDIF}
   if not ProjectSourceName(P, FileName, Rel) then Exit;
   Src := SourceOf(P.FileName);
   Result := DprAddUnit(Src, ChangeFileExt(ExtractFileName(FileName), ''), Rel, FormName);
@@ -19866,6 +19884,19 @@ begin
   UnitName := U.Name;                  // U goes when the source is parsed again
   FormName := U.FormName;
   FileName := U.FileName;
+{$IFDEF RAD6}
+  { a C++Builder project: the unit's entries leave the .bpr (the main source
+    stays - the program's name and WinMain are its) }
+  if P.IsCpp then
+  begin
+    if (U is TProjectResScript) or
+      SameText(ExtractFileName(FileName), ExtractFileName(P.CppMacro('MAINSOURCE'))) then Exit;
+    P.RemoveCppFile(ExtractRelativePath(IncludeTrailingPathDelimiter(P.Dir), FileName));
+    RefreshProjectTree;
+    OtaProjectFileChanged(FileName, False);
+    Exit;
+  end;
+{$ENDIF}
   Src := SourceOf(P.FileName);
   if U is TProjectResScript then
     DprRemoveResScript(Src, TProjectResScript(U).RelRc)
@@ -19941,6 +19972,16 @@ begin
   begin
     L := TStringList.Create;
     try
+{$IFDEF RAD6}
+      { a C++Builder project takes C++ sources }
+      if FProject.IsCpp then
+      begin
+        if not BrowseFiles('Add to Project',
+          'C++ source (*.cpp;*.c;*.cc;*.cxx)|*.cpp;*.c;*.cc;*.cxx|All files (*.*)|*.*', L,
+          FProject.Dir) then Exit;
+      end
+      else
+{$ENDIF}
       if not BrowseFiles('Add to Project', 'Delphi unit (*.pas)|*.pas|Resource script (*.rc)|*.rc', L,
         FProject.Dir) then Exit;
       for I := 0 to L.Count - 1 do AddFileToProject(L[I]);

@@ -2,7 +2,7 @@
 #
 # Assembles the C++Builder 6 update payload from the Phase 1 build outputs:
 #
-#   <OutDir>\Files\SysWOW64\*.bpl          rtl60, vcl60, dbrtl60, vcldb60, vclx60
+#   <OutDir>\Files\System\*.bpl            rtl60, vcl60, dbrtl60, vcldb60, vclx60
 #   <OutDir>\Files\Bin\borlndmm.dll        the FastMM4 memory manager of ShareMem
 #   <OutDir>\Files\Bin\FastMM_FullDebugMode.dll
 #   <OutDir>\Files\Lib\Obj\*.dcu, *.dcp     the units the modernisation compiles
@@ -54,7 +54,7 @@ foreach ($pkg in $runtimePackages) {
   $bpl = Get-ChildItem -LiteralPath (Join-Path $CompiledDir $pkg) -Filter "${pkg}60.bpl" -File -ErrorAction SilentlyContinue |
     Select-Object -First 1
   if (-not $bpl) { throw "No ${pkg}60.bpl in $CompiledDir\$pkg" }
-  $files["SysWOW64\$($bpl.Name)"] = $bpl.FullName
+  $files["System\$($bpl.Name)"] = $bpl.FullName
 }
 
 # the DLLs
@@ -139,8 +139,9 @@ $readme = @'
 Install over C++Builder 6 Update 4 (English, 32-bit). The files go to the
 C++Builder 6 folder as the manifest's third column says:
 
-    SysWOW64\           the five run-time packages (rtl60, vcl60, dbrtl60,
-                        vcldb60, vclx60), where C++Builder 6 keeps them
+    System\             the five run-time packages (rtl60, vcl60, dbrtl60,
+                        vcldb60, vclx60), into the 32-bit system folder
+                        (SysWOW64), where C++Builder 6 keeps them
     Bin\                borlndmm.dll (the FastMM4 memory manager ShareMem uses)
                         and FastMM_FullDebugMode.dll
     Lib\Obj\            the compiled units and the packages' .dcp

@@ -1483,17 +1483,25 @@ begin
   { only a program that has Run's debug information is read: not every DLL the debugged program
     loads (MoveDebugInfo keeps one file per stem) }
   Stem := DebugInfoDir + DebugInfoStem(ExeName) + '-';
-  if FindFirst(Stem + '*.tds', faAnyFile, SR) <> 0 then Exit;
-  FindClose(SR);
-  if not FileExistsU(ExeName) then Exit;
-  try
-    B := ReadFileU(ExeName);
-  except
-    Exit;
+  if FindFirst(Stem + '*.tds', faAnyFile, SR) = 0 then
+  begin
+    FindClose(SR);
+    if FileExistsU(ExeName) then
+      try
+        B := ReadFileU(ExeName);
+        if PEOffset(B) <> 0 then
+        begin
+          Result := Stem + IntToHex(ContentHash(B), 8) + '.tds';
+          if not FileExists(Result) then Result := '';
+        end;
+      except
+        Result := '';
+      end;
   end;
-  if PEOffset(B) = 0 then Exit;
-  Result := Stem + IntToHex(ContentHash(B), 8) + '.tds';
-  if not FileExists(Result) then Result := '';
+  { a C++Builder build (bpr2mak and make) leaves the TD32 block beside the program, in
+    <program>.tds, instead of in it }
+  if (Result = '') and FileExistsU(ChangeFileExt(ExeName, '.tds')) then
+    Result := ChangeFileExt(ExeName, '.tds');
 end;
 function MoveDebugInfo(const ExeName: string): Boolean;
 var

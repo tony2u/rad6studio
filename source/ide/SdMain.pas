@@ -211,6 +211,9 @@ type
     Icons: TImageList;
     ActionList: TActionList;
     FileNewVclApplicationCommand: TAction;
+{$IFDEF RAD6}
+    FileNewCppApplicationCommand: TAction;
+{$ENDIF}
     aNewConsole: TAction;
     aNewPackage: TAction;
     FileNewUnitCommand: TAction;
@@ -504,6 +507,9 @@ type
     FileMenu: TMenuItem;
     New1: TMenuItem;
     FileNewVCLApplicationItem: TMenuItem;
+{$IFDEF RAD6}
+  FileNewCppApplicationItem: TMenuItem;
+{$ENDIF}
     FileNewVclDataModule: TMenuItem;
     FileNewVclFormItem: TMenuItem;
     FileNewVclFrameItem: TMenuItem;
@@ -1173,6 +1179,12 @@ type
     procedure StructTimerTick(Sender: TObject);
     { the actions }
     procedure ActNewApp(Sender: TObject);
+{$IFDEF RAD6}
+    procedure ActNewCppApp(Sender: TObject);
+    { the File | New item of the C++Builder application: made here, so that the
+      Delphi 6 build's .dfm stays as it is }
+    procedure AddCppNewItem;
+{$ENDIF}
     procedure ActNewConsole(Sender: TObject);
     procedure ActNewPackage(Sender: TObject);
     procedure ActNewUnit(Sender: TObject);
@@ -1461,6 +1473,10 @@ type
     function AskSaveName(const Title, Filter, DefaultExt: string; var FileName: string): Boolean;
     function AskProjectFile(Groups: Boolean; out FileName: string): Boolean;
     procedure NewApplication(const FileName: string);
+{$IFDEF RAD6}
+    { File | New | C++Builder Application: the .bpr, WinMain and one form unit }
+    procedure NewCppApplication(const FileName: string);
+{$ENDIF}
     procedure NewProjectOfKind(Kind: TNewProjectKind);
     function RunTarget(var Exe: string): Boolean;
     function InstalledPackage(P: TSdProject): TPackageEntry;
@@ -2099,7 +2115,7 @@ var
 implementation
 
 uses
-  ShlObj, SdDbgTD32, SdCompInfoDlg, SdNewItemsDlg, SdNewThreadDlg,
+  ShlObj, SdDbgTD32, SdCompInfoDlg, SdNewItemsDlg, SdNewThreadDlg, SdCppNew,
   SdPrintDlg, SdPasLex, SdWatchEditDlg, TypInfo, FileCtrl, CommCtrl, PropertyCategories,
   SdFormatter, SdFormatterOptions, SdPEHeader, ToolsAPI, SdOtaModules, SdOtaServices,
   SdOtaDesktop, SdOtaCodeInsight, SdOtaEditWindow, SdDesignMenus, SdHints, Dialogs, SdUpdateDlg,
@@ -3502,6 +3518,9 @@ begin
   FLockedPages := TList.Create;
   FHistory := TSdNavHistory.Create;
   LoadSettings;
+{$IFDEF RAD6}
+  AddCppNewItem;
+{$ENDIF}
   { Environment Options (SdEnvOptions): its values, and the variables it overrides }
   EnvOptions.Load;
   EnvOptions.ApplyVariables;
@@ -16021,10 +16040,16 @@ end;
   identifier, then the group before is closed - not when the project joins it (Add New Project:
   FNewProjectMode), nor when a new package opens beside it (File | New | Package). }
 function TMainForm.AskNewProject(const Kind, Ext: string; var FileName, ProjName: string): Boolean;
+var
+  Filter: string;
 begin
   Result := False;
-  if Ext = 'dpk' then FileName := 'Package1.dpk' else FileName := 'Project1.dpr';
-  if not AskSaveName('New ' + Kind + ' - Save Project As', ProjectFilter(Ext = 'dpk'), Ext, FileName) then Exit;
+  if Ext = 'dpk' then FileName := 'Package1.dpk'
+  else if Ext = 'bpr' then FileName := 'Project1.bpr'
+  else FileName := 'Project1.dpr';
+  if Ext = 'bpr' then Filter := 'C++Builder project (*.bpr)|*.bpr'
+  else Filter := ProjectFilter(Ext = 'dpk');
+  if not AskSaveName('New ' + Kind + ' - Save Project As', Filter, Ext, FileName) then Exit;
   ProjName := ChangeFileExt(ExtractFileName(FileName), '');
   if IsUnicodePath(FileName) then
     MessageBox(Handle, 'The folder of a project must have a name Delphi 6 can use (the characters of ' +
@@ -16051,6 +16076,34 @@ begin
   end;
   if AskNewProject('Application', 'dpr', FileName, ProjName) then NewApplication(FileName);
 end;
+
+{$IFDEF RAD6}
+procedure TMainForm.ActNewCppApp(Sender: TObject);
+var
+  FileName, ProjName: string;
+begin
+  if AskNewProject('C++Builder Application', 'bpr', FileName, ProjName) then
+    NewCppApplication(FileName);
+end;
+
+procedure TMainForm.AddCppNewItem;
+var
+  A: TAction;
+  It: TMenuItem;
+  I: Integer;
+begin
+  A := TAction.Create(Self);
+  A.Name := 'FileNewCppApplicationCommand';
+  A.Caption := 'C++Builder &Application';
+  A.Hint := 'New C++Builder Application';
+  A.OnExecute := ActNewCppApp;
+  It := TMenuItem.Create(Self);
+  It.Name := 'FileNewCppApplicationItem';
+  It.Action := A;
+  I := New1.IndexOf(FileNewVCLApplicationItem);
+  if I >= 0 then New1.Insert(I + 1, It) else New1.Add(It);
+end;
+{$ENDIF}
 
 { the template the repository has for Key (DefaultNewForm, DefaultMainForm, DefaultProject): its
   files without extension, '' none (or gone) }
@@ -16109,6 +16162,22 @@ begin
   NewProjectRes(Dir + ProjName + '.dpr');
   OpenProject(Dir + ProjName + '.dpr', FNewProjectMode);
 end;
+
+{$IFDEF RAD6}
+{ File | New | C++Builder Application at FileName (the project is closed
+  already): the .bpr, the project's .cpp and one form unit (.h/.cpp/.dfm), made
+  by SdCppNew as the IDE's C++ templates; the project is opened }
+procedure TMainForm.NewCppApplication(const FileName: string);
+var
+  Dir, ProjName, UnitName: string;
+begin
+  Dir := ExtractFilePath(FileName);
+  ProjName := ChangeFileExt(ExtractFileName(FileName), '');
+  UnitName := UniqueUnitName('Unit', Dir);
+  WriteCppApplication(Dir, ProjName, UnitName, 'Form1');
+  OpenProject(Dir + ProjName + '.bpr', FNewProjectMode);
+end;
+{$ENDIF}
 
 procedure TMainForm.ActNewConsole(Sender: TObject);
 begin

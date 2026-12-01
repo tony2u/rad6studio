@@ -13900,10 +13900,28 @@ function TMainForm.CompileCppProject(P: TSdProject; Build: Boolean): Boolean;
 var
   Cmd, OutText, Mak: string;
   Code: Cardinal;
+  Msgs: TStringList;
 begin
   Result := False;
   ClearBuildMessages;
   if EnvOptions.AutosaveEditor then SaveAllPages;
+  { the project's resource scripts: their .res beside the .rc, compiled by
+    brcc32 first (the linker takes RESFILES) }
+  if P.ResScriptCount > 0 then
+  begin
+    Msgs := TStringList.Create;
+    try
+      if not CompileResScripts(P, DelphiBin + 'brcc32.exe', Build, Msgs) then
+      begin
+        AddOutput(Msgs.Text);
+        ShowBottom(BT_MESSAGES);
+        StatusBar.Panels[spMessage].Text := 'Build failed: resource script.';
+        Exit;
+      end;
+    finally
+      Msgs.Free;
+    end;
+  end;
   { bpr2mak and make read $(BCB) from the environment }
   SetEnvironmentVariable('BCB', PChar(ShortPathOf(DelphiRoot)));
   P.MakeOutputDirs;
@@ -19858,6 +19876,19 @@ var
 begin
   Result := False;
   if P = nil then Exit;
+{$IFDEF RAD6}
+  { a C++Builder project: the .res (its .rc beside it) in RESFILES, FILELIST }
+  if P.IsCpp then
+  begin
+    if not FileExistsU(FileName) then Exit;
+    Rel := ExtractRelativePath(IncludeTrailingPathDelimiter(P.Dir), ExpandPathU(FileName));
+    P.AddCppRes(ChangeFileExt(Rel, '.res'));
+    RefreshProjectTree;
+    OtaProjectFileChanged(FileName, True);
+    Result := True;
+    Exit;
+  end;
+{$ENDIF}
   if not ProjectSourceName(P, FileName, Rel) then Exit;
   Src := SourceOf(P.FileName);
   Old := Src;
@@ -19889,8 +19920,14 @@ begin
     stays - the program's name and WinMain are its) }
   if P.IsCpp then
   begin
-    if (U is TProjectResScript) or
-      SameText(ExtractFileName(FileName), ExtractFileName(P.CppMacro('MAINSOURCE'))) then Exit;
+    if U is TProjectResScript then
+    begin
+      P.RemoveCppRes(TProjectResScript(U).RelRes);
+      RefreshProjectTree;
+      OtaProjectFileChanged(FileName, False);
+      Exit;
+    end;
+    if SameText(ExtractFileName(FileName), ExtractFileName(P.CppMacro('MAINSOURCE'))) then Exit;
     P.RemoveCppFile(ExtractRelativePath(IncludeTrailingPathDelimiter(P.Dir), FileName));
     RefreshProjectTree;
     OtaProjectFileChanged(FileName, False);
@@ -19977,7 +20014,7 @@ begin
       if FProject.IsCpp then
       begin
         if not BrowseFiles('Add to Project',
-          'C++ source (*.cpp;*.c;*.cc;*.cxx)|*.cpp;*.c;*.cc;*.cxx|All files (*.*)|*.*', L,
+          'C++ source (*.cpp;*.c;*.cc;*.cxx)|*.cpp;*.c;*.cc;*.cxx|Resource script (*.rc)|*.rc|All files (*.*)|*.*', L,
           FProject.Dir) then Exit;
       end
       else

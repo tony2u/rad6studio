@@ -54,6 +54,12 @@ function CppBprAddUnit(const Text, UnitName, FormName: string;
   and its <FILE> line }
 function CppBprRemoveUnit(const Text, RelFile: string): string;
 
+{ the .bpr text with a resource script: its .res after RESFILES and the ResTool
+  <FILE> line (once) }
+function CppBprAddRes(const Text, RelRes: string): string;
+{ ... without it }
+function CppBprRemoveRes(const Text, RelRes: string): string;
+
 implementation
 
 uses
@@ -298,33 +304,71 @@ begin
   WriteText(D + UnitName + '.cpp', CppPlainSource(UnitName));
 end;
 
+{ the .bpr text with Item added to the macro Name's value (space-separated), once }
+function CppMacroAppend(const Text: string; const Name, Item: string): string;
+var
+  A, B: Integer;
+  Old: string;
+begin
+  Result := Text;
+  A := Pos(UpperCase('<' + Name + ' value="'), UpperCase(Result));
+  if A = 0 then Exit;
+  Inc(A, Length(Name) + 9);
+  B := A;
+  while (B <= Length(Result)) and (Result[B] <> '"') do Inc(B);
+  Old := Copy(Result, A, B - A);
+  if Pos(LowerCase(Item), LowerCase(Old)) > 0 then Exit;
+  if Old = '' then
+    Result := Copy(Result, 1, A - 1) + Item + Copy(Result, B, MaxInt)
+  else
+    Result := Copy(Result, 1, B - 1) + ' ' + Item + Copy(Result, B, MaxInt);
+end;
+
+{ the .bpr text without Item in the macro Name's value }
+function CppMacroDrop(const Text: string; const Name, Item: string): string;
+var
+  A, B: Integer;
+  Value: string;
+begin
+  Result := Text;
+  A := Pos(UpperCase('<' + Name + ' value="'), UpperCase(Result));
+  if A = 0 then Exit;
+  Inc(A, Length(Name) + 9);
+  B := A;
+  while (B <= Length(Result)) and (Result[B] <> '"') do Inc(B);
+  Value := ' ' + Copy(Result, A, B - A) + ' ';
+  if Pos(' ' + LowerCase(Item) + ' ', LowerCase(Value)) = 0 then Exit;
+  Value := Trim(StringReplace(Value, ' ' + LowerCase(Item) + ' ', ' ', [rfReplaceAll, rfIgnoreCase]));
+  Result := Copy(Result, 1, A - 1) + Value + Copy(Result, B, MaxInt);
+end;
+
+{ the .bpr text without the FILELIST <FILE> line of RelName }
+function CppFileLineDrop(const Text, RelName: string): string;
+var
+  P, Q, R: Integer;
+begin
+  Result := Text;
+  P := Pos(UpperCase('FILENAME="' + RelName + '"'), UpperCase(Result));
+  if P = 0 then Exit;
+  Q := P;
+  while (Q > 1) and (Result[Q - 1] <> #10) do Dec(Q);
+  R := P;
+  while (R <= Length(Result)) and (Result[R] <> #10) and (Result[R] <> #13) do Inc(R);
+  if (R <= Length(Result)) and (Result[R] = #13) then Inc(R);
+  if (R <= Length(Result)) and (Result[R] = #10) then Inc(R);
+  Delete(Result, Q, R - Q);
+end;
+
 function CppBprAddUnit(const Text, UnitName, FormName: string;
   const RelFile: string = ''): string;
 var
   S, Entry, Rel: string;
   I: Integer;
-
-  { " Add" after the macro's value, unless the value already names it }
-  procedure AppendMacro(const Name, Add: string);
-  var
-    A, B: Integer;
-    Old: string;
-  begin
-    A := Pos(UpperCase('<' + Name + ' value="'), UpperCase(S));
-    if A = 0 then Exit;
-    Inc(A, Length(Name) + 9);
-    B := A;
-    while (B <= Length(S)) and (S[B] <> '"') do Inc(B);
-    Old := Copy(S, A, B - A);
-    if Pos(LowerCase(Add), LowerCase(Old)) > 0 then Exit;
-    S := Copy(S, 1, B - 1) + ' ' + Add + Copy(S, B, MaxInt);
-  end;
-
 begin
   S := Text;
   if RelFile = '' then Rel := UnitName + '.cpp' else Rel := RelFile;
-  AppendMacro('OBJFILES', ChangeFileExt(Rel, '.obj'));
-  if FormName <> '' then AppendMacro('RESDEPEN', ChangeFileExt(Rel, '.dfm'));
+  S := CppMacroAppend(S, 'OBJFILES', ChangeFileExt(Rel, '.obj'));
+  if FormName <> '' then S := CppMacroAppend(S, 'RESDEPEN', ChangeFileExt(Rel, '.dfm'));
   Entry := '      <FILE FILENAME="' + Rel + '" FORMNAME="' + FormName +
     '" UNITNAME="' + UnitName + '" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>'#13#10;
   I := Pos('</FILELIST>', UpperCase(S));
@@ -334,47 +378,35 @@ begin
 end;
 
 function CppBprRemoveUnit(const Text, RelFile: string): string;
-var
-  S, Obj, Dfm: string;
-  P, Q, R: Integer;
-
-  { the item out of the macro's space-separated value }
-  procedure RemoveFromMacro(const Name, Item: string);
-  var
-    A, B: Integer;
-    Value: string;
-  begin
-    A := Pos(UpperCase('<' + Name + ' value="'), UpperCase(S));
-    if A = 0 then Exit;
-    Inc(A, Length(Name) + 9);
-    B := A;
-    while (B <= Length(S)) and (S[B] <> '"') do Inc(B);
-    Value := ' ' + Copy(S, A, B - A) + ' ';
-    if Pos(' ' + LowerCase(Item) + ' ', LowerCase(Value)) = 0 then Exit;
-    Value := StringReplace(Value, ' ' + LowerCase(Item) + ' ', ' ', [rfReplaceAll, rfIgnoreCase]);
-    Value := Trim(Value);
-    S := Copy(S, 1, A - 1) + Value + Copy(S, B, MaxInt);
-  end;
-
 begin
-  S := Text;
-  Obj := ChangeFileExt(RelFile, '.obj');
-  Dfm := ChangeFileExt(RelFile, '.dfm');
-  RemoveFromMacro('OBJFILES', Obj);
-  RemoveFromMacro('RESDEPEN', Dfm);
-  { the <FILE> line }
-  P := Pos(UpperCase('FILENAME="' + RelFile + '"'), UpperCase(S));
-  if P > 0 then
+  Result := CppFileLineDrop(
+    CppMacroDrop(CppMacroDrop(Text, 'OBJFILES', ChangeFileExt(RelFile, '.obj')),
+      'RESDEPEN', ChangeFileExt(RelFile, '.dfm')),
+    RelFile);
+end;
+
+{ a resource script of the project: its .res after RESFILES (ALLRES is
+  $(RESFILES), so the linker takes it) and the ResTool <FILE> line }
+function CppBprAddRes(const Text, RelRes: string): string;
+var
+  S: string;
+  I: Integer;
+begin
+  S := CppMacroAppend(Text, 'RESFILES', RelRes);
+  if Pos(UpperCase('FILENAME="' + RelRes + '"'), UpperCase(S)) = 0 then
   begin
-    Q := P;
-    while (Q > 1) and (S[Q - 1] <> #10) do Dec(Q);
-    R := P;
-    while (R <= Length(S)) and (S[R] <> #10) and (S[R] <> #13) do Inc(R);
-    if (R <= Length(S)) and (S[R] = #13) then Inc(R);
-    if (R <= Length(S)) and (S[R] = #10) then Inc(R);
-    Delete(S, Q, R - Q);
+    I := Pos('</FILELIST>', UpperCase(S));
+    if I > 0 then
+      S := Copy(S, 1, I - 1) + '      <FILE FILENAME="' + RelRes + '" FORMNAME="" UNITNAME="' +
+        ExtractFileName(RelRes) + '" CONTAINERID="ResTool" DESIGNCLASS="" LOCALCOMMAND=""/>'#13#10 +
+        Copy(S, I, MaxInt);
   end;
   Result := S;
+end;
+
+function CppBprRemoveRes(const Text, RelRes: string): string;
+begin
+  Result := CppFileLineDrop(CppMacroDrop(Text, 'RESFILES', RelRes), RelRes);
 end;
 
 end.

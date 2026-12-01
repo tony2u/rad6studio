@@ -133,6 +133,10 @@ type
     { a unit taken out of the .bpr (OBJFILES, RESDEPEN, FILELIST); the file
       stays, the units are read again }
     procedure RemoveCppFile(const RelFile: string);
+    { a resource script (.res, its .rc beside it) in the .bpr's RESFILES and
+      FILELIST }
+    procedure AddCppRes(const RelRes: string);
+    procedure RemoveCppRes(const RelRes: string);
     { a macro of the .bpr (INCLUDEPATH, LIBPATH, USERDEFINES ...), and it set:
       the file is written and the units read again }
     function CppMacro(const Name: string): string;
@@ -2246,6 +2250,9 @@ begin
       R.RelRes := F;
       R.RelRc := ChangeFileExt(F, '.rc');
       R.Name := ExtractFileName(F);
+      { the script brcc32 reads is the .rc beside the .res }
+      if FileExistsU(ChangeFileExt(R.FileName, '.rc')) then
+        R.FileName := ChangeFileExt(R.FileName, '.rc');
       FResScripts.Add(R);
     end;
   finally
@@ -2301,6 +2308,32 @@ begin
   E := FileEncoding(FFileName, Bytes);
   S := DecodeFile(Bytes, E, False);
   S := CppBprRemoveUnit(S, RelFile);
+  WriteFileU(FFileName, S);
+  Load(FFileName);
+end;
+
+procedure TSdProject.AddCppRes(const RelRes: string);
+var
+  Bytes, S: string;
+  E: TSdEncoding;
+begin
+  if not FCpp then Exit;
+  Bytes := ReadFileU(FFileName);
+  E := FileEncoding(FFileName, Bytes);
+  S := CppBprAddRes(DecodeFile(Bytes, E, False), RelRes);
+  WriteFileU(FFileName, S);
+  Load(FFileName);
+end;
+
+procedure TSdProject.RemoveCppRes(const RelRes: string);
+var
+  Bytes, S: string;
+  E: TSdEncoding;
+begin
+  if not FCpp then Exit;
+  Bytes := ReadFileU(FFileName);
+  E := FileEncoding(FFileName, Bytes);
+  S := CppBprRemoveRes(DecodeFile(Bytes, E, False), RelRes);
   WriteFileU(FFileName, S);
   Load(FFileName);
 end;
@@ -3794,6 +3827,9 @@ begin
     for I := 0 to P.ResScriptCount - 1 do
     begin
       R := P.ResScripts[I];
+      { a C++Builder project's RESFILES may name a .res that has no .rc beside
+        it (made elsewhere): nothing to compile }
+      if P.IsCpp and SameText(ExtractFileExt(R.FileName), '.res') then Continue;
       Bytes := '';
       Modified := Assigned(Unsaved) and Unsaved(R.FileName, Bytes);
       if not Modified and not FileExistsU(R.FileName) then

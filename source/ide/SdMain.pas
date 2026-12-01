@@ -2104,7 +2104,12 @@ uses
 {$R *.dfm}
 
 const
+{$IFDEF RAD6}
+  { the product this build is: the C++Builder 6 port of D6 Studio }
+  AppTitle = 'RAD6 Studio';
+{$ELSE}
   AppTitle = 'D6 Studio';
+{$ENDIF}
   BT_MESSAGES = 0;
   BT_SEARCH = 1;
   BT_BREAKS = 2;

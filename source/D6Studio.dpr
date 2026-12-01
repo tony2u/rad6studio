@@ -390,7 +390,11 @@ begin
     { every hint in D7 Studio's look, the VCL's too }
     InstallHintWindow;
     Application.Initialize;
+{$IFDEF RAD6}
+    Application.Title := 'RAD6 Studio';
+{$ELSE}
     Application.Title := 'D6 Studio';
+{$ENDIF}
     { the start-up screen, as Delphi 7's, while the packages load and the main window is made }
     TSplashForm.Start;
     DesignHost.LoadInstalledPackages;

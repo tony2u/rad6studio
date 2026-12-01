@@ -26,6 +26,56 @@ uses
   Windows, SysUtils, Classes, Graphics, ToolsAPI;
 
 type
+{$IFDEF RAD6}
+  { C++Builder 6's Open Tools API is Delphi 6's with Delphi 7's code insight
+    interfaces: ToolsAPI.pas already declares IOTACodeInsightManager and the
+    types around it, the tools filter and the message groups, with Delphi 7's
+    GUIDs. The IDE's code is written against Delphi 7's names, so here they are
+    aliases of the ones the compiler and designide60.bpl already know - one
+    type, not two that merely look alike (a class that implements the alias
+    then implements the interface designide queries). Delphi 7's extended
+    layers (SetQueryContext, FindFilter) are still this build's own. }
+  TOTAInvokeType = ToolsAPI.TOTAInvokeType;
+  TOTACodeInsightType = ToolsAPI.TOTACodeInsightType;
+  TOTASortOrder = ToolsAPI.TOTASortOrder;
+  TOTAViewerSymbolFlags = ToolsAPI.TOTAViewerSymbolFlags;
+  TOTAViewerVisibilityFlags = ToolsAPI.TOTAViewerVisibilityFlags;
+  TOTAProcDispatchFlags = ToolsAPI.TOTAProcDispatchFlags;
+
+  IOTACodeInsightSymbolList = ToolsAPI.IOTACodeInsightSymbolList;
+  IOTACodeInsightParamQuery = ToolsAPI.IOTACodeInsightParamQuery;
+  IOTACodeInsightParameterList = ToolsAPI.IOTACodeInsightParameterList;
+  IOTACodeInsightManager = ToolsAPI.IOTACodeInsightManager;
+  IOTACodeInsightViewer = ToolsAPI.IOTACodeInsightViewer;
+  INTACustomDrawCodeInsightViewer = ToolsAPI.INTACustomDrawCodeInsightViewer;
+
+  { Delphi 7's IOTACodeInsightServices60: C++Builder 6 calls the same
+    interface (same IID) IOTACodeInsightServices }
+  IOTACodeInsightServices60 = ToolsAPI.IOTACodeInsightServices;
+
+  IOTACodeInsightServices = interface(IOTACodeInsightServices60)
+    ['{EE5C42A9-DBC8-4C5D-B28E-528024CBC97C}']
+    procedure SetQueryContext(const EditView: IOTAEditView;
+      const CodeInsightManager: IOTACodeInsightManager);
+  end;
+
+  IOTAToolsFilterNotifier = ToolsAPI.IOTAToolsFilterNotifier;
+  { Delphi 7's IOTAToolsFilter60: C++Builder 6's IOTAToolsFilter }
+  IOTAToolsFilter60 = ToolsAPI.IOTAToolsFilter;
+
+  IOTAToolsFilter = interface(IOTAToolsFilter60)
+    ['{891B2757-FC6F-4DE9-B653-F55A52733324}']
+    function FindFilter(const Name: string): IUnknown;
+  end;
+
+  IOTAMessageGroup = ToolsAPI.IOTAMessageGroup;
+  IOTAMessageNotifier = ToolsAPI.IOTAMessageNotifier;
+
+  { Delphi 7's kinds of compiler message (IOTAMessageServices.AddCompilerMessage);
+    C++Builder 6's message services have no compiler messages, the IDE's own
+    build filter adds them. }
+  TOTAMessageKind = (otamkHint, otamkWarn, otamkError, otamkFatal, otamkInfo);
+{$ELSE}
   { types and interfaces for code completion }
   TOTAInvokeType = (itAuto, itManual, itTimer);
 
@@ -418,6 +468,7 @@ type
     Delphi 6 has no compiler messages in its message services; the IDE's own
     build filter adds them. }
   TOTAMessageKind = (otamkHint, otamkWarn, otamkError, otamkFatal, otamkInfo);
+{$ENDIF}
 
 implementation
 

@@ -25,8 +25,8 @@ unit SdOtaToolsFilter;
 
 interface
 
-uses SdOtaD7,
-  SysUtils, Classes, ToolsAPI, SdOtaCore;
+uses
+  SysUtils, Classes, ToolsAPI, SdOtaD7, SdOtaCore;
 
 type
   TSdOtaToolsFilter = class(TAggregatedObject, IOTAToolsFilter60, IOTAToolsFilter)

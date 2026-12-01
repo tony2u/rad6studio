@@ -172,6 +172,11 @@ begin
   R := ExcludeTrailingPathDelimiter(DelphiRoot);
   Result := StringReplace(S, '$(DELPHI)', R, [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, '$(BDS)', R, [rfReplaceAll, rfIgnoreCase]);
+{$IFDEF RAD6}
+  { C++Builder 6 writes its own paths as $(BCB)\... (its Known Packages, its
+    library path): the same folder }
+  Result := StringReplace(Result, '$(BCB)', R, [rfReplaceAll, rfIgnoreCase]);
+{$ENDIF}
 end;
 
 function CollapseDelphiMacros(const FileName: string): string;

@@ -19,6 +19,13 @@ unit SdTarget;
 interface
 
 const
+  {$IFDEF RAD6}
+  { C++Builder 6's key; a 32-bit program reads the WOW6432Node copy of it }
+  DelphiKeyPath = 'Software\Borland\C++Builder\6.0';
+
+  { where C++Builder 6 is installed when its key has no RootDir }
+  DefaultDelphiRoot = 'C:\Program Files (x86)\Borland\CBuilder6';
+{$ELSE}
   { the installation's registry key, under HKEY_CURRENT_USER (the user's) and
     HKEY_LOCAL_MACHINE (the machine's; a 32-bit program reads the WOW6432Node
     copy of it, where Delphi 6's installer writes on 64-bit Windows) }
@@ -26,6 +33,7 @@ const
 
   { where Delphi 6 is installed when its key has no RootDir }
   DefaultDelphiRoot = 'C:\Program Files (x86)\Borland\Delphi6';
+{$ENDIF}
 
   { the suffix Delphi 6 appends to its packages: rtl60.bpl, vcl60.bpl, ... }
   DelphiLibSuffix = '60';

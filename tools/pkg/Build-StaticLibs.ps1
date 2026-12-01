@@ -237,7 +237,7 @@ foreach ($h in (Get-ChildItem -LiteralPath (Join-Path $OutDir 'hpp') -Filter '*.
     # C++Builder 6 defines no DELPHITHREAD. ThemePaintDpi is the only one; its
     # C++ API is the unit's GetThemePaintDpi/SetThemePaintDpi.
     if ($new -match '^extern DELPHITHREAD\b') { $new = '' }
-    if ($new -ne $line) { $lines[$i] = $new; $changed = $true }
+    if ($new -cne $line) { $lines[$i] = $new; $changed = $true }
   }
   if ($changed) {
     [IO.File]::WriteAllLines($h.FullName, $lines, [Text.Encoding]::ASCII)

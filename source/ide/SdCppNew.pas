@@ -32,6 +32,11 @@ procedure WriteCppApplication(const Dir, ProjName, UnitName, FormName: string);
   .bpr is added to by TSdProject.AddCppUnit) }
 procedure WriteCppFormUnit(const Dir, UnitName, FormName, ClassName: string);
 
+{ writes <Dir><UnitName>.h/.cpp: a new unit without a form }
+procedure WriteCppPlainUnit(const Dir, UnitName: string);
+function CppPlainHeader(const UnitName: string): string;
+function CppPlainSource(const UnitName: string): string;
+
 (* the texts, for the tests and for later code generation *)
 function CppProjectBpr(const ProjName, UnitName: string): string;
 function CppMainSource(const ProjName, UnitName, FormName: string): string;
@@ -187,6 +192,31 @@ begin
     '//---------------------------------------------------------------------------'#13#10;
 end;
 
+function CppPlainHeader(const UnitName: string): string;
+begin
+  Result :=
+    '//---------------------------------------------------------------------------'#13#10 +
+    ''#13#10 +
+    '#ifndef ' + UnitName + 'H'#13#10 +
+    '#define ' + UnitName + 'H'#13#10 +
+    '//---------------------------------------------------------------------------'#13#10 +
+    '#endif'#13#10;
+end;
+
+function CppPlainSource(const UnitName: string): string;
+begin
+  Result :=
+    '//---------------------------------------------------------------------------'#13#10 +
+    ''#13#10 +
+    '#include <vcl.h>'#13#10 +
+    '#pragma hdrstop'#13#10 +
+    ''#13#10 +
+    '#include "' + UnitName + '.h"'#13#10 +
+    '//---------------------------------------------------------------------------'#13#10 +
+    '#pragma package(smart_init)'#13#10 +
+    '//---------------------------------------------------------------------------'#13#10;
+end;
+
 function CppFormDfm(const FormName, ClassName: string): string;
 begin
   Result :=
@@ -252,6 +282,16 @@ begin
   WriteText(D + UnitName + '.dfm', CppFormDfm(FormName, ClassName));
 end;
 
+procedure WriteCppPlainUnit(const Dir, UnitName: string);
+var
+  D: string;
+begin
+  D := IncludeTrailingPathDelimiter(Dir);
+  ForceDirectories(D);
+  WriteText(D + UnitName + '.h', CppPlainHeader(UnitName));
+  WriteText(D + UnitName + '.cpp', CppPlainSource(UnitName));
+end;
+
 function CppBprAddUnit(const Text, UnitName, FormName: string): string;
 var
   S, Entry: string;
@@ -276,7 +316,7 @@ var
 begin
   S := Text;
   AppendMacro('OBJFILES', UnitName + '.obj');
-  AppendMacro('RESDEPEN', UnitName + '.dfm');
+  if FormName <> '' then AppendMacro('RESDEPEN', UnitName + '.dfm');
   Entry := '      <FILE FILENAME="' + UnitName + '.cpp" FORMNAME="' + FormName +
     '" UNITNAME="' + UnitName + '" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>'#13#10;
   I := Pos('</FILELIST>', UpperCase(S));

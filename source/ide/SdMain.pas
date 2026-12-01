@@ -16242,9 +16242,21 @@ end;
 
 procedure TMainForm.ActNewUnit(Sender: TObject);
 var
-  Name: string;
+  Name, FileName: string;
 begin
   Name := UniqueUnitName('Unit');
+{$IFDEF RAD6}
+  { a C++Builder project gets a .h/.cpp pair and a .bpr entry }
+  if (FProject <> nil) and FProject.IsCpp then
+  begin
+    FileName := FProject.Dir + Name + '.cpp';
+    WriteCppPlainUnit(FProject.Dir, Name);
+    FProject.AddCppUnit(Name, '');
+    RefreshProjectTree;
+    OpenFile(FileName, True);
+    Exit;
+  end;
+{$ENDIF}
   NewProjectUnit(Name, NewUnitSource(Name));
 end;
 

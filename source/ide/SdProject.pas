@@ -127,6 +127,10 @@ type
     { a form unit added to the .bpr (OBJFILES, RESDEPEN, FILELIST); the units
       are read again }
     procedure AddCppUnit(const UnitName, FormName: string);
+    { a macro of the .bpr (INCLUDEPATH, LIBPATH, USERDEFINES ...), and it set:
+      the file is written and the units read again }
+    function CppMacro(const Name: string): string;
+    procedure SetCppMacro(const Name, Value: string);
 {$ENDIF}
     function IsRunOnly: Boolean;             // a package with {$RUNONLY}: cannot be installed
     { the folders of a package's .bpl and .dcp: the options (Directories), else Delphi 7's
@@ -564,7 +568,7 @@ implementation
 
 uses
   Registry, StrUtils, SdFormSrc, SdFileNames, SdDelphiDir, SdSettings, SdEnvOptions,
-  SdDebuggerOptions, SdPasLex, SdPEHeader, SdResImage, SdCppNew;
+  SdDebuggerOptions, SdPasLex, SdPEHeader, SdResImage, SdCppNew, SdCppSrc;
 
 const
   CRLF = #13#10;
@@ -2251,6 +2255,32 @@ begin
   S := CppBprAddUnit(S, UnitName, FormName);
   WriteFileU(FFileName, S);
   { the units the Project Manager shows, read again }
+  Load(FFileName);
+end;
+
+function TSdProject.CppMacro(const Name: string): string;
+var
+  Bytes: string;
+  E: TSdEncoding;
+begin
+  Result := '';
+  if not FCpp then Exit;
+  Bytes := ReadFileU(FFileName);
+  E := FileEncoding(FFileName, Bytes);
+  Result := CppMacroValue(DecodeFile(Bytes, E, False), Name);
+end;
+
+procedure TSdProject.SetCppMacro(const Name, Value: string);
+var
+  Bytes, S: string;
+  E: TSdEncoding;
+begin
+  if not FCpp then Exit;
+  Bytes := ReadFileU(FFileName);
+  E := FileEncoding(FFileName, Bytes);
+  S := DecodeFile(Bytes, E, False);
+  S := CppSetMacro(S, Name, Value);
+  WriteFileU(FFileName, S);
   Load(FFileName);
 end;
 {$ENDIF}

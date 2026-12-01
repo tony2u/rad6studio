@@ -43,6 +43,12 @@ function CppRenameClass(const Text, OldClass, NewClass: string): string;
 { the 1-based line of "Class::Name(" in the source, 0 when it is not there }
 function CppMethodLine(const Source, ClassName, Name: string): Integer;
 
+{ the value of a .bpr macro: <NAME value="..."> }
+function CppMacroValue(const Text, Name: string): string;
+{ the .bpr text with the macro's value replaced (the macro is made when it is
+  not there) }
+function CppSetMacro(const Text, Name, Value: string): string;
+
 implementation
 
 uses
@@ -175,6 +181,42 @@ begin
   Result := 1;
   for I := 1 to P - 1 do
     if Source[I] = #10 then Inc(Result);
+end;
+
+function CppMacroValue(const Text, Name: string): string;
+var
+  P, Q: Integer;
+begin
+  Result := '';
+  P := Pos(UpperCase('<' + Name + ' value="'), UpperCase(Text));
+  if P = 0 then Exit;
+  Inc(P, Length(Name) + 9);
+  Q := P;
+  while (Q <= Length(Text)) and (Text[Q] <> '"') do Inc(Q);
+  Result := Copy(Text, P, Q - P);
+end;
+
+function CppSetMacro(const Text, Name, Value: string): string;
+var
+  P, Q: Integer;
+  Tag: string;
+begin
+  Result := Text;
+  P := Pos(UpperCase('<' + Name + ' value="'), UpperCase(Text));
+  if P = 0 then
+  begin
+    { a macro the file has not: after <MACROS> }
+    P := Pos(UpperCase('<MACROS>'), UpperCase(Text));
+    if P = 0 then Exit;
+    Inc(P, Length('<MACROS>'));
+    Tag := EolOf(Text) + '    <' + Name + ' value="' + Value + '"/>';
+    Result := Copy(Text, 1, P - 1) + Tag + Copy(Text, P, MaxInt);
+    Exit;
+  end;
+  Inc(P, Length(Name) + 9);
+  Q := P;
+  while (Q <= Length(Text)) and (Text[Q] <> '"') do Inc(Q);
+  Result := Copy(Text, 1, P - 1) + Value + Copy(Text, Q, MaxInt);
 end;
 
 end.

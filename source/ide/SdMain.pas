@@ -1933,6 +1933,10 @@ type
     function UniqueRootName(const Base: string): string;
     procedure ShowProjectOptions(Page: Integer);
     procedure ShowProjectOptionsOf(P: TSdProject; Page: Integer);
+{$IFDEF RAD6}
+    { Project | Options of a C++Builder project: the .bpr's macros }
+    procedure ShowCppOptions(P: TSdProject);
+{$ENDIF}
     function SaveProject(P: TSdProject): Boolean;
     procedure ViewProjectSource(P: TSdProject);
     function CIGetSource(const FileName: string; var Source: string): Boolean;
@@ -19974,6 +19978,14 @@ procedure TMainForm.ShowProjectOptionsOf(P: TSdProject; Page: Integer);
 var
   Src, Old, OldVersion: string;
 begin
+{$IFDEF RAD6}
+  { a C++Builder project: its options are the .bpr's macros }
+  if (P <> nil) and P.IsCpp then
+  begin
+    ShowCppOptions(P);
+    Exit;
+  end;
+{$ENDIF}
   { Version Info shows the version resource the program gets (an expert may have changed it), and
     a change made there goes into the .res at once - a compile keeps the one the .res has }
   if P <> nil then
@@ -20000,6 +20012,75 @@ begin
     RefreshProjectTree;           // the target platform is shown at the project
   end;
 end;
+
+{$IFDEF RAD6}
+{ Project | Options of a C++Builder project: the .bpr macros that most decide a
+  build are edited here - the include and library paths, the defines (each
+  passed to bcc32) and the run-time packages. OK writes the .bpr. }
+procedure TMainForm.ShowCppOptions(P: TSdProject);
+const
+  MacroName: array[0..3] of string = ('INCLUDEPATH', 'LIBPATH', 'USERDEFINES', 'PACKAGES');
+  MacroCaption: array[0..3] of string =
+    ('Include path:', 'Library path:', 'Defines (;)', 'Packages (.bpi)');
+var
+  D: TForm;
+  E: array[0..3] of TEdit;
+  L: TLabel;
+  B: TButton;
+  I, Y: Integer;
+begin
+  D := TForm.CreateNew(Self);
+  try
+    D.Font.Assign(Font);
+    D.Caption := 'C++Builder Project Options - ' + ExtractFileName(P.FileName);
+    D.BorderStyle := bsDialog;
+    D.Position := poScreenCenter;
+    D.ClientWidth := 640;
+    D.ClientHeight := 54 + 4 * 30;
+    Y := 14;
+    for I := 0 to 3 do
+    begin
+      L := TLabel.Create(D);
+      L.Parent := D;
+      L.Left := 12;
+      L.Top := Y + 4;
+      L.Caption := MacroCaption[I];
+      E[I] := TEdit.Create(D);
+      E[I].Parent := D;
+      E[I].Left := 120;
+      E[I].Top := Y;
+      E[I].Width := D.ClientWidth - 134;
+      E[I].Text := P.CppMacro(MacroName[I]);
+      Inc(Y, 30);
+    end;
+    B := TButton.Create(D);
+    B.Parent := D;
+    B.Caption := 'OK';
+    B.ModalResult := mrOk;
+    B.Default := True;
+    B.Width := 84;
+    B.Left := D.ClientWidth - 196;
+    B.Top := Y + 10;
+    B := TButton.Create(D);
+    B.Parent := D;
+    B.Caption := 'Cancel';
+    B.ModalResult := mrCancel;
+    B.Cancel := True;
+    B.Width := 84;
+    B.Left := D.ClientWidth - 104;
+    B.Top := Y + 10;
+    if D.ShowModal = mrOk then
+    begin
+      for I := 0 to 3 do
+        if E[I].Text <> P.CppMacro(MacroName[I]) then
+          P.SetCppMacro(MacroName[I], E[I].Text);
+      RefreshProjectTree;
+    end;
+  finally
+    D.Free;
+  end;
+end;
+{$ENDIF}
 
 { The program Run starts: the project's own, or for a library or package the host application
   of Run | Parameters (asked for before anything is compiled) }

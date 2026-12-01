@@ -43,3 +43,7 @@ tests/spikes/rad6-p0/**/dcc32u8.cfg
 # the icons' resources brcc32 makes at each expert build
 source/experts/aiharness/AiIcons.res
 source/experts/git/GitIcons.res
+
+# the C++Builder 6 payload Build-PatchBCB6.ps1 assembles (whole files, built
+# from the work tree; the installer takes it from the build machine)
+patch/Update4/

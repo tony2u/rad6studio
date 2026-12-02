@@ -83,7 +83,7 @@ if (-not $SkipResources) {
   if (-not (Test-Path -LiteralPath $rc)) { throw "Missing: $rc" }
   Push-Location (Split-Path -Parent $rc)
   try {
-    $r = & $brcc $rc 2>&1
+    $r = & $brcc '-dRAD6' $rc 2>&1
     if ($LASTEXITCODE -ne 0) { throw ("brcc32 failed: " + ($r -join ' ')) }
   }
   finally { Pop-Location }

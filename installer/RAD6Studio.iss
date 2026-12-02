@@ -33,6 +33,7 @@ Compression=lzma2/max
 SolidCompression=yes
 DisableDirPage=yes
 DisableProgramGroupPage=yes
+UsePreviousAppDir=no
 PrivilegesRequired=admin
 UsedUserAreasWarning=no
 MinVersion=10.0.18362
@@ -50,6 +51,10 @@ Source: "payload-bcb6\Apply-PatchBCB6.ps1"; DestDir: "{app}\RAD6Studio"; Flags: 
 
 [Run]
 Filename: "{app}\Bin\RAD6Studio.exe"; Description: "{cm:LaunchProgram,RAD6 Studio}"; Flags: postinstall skipifsilent nowait
+
+[Icons]
+; a shortcut on the desktop, as asked for at the end of the installation
+Name: "{autodesktop}\RAD6 Studio"; Filename: "{app}\Bin\RAD6Studio.exe"; WorkingDir: "{app}\Bin"; Comment: "RAD6 Studio for D6 and C++Builder 6"; IconFilename: "{app}\Bin\RAD6Studio.exe"
 
 [UninstallDelete]
 ; the files RAD6 Studio writes beside itself: its settings, a crash log and its report

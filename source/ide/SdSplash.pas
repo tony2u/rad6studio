@@ -58,7 +58,7 @@ var
 implementation
 
 uses
-  SdUI, SdSettings, SdDesignHost;
+  SdUI, SdSettings, SdDesignHost, SdTarget;
 
 {$R *.dfm}
 
@@ -88,6 +88,8 @@ var
   R: TRect;
 begin
   UIApplyFont(lblStatus.Font);
+  Caption := StudioProductName;
+  lblLine.Caption := SplashEdition;
   imgSplash.Picture.Bitmap.LoadFromResourceName(HInstance, 'SPLASH');
   ClientWidth := imgSplash.Picture.Width;
   ClientHeight := imgSplash.Picture.Height;

@@ -29,6 +29,7 @@ const
   { the names the texts give this IDE and the installation it works with }
   StudioProductName = 'RAD6 Studio';
   DelphiProductName = 'C++Builder 6';
+  SplashEdition = 'for D6 and C++Builder 6';
 {$ELSE}
   { the installation's registry key, under HKEY_CURRENT_USER (the user's) and
     HKEY_LOCAL_MACHINE (the machine's; a 32-bit program reads the WOW6432Node
@@ -41,6 +42,7 @@ const
   { the names the texts give this IDE and the installation it works with }
   StudioProductName = 'D6 Studio';
   DelphiProductName = 'Delphi 6';
+  SplashEdition = 'for Delphi 6';
 {$ENDIF}
 
   { the suffix Delphi 6 appends to its packages: rtl60.bpl, vcl60.bpl, ... }

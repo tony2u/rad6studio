@@ -7,8 +7,12 @@ DEFAULTICON RCDATA "default.ico"
    ones of SdIcons.LargeIcons at 32 x 32 */
 ICONS RCDATA "icons.bmp"
 ICONS32 RCDATA "icons32.bmp"
-/* the start-up screen's picture (SdSplash) */
+/* the start-up screen's picture (SdSplash): RAD6 Studio's names this build's Delphi and C++Builder */
+#ifdef RAD6
+SPLASH BITMAP "splash-rad6.bmp"
+#else
 SPLASH BITMAP "splash.bmp"
+#endif
 /* the empty centre's picture, a pencil drawing whose paper is transparent (SdUI.UIEmptyPicture) */
 BACKDROP RCDATA "backdrop.png"
 /* the picture of Help | About (SdAboutDlg, SdUI.UIEmptyPhoto) */

@@ -197,9 +197,10 @@ procedure AboutDialog(AOwner: TComponent);
 procedure WriteDialogText(const Which, FileName: string);
 { Runs the compiler behind Delphi's "Compiling" dialog (Environment Options | Preferences |
   Show compiler progress). AutoClose: the dialog closes by itself after a successful compile
-  (Run); otherwise it waits for OK. Returns the compiler's result. }
+  (Run); otherwise it waits for OK. NoLines: the compiler reports no positions (a C++Builder
+  make). Returns the compiler's result. }
 function CompileWithProgress(AOwner: TComponent; Compiler: TSdCompiler; const ProjectFile, Dcc32, Args,
-  WorkDir, SearchPath: string; AutoClose: Boolean): Boolean;
+  WorkDir, SearchPath: string; AutoClose: Boolean; NoLines: Boolean = False): Boolean;
 
 { Delphi 7's dialogs of the main window's commands }
 function AlignDialog(AOwner: TComponent; var H, V: Integer): Boolean;
@@ -1330,9 +1331,10 @@ begin
 end;
 
 function CompileWithProgress(AOwner: TComponent; Compiler: TSdCompiler; const ProjectFile, Dcc32, Args,
-  WorkDir, SearchPath: string; AutoClose: Boolean): Boolean;
+  WorkDir, SearchPath: string; AutoClose: Boolean; NoLines: Boolean): Boolean;
 begin
-  Result := TCompileDlg.Execute(AOwner, Compiler, ProjectFile, Dcc32, Args, WorkDir, SearchPath, AutoClose);
+  Result := TCompileDlg.Execute(AOwner, Compiler, ProjectFile, Dcc32, Args, WorkDir, SearchPath,
+    AutoClose, NoLines);
 end;
 
 

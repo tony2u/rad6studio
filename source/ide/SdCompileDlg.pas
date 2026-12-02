@@ -80,7 +80,7 @@ type
       successful compile (Run; any compile with Environment Options | Preferences | Auto close
       on successful compile); otherwise it waits for OK. Returns the compiler's result. }
     class function Execute(AOwner: TComponent; Compiler: TSdCompiler; const ProjectFile, Dcc32,
-      Args, WorkDir, SearchPath: string; AutoClose: Boolean): Boolean;
+      Args, WorkDir, SearchPath: string; AutoClose: Boolean; NoLines: Boolean = False): Boolean;
   end;
 
 var
@@ -185,7 +185,7 @@ begin
 end;
 
 class function TCompileDlg.Execute(AOwner: TComponent; Compiler: TSdCompiler; const ProjectFile,
-  Dcc32, Args, WorkDir, SearchPath: string; AutoClose: Boolean): Boolean;
+  Dcc32, Args, WorkDir, SearchPath: string; AutoClose: Boolean; NoLines: Boolean): Boolean;
 var
   D: TCompileDlg;
 begin
@@ -199,6 +199,18 @@ begin
     D.FAutoClose := AutoClose;
     D.Canvas.Font := D.Font;
     D.lblProject.Caption := MinimizeName(ProjectFile, D.Canvas, D.lblProject.Width);
+    if NoLines then
+    begin
+      { make reports no positions: the line and total panels have nothing to say }
+      D.pnlLine.Visible := False;
+      D.pnlTotal.Visible := False;
+      D.pnlHints.Top := 54;
+      D.pnlWarnings.Top := 54;
+      D.pnlErrors.Top := 54;
+      D.ClientHeight := 140;
+      D.pnlFooter.Top := 89;
+      D.lblFile.Caption := ExtractFileName(ProjectFile);
+    end;
     D.ShowModal;
     Result := D.FSuccess;
   finally

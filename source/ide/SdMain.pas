@@ -1962,7 +1962,7 @@ type
       out Cancelled: Boolean): Boolean;
 {$IFDEF RAD6}
     { a C++Builder project: bpr2mak makes its .mak, make runs the compiler and linker }
-    function CompileCppProject(P: TSdProject; Build: Boolean): Boolean;
+    function CompileCppProject(P: TSdProject; Build, AutoClose: Boolean): Boolean;
 {$ENDIF}
     procedure AddMessage(const Text: string; Obj: TObject);
     procedure ShowBottom(Index: Integer; Slide: Boolean = True);
@@ -13859,7 +13859,7 @@ end;
   .bpr, make runs bcc32 and ilink32 over it. The tools write in the project's
   folder, so their output (the compiler's errors included) goes to the Messages
   view as it is, and the program's name is the .bpr's PROJECT macro (P.ExeName). }
-function TMainForm.CompileCppProject(P: TSdProject; Build: Boolean): Boolean;
+function TMainForm.CompileCppProject(P: TSdProject; Build, AutoClose: Boolean): Boolean;
 
   function ShortPathOf(const Path: string): string;
   var
@@ -13905,9 +13905,10 @@ function TMainForm.CompileCppProject(P: TSdProject; Build: Boolean): Boolean;
   end;
 
 var
-  Cmd, OutText, Mak: string;
+  Cmd, MakeArgs, OutText, Mak: string;
   Code: Cardinal;
   Msgs: TStringList;
+  MakeOk: Boolean;
 begin
   Result := False;
   ClearBuildMessages;
@@ -13955,23 +13956,39 @@ begin
   { a source outside the project's folder needs a rule of its own }
   AddCppMakeRules(P, Mak);
 
-  Cmd := '"' + DelphiBin + 'make.exe" ';
-  if Build then Cmd := Cmd + '-B ';
-  Cmd := Cmd + '-f "' + Mak + '"';
-  if not RunConsoleTool(Cmd, P.OutputDir, OutText, Code) then
+  if Build then MakeArgs := '-B ' else MakeArgs := '';
+  MakeArgs := MakeArgs + '-f "' + Mak + '"';
+  if EnvOptions.ShowCompilerProgress then
   begin
-    AddMessage('[Fatal Error] Cannot run ' + DelphiBin + 'make.exe', nil);
-    ShowBottom(BT_MESSAGES);
-    StatusBar.Panels[spMessage].Text := 'Build failed: make did not run.';
-    Exit;
+    MakeOk := CompileWithProgress(Self, FCompiler, P.FileName, DelphiBin + 'make.exe', MakeArgs,
+      P.OutputDir, P.SearchPathList, AutoClose or EnvOptions.AutoCloseCompilerProgress, True);
+    AddOutput(FCompiler.RawOutput);
+    if FCompiler.Cancelled then
+    begin
+      StatusBar.Panels[spMessage].Text := 'Build cancelled.';
+      ShowBottom(BT_MESSAGES);
+      Exit;
+    end;
+  end
+  else
+  begin
+    Cmd := '"' + DelphiBin + 'make.exe" ' + MakeArgs;
+    if not RunConsoleTool(Cmd, P.OutputDir, OutText, Code) then
+    begin
+      AddMessage('[Fatal Error] Cannot run ' + DelphiBin + 'make.exe', nil);
+      ShowBottom(BT_MESSAGES);
+      StatusBar.Panels[spMessage].Text := 'Build failed: make did not run.';
+      Exit;
+    end;
+    AddOutput(OutText);
+    MakeOk := Code = 0;
   end;
-  AddOutput(OutText);
-  Result := (Code = 0) and FileExists(P.ExeName);
+  Result := MakeOk and FileExists(P.ExeName);
   if Result then
     StatusBar.Panels[spMessage].Text := 'Build succeeded: ' + ExtractFileName(P.ExeName)
   else
   begin
-    if Code = 0 then
+    if MakeOk then
       AddMessage('[Fatal Error] make reported success, but ' + P.ExeName + ' is not there', nil);
     StatusBar.Panels[spMessage].Text := 'Build failed.';
   end;
@@ -14023,7 +14040,7 @@ begin
   { a C++Builder project: the Pascal compiler's path below does not apply }
   if P.IsCpp then
   begin
-    Result := CompileCppProject(P, Build);
+    Result := CompileCppProject(P, Build, ForDebug or ForRun);
     Cancelled := False;
     Exit;
   end;

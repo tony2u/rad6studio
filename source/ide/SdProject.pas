@@ -263,6 +263,7 @@ type
     FLineCounts: TStringList;      // file name -> highest line reported so far
     FTotalLines: Integer;
     FNotes: TStringList;           // Note
+    FRawOutput: TStringList;       // what the compiler wrote, line by line
     function GetMessage(Index: Integer): TCompilerMessage;
     procedure ParseLine(const Line, WorkDir, SearchPath: string);
     procedure Progress(const Segment: string);
@@ -287,6 +288,9 @@ type
     property Running: Boolean read FRunning;
     property Cancelled: Boolean read FCancelled;
     property TotalLines: Integer read FTotalLines;
+    { everything the last Run wrote, the lines as they came - a C++Builder make's output is
+      read by the IDE's own parser, not by ParseLine }
+    function RawOutput: string;
     property OnOutput: TCompileOutputEvent read FOnOutput write FOnOutput;
     property OnProgress: TCompileProgressEvent read FOnProgress write FOnProgress;
   end;
@@ -3356,10 +3360,12 @@ begin
   FLineCounts.Sorted := True;
   FLineCounts.Duplicates := dupIgnore;
   FNotes := TStringList.Create;
+  FRawOutput := TStringList.Create;
 end;
 
 destructor TSdCompiler.Destroy;
 begin
+  FRawOutput.Free;
   FNotes.Free;
   FLineCounts.Free;
   FMessages.Free;
@@ -3372,14 +3378,46 @@ end;
 function SplitFileLine(const S: string; var FileName: string; var LineNo: Integer; var Rest: string): Boolean;
 var
   I, J: Integer;
+  T: string;
 begin
   Result := False;
+  { C++Builder writes "Error E2449 .\Unit1.cpp 18: text" and "Warning W8004 ..." - the code,
+    then the file and the line }
+  T := TrimLeft(S);
+  if (Pos('Error ', T) = 1) or (Pos('Warning ', T) = 1) or (Pos('Hint ', T) = 1) then
+  begin
+    I := Pos(' ', T);
+    if I > 0 then
+    begin
+      Rest := Copy(T, I + 1, MaxInt);        // the code and what follows
+      I := Pos(' ', Rest);
+      if I > 0 then
+      begin
+        Rest := Copy(Rest, I + 1, MaxInt);   // the file, the line and the message
+        J := Pos(': ', Rest);
+        if J > 0 then
+        begin
+          I := J - 1;
+          while (I > 0) and (Rest[I] in ['0'..'9']) do Dec(I);
+          if (I > 0) and (Rest[I] = ' ') and (I < J - 1) then
+          begin
+            FileName := Copy(Rest, 1, I - 1);
+            LineNo := StrToIntDef(Copy(Rest, I + 1, J - I - 1), 0);
+            Rest := Copy(Rest, J + 2, MaxInt);
+            Result := True;
+            Exit;
+          end;
+        end;
+      end;
+    end;
+  end;
   for I := 2 to Length(S) do
     if S[I] = ')' then
     begin
       J := I - 1;
       while (J > 0) and (S[J] in ['0'..'9']) do Dec(J);
-      if (J > 1) and (J < I - 1) and (S[J] = '(') and (S[J - 1] <> ' ') and ((I = Length(S)) or (S[I + 1] = ' ')) then
+      if (J > 1) and (J < I - 1) and (S[J] = '(') and (S[J - 1] <> ' ') and
+         ((I = Length(S)) or (S[I + 1] in [' ', ':'])) then
       begin
         FileName := Copy(S, 1, J - 1);
         LineNo := StrToIntDef(Copy(S, J + 1, I - J - 1), 0);
@@ -3428,6 +3466,11 @@ begin
   Result := FMessages.Count;
 end;
 
+function TSdCompiler.RawOutput: string;
+begin
+  Result := FRawOutput.Text;
+end;
+
 procedure TSdCompiler.ParseLine(const Line, WorkDir, SearchPath: string);
 var
   P, LineNo, I: Integer;
@@ -3435,6 +3478,7 @@ var
   Kind: TMsgKind;
   M: TCompilerMessage;
   Dirs: TStringList;
+  T: string;
 begin
   if Trim(Line) = '' then Exit;
   { "File.pas(123) Error: text"  /  "Fatal: text"  /  "N lines, 0.05 seconds, ..." }
@@ -3453,15 +3497,37 @@ begin
     LineNo := 0;
     Rest := Line;
   end;
-  P := Pos(': ', Rest);
-  if P > 0 then
+  { C++Builder's "Error E2449 file line: text" / "Warning W8004 ..." }
+  T := TrimLeft(Line);
+  if Pos('Error ', T) = 1 then Kind := mkError
+  else if Pos('Warning ', T) = 1 then Kind := mkWarning
+  else if Pos('Hint ', T) = 1 then Kind := mkHint;
+  if (Kind <> mkInfo) and (FileName <> '') then Text := Rest;
+  { C++Builder: "Unit1.cpp(12): E2451 ..." / "...: W8004 ..." - the code's first letter is the
+    kind, the rest is the message }
+  if FileName <> '' then
   begin
-    KindStr := Copy(Rest, 1, P - 1);
-    if KindStr = 'Error' then Kind := mkError
-    else if KindStr = 'Fatal' then Kind := mkFatal
-    else if KindStr = 'Warning' then Kind := mkWarning
-    else if KindStr = 'Hint' then Kind := mkHint;
-    if Kind <> mkInfo then Text := Copy(Rest, P + 2, MaxInt);
+    Rest := TrimLeft(Rest);
+    if (Length(Rest) >= 2) and (Rest[1] in ['E', 'W', 'H']) and (Rest[2] in ['0'..'9']) then
+    begin
+      if Rest[1] = 'E' then Kind := mkError
+      else if Rest[1] = 'W' then Kind := mkWarning
+      else Kind := mkHint;
+      Text := Rest;
+    end;
+  end;
+  if Kind = mkInfo then
+  begin
+    P := Pos(': ', Rest);
+    if P > 0 then
+    begin
+      KindStr := Copy(Rest, 1, P - 1);
+      if KindStr = 'Error' then Kind := mkError
+      else if KindStr = 'Fatal' then Kind := mkFatal
+      else if KindStr = 'Warning' then Kind := mkWarning
+      else if KindStr = 'Hint' then Kind := mkHint;
+      if Kind <> mkInfo then Text := Copy(Rest, P + 2, MaxInt);
+    end;
   end;
   if Kind = mkInfo then
   begin
@@ -3620,6 +3686,7 @@ var
         if (Line <> '') and (Line[Length(Line)] = #13) then SetLength(Line, Length(Line) - 1);
         { the compiler writes in the system code page, D7 Studio's text is UTF-8 (UTF-8 mode) }
         Line := SystemToIde(Line);
+        FRawOutput.Add(Line);
         { "file(line) " position reports overwrite each other with carriage returns; the last
           segment of the line is the final position, possibly followed by a message }
         while Pos(#13, Line) > 0 do
@@ -3645,6 +3712,7 @@ var
 begin
   Result := False;
   FMessages.Clear;
+  FRawOutput.Clear;
   FErrors := 0;
   FWarnings := 0;
   FHints := 0;
@@ -3680,6 +3748,7 @@ begin
       if Pending <> '' then
       begin
         while Pos(#13, Pending) > 0 do Delete(Pending, 1, Pos(#13, Pending));
+        FRawOutput.Add(SystemToIde(Pending));
         ParseLine(Pending, WorkDir, SearchPath);
       end;
       GetExitCodeProcess(PI.hProcess, FExitCode);

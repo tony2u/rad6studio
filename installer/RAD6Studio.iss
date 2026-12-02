@@ -1,6 +1,6 @@
-; RAD6 Studio's Setup for C++Builder 6.
+; RAD Studio's Setup for C++Builder 6.
 ;
-; Installs RAD6 Studio (the IDE rebuilt with C++Builder 6's dcc32 against the
+; Installs RAD Studio (the IDE rebuilt with C++Builder 6's dcc32 against the
 ; modernised RTL/VCL) into an installed C++Builder 6 with Update 4, and patches
 ; that C++Builder 6 in place: patch\Update4 - applied by
 ; tools\pkg\Apply-PatchBCB6.ps1 - replaces rtl60/vcl60/dbrtl60/vcldb60/vclx60
@@ -18,20 +18,20 @@
 ; packages the patch replaces.
 
 [Setup]
-AppName=RAD6 Studio
-AppVerName=RAD6 Studio 1.5.0.0
+AppName=RAD Studio
+AppVerName=RAD Studio 1.5.1.0
 AppId={{3DD5CDA0-651E-436C-8E93-9EFD39F13E7E}
-AppVersion=1.5.0.0
+AppVersion=1.5.1.0
 AppPublisher=rad6studio
 AppPublisherURL=https://github.com/tony2u/rad6studio
 AppSupportURL=https://github.com/tony2u/rad6studio/issues
 AppUpdatesURL=https://github.com/tony2u/rad6studio/releases
 DefaultDirName={code:BcbDir}
-DefaultGroupName=RAD6 Studio
-OutputBaseFilename=RAD6Studio-1.5.0.0-setup
+DefaultGroupName=RAD Studio
+OutputBaseFilename=RADStudio-1.5.1.0-setup
 OutputDir=..\dist
 UninstallDisplayIcon={app}\Bin\RAD6Studio.exe
-UninstallDisplayName=RAD6 Studio
+UninstallDisplayName=RAD Studio
 Compression=lzma2/max
 SolidCompression=yes
 DisableDirPage=yes
@@ -53,14 +53,14 @@ Source: "payload-bcb6\patch\*"; DestDir: "{app}\RAD6Studio\Patch"; Flags: ignore
 Source: "payload-bcb6\Apply-PatchBCB6.ps1"; DestDir: "{app}\RAD6Studio"; Flags: ignoreversion
 
 [Run]
-Filename: "{app}\Bin\RAD6Studio.exe"; Description: "{cm:LaunchProgram,RAD6 Studio}"; Flags: postinstall skipifsilent nowait
+Filename: "{app}\Bin\RAD6Studio.exe"; Description: "{cm:LaunchProgram,RAD Studio}"; Flags: postinstall skipifsilent nowait
 
 [Icons]
 ; a shortcut on the desktop, as asked for at the end of the installation
-Name: "{autodesktop}\RAD6 Studio"; Filename: "{app}\Bin\RAD6Studio.exe"; WorkingDir: "{app}\Bin"; Comment: "RAD6 Studio for D6 and C++Builder 6"; IconFilename: "{app}\Bin\RAD6Studio.exe"
+Name: "{autodesktop}\RAD Studio"; Filename: "{app}\Bin\RAD6Studio.exe"; WorkingDir: "{app}\Bin"; Comment: "RAD Studio for Delphi 6 and C++Builder 6"; IconFilename: "{app}\Bin\RAD6Studio.exe"
 
 [UninstallDelete]
-; the files RAD6 Studio writes beside itself: its settings, a crash log and its report
+; the files RAD Studio writes beside itself: its settings, a crash log and its report
 Type: files; Name: "{app}\Bin\D6Studio.ini"
 Type: files; Name: "{app}\Bin\error.log"
 Type: files; Name: "{app}\Bin\import.log"
@@ -144,7 +144,7 @@ begin
   Result := (Code = 0) and (Pos(PatchDone, Text) > 0);
   if not Result then
   begin
-    Log('RAD6 Studio: the patch did not ' + What + ': ' + Text);
+    Log('RAD Studio: the patch did not ' + What + ': ' + Text);
     if not WizardSilent then
       MsgBox('The patch did not ' + What + '. Its log:' + CRLF + CRLF + Text, mbError, MB_OK);
   end;
@@ -155,18 +155,46 @@ begin
   Result := StudioPath + '\setup.txt';
 end;
 
+{ the system folder an earlier installation stored, so an upgrade restores the
+  same one it patched }
+function StoredSystemFolder: String;
+var
+  Text: String;
+  P: Integer;
+begin
+  Result := '';
+  if not FileExists(SetupTextPath) then Exit;
+  Text := ReadTextFile(SetupTextPath);
+  P := Pos('SystemFolder=', Text);
+  if P = 0 then Exit;
+  Text := Copy(Text, P + Length('SystemFolder='), MaxInt);
+  P := Pos(#13, Text);
+  if P = 0 then P := Pos(#10, Text);
+  if P > 0 then Delete(Text, P, MaxInt);
+  Result := Trim(Text);
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Text: String;
 begin
   if CurStep = ssPostInstall then
   begin
-    { the system folder this installation patched, for the restore at uninstall }
     ForceDirectories(StudioPath);
+    { an upgrade: put C++Builder 6's own files back first, then apply the new
+      patch to them. The old backup is dropped so the new patch takes its own. }
+    if FileExists(StudioPath + '\backup\state.txt') then
+    begin
+      if SystemOverride = '' then SystemOverride := StoredSystemFolder;
+      if not RunPatch(True, ExpandConstant('{tmp}\patch-restore.log')) then
+        RaiseException('RAD Studio: restoring the previous C++Builder 6 patch failed.');
+      DelTree(StudioPath + '\backup', True, True, False);
+    end;
+    { the system folder this installation patched, for the restore at uninstall }
     Text := 'SystemFolder=' + SystemOverride + CRLF;
     SaveStringToFile(SetupTextPath, Text, False);
     if not RunPatch(False, ExpandConstant('{tmp}\patch.log')) then
-      RaiseException('RAD6 Studio: applying the C++Builder 6 patch failed.');
+      RaiseException('RAD Studio: applying the C++Builder 6 patch failed.');
   end;
 end;
 

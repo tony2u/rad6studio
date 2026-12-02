@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                            }
+{     RAD Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,7 +9,7 @@
 
 unit SdDbgLeaks;
 
-{ RAD6 Studio - FastMM4's report of the memory a debugged program leaked, as a tree: a report per
+{ RAD Studio - FastMM4's report of the memory a debugged program leaked, as a tree: a report per
   module whose memory manager reported (lnReport), what leaked in it (lnType: a class, AnsiString,
   Unknown, the medium and large blocks), and from FullDebugMode's event log every leaked block
   (lnBlock) with the stack that allocated it (lnFrame).

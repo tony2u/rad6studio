@@ -25,7 +25,7 @@ object ImportDelphiDlg: TImportDelphiDlg
     Height = 30
     AutoSize = False
     Caption =
-      'Delphi 6'#39's values replace RAD6 Studio'#39's; tools and history lists a' +
+      'Delphi 6'#39's values replace RAD Studio'#39's; tools and history lists a' +
       're merged. Packages, experts, library, palette and templates are ' +
       'shared with Delphi 6.'
     WordWrap = True

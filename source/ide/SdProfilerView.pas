@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                            }
+{     RAD Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,7 +9,7 @@
 
 unit SdProfilerView;
 
-{ RAD6 Studio - the Profiler view: a profile (SdProfile) of Run | Profile, or one saved before, in four
+{ RAD Studio - the Profiler view: a profile (SdProfile) of Run | Profile, or one saved before, in four
   ways (the tool bar's mode buttons):
   - Routines: every routine the samples met, its Self (it ran) and Total (it was on the stack) as a
     share of the samples and in milliseconds - and, while another profile is compared (Compare...),

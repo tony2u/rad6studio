@@ -3,7 +3,7 @@ object RemoteDebuggerForm: TRemoteDebuggerForm
   Top = 200
   BorderIcons = [biSystemMenu, biMinimize]
   BorderStyle = bsSingle
-  Caption = 'RAD6 Studio Remote Debugger'
+  Caption = 'RAD Studio Remote Debugger'
   ClientHeight = 452
   ClientWidth = 480
   Color = clWindow

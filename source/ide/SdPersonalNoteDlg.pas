@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                            }
+{     RAD Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,7 +9,7 @@
 
 unit SdPersonalNoteDlg;
 
-{ RAD6 Studio - the author's personal note, from Help | About: a heart on the left, the note beside
+{ RAD Studio - the author's personal note, from Help | About: a heart on the left, the note beside
   it, OK in the band of the buttons. }
 
 interface

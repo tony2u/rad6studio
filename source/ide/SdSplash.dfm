@@ -2,7 +2,7 @@ object SplashForm: TSplashForm
   Left = 300
   Top = 200
   BorderStyle = bsNone
-  Caption = 'RAD6 Studio'
+  Caption = 'RAD Studio'
   ClientHeight = 300
   ClientWidth = 480
   Color = clWhite

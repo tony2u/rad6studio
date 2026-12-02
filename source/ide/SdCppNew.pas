@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                          }
+{     RAD Studio                                          }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,7 +9,7 @@
 
 unit SdCppNew;
 
-{ RAD6 Studio - the files of a new C++Builder application: the .bpr, the
+{ RAD Studio - the files of a new C++Builder application: the .bpr, the
   project's .cpp (WinMain), and one VCL form unit (.h, .cpp, .dfm).
 
   The templates are the ones C++Builder 6 writes for File | New | Application,
@@ -69,7 +69,7 @@ function CppProjectBpr(const ProjName, UnitName: string): string;
 begin
   Result :=
     '<?xml version=''1.0'' encoding=''utf-8'' ?>'#13#10 +
-    '<!-- C++Builder XML Project - made by RAD6 Studio -->'#13#10 +
+    '<!-- C++Builder XML Project - made by RAD Studio -->'#13#10 +
     '<PROJECT>'#13#10 +
     '  <MACROS>'#13#10 +
     '    <VERSION value="BCB.06.00"/>'#13#10 +

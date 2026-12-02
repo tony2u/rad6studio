@@ -30,6 +30,13 @@ const
   UpdateRepository = UpdateChannel;
   UpdateReleasesUrl = 'https://api.github.com/repos/' + UpdateRepository + '/releases?per_page=100';
   UpdateSection = 'Updates';          // D6Studio.ini: LastCheck (the option: [Environment] CheckForUpdates)
+{$IFDEF RAD6}
+  SetupAssetPrefix = 'RADStudio-';
+  UpdateFolderName = 'RADStudio-update\';
+{$ELSE}
+  SetupAssetPrefix = 'D6Studio-';
+  UpdateFolderName = 'D6Studio-update\';
+{$ENDIF}
 
 type
   TSdRelease = record
@@ -93,7 +100,7 @@ function ParseReleases(const Json, Since: string; out Latest: TSdRelease): Boole
 function MarkdownToText(const Notes: string): string;
 { the SHA-256 of the file in lowercase hex; '' when it cannot be read }
 function FileSha256(const FileName: string): string;
-{ %TEMP%\D6Studio-update\, where the setup is downloaded }
+{ %TEMP%\RADStudio-update\, where the setup is downloaded }
 function UpdateFolder: string;
 { the files a former download left there, and the folder (a setup that still runs stays) }
 procedure RemoveUpdateFolder;
@@ -437,9 +444,9 @@ begin
       else J.SkipValue;
     if (Draft = 'true') or (Pre = 'true') or (Tag = '') then Exit;
     if Tag[1] in ['v', 'V'] then R.Version := Copy(Tag, 2, MaxInt) else R.Version := Tag;
-    if R.Title = '' then R.Title := 'D6 Studio ' + R.Version;
+    if R.Title = '' then R.Title := StudioProductName + ' ' + R.Version;
     for I := 0 to Assets.Count - 1 do
-      if SameText(Copy(Assets.Names[I], 1, 9), 'D6Studio-') and
+      if SameText(Copy(Assets.Names[I], 1, Length(SetupAssetPrefix)), SetupAssetPrefix) and
         SameText(Copy(Assets.Names[I], Length(Assets.Names[I]) - 9, 10), '-setup.exe') then
       begin
         R.SetupName := Assets.Names[I];
@@ -593,7 +600,7 @@ end;
 
 function UpdateFolder: string;
 begin
-  Result := TempFolder + 'D6Studio-update\';
+  Result := TempFolder + UpdateFolderName;
 end;
 
 procedure RemoveUpdateFolder;

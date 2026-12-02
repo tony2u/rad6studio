@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                            }
+{     RAD Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,7 +9,7 @@
 
 unit SdDiagGraph;
 
-{ RAD6 Studio - the Diagnostic Tools view's graphs: a running program's session (SdProcStats) on one time line. From
+{ RAD Studio - the Diagnostic Tools view's graphs: a running program's session (SdProcStats) on one time line. From
   the top: a ruler of the time since the session began; a lane of its events - the debugger's stops as bars as long
   as the program stood, exceptions as red diamonds, debug strings as grey squares -; Process Memory (the private
   bytes, the working set in a lighter line) and CPU (the share of all processors, filled) as graphs, the stops shaded

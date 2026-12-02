@@ -16,7 +16,7 @@ interface
 
 const
 {$IFDEF RAD6}
-  { RAD6 Studio's public repository: its releases and its issues }
+  { RAD Studio's public repository: its releases and its issues }
   RepositoryUrl = 'https://github.com/tony2u/rad6studio';
 {$ELSE}
   { D6 Studio's public repository: its releases and its issues }

@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                            }
+{     RAD Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,7 +9,7 @@
 
 unit SdCoverage;
 
-{ RAD6 Studio's code coverage: which lines of chosen source files a run of a program executed.
+{ RAD Studio's code coverage: which lines of chosen source files a run of a program executed.
 
   TSdCoverage starts the program under a debug loop of its own, in a thread (the debugger of a process is the thread
   that created it). When the process is made, before any of its code runs, a breakpoint (int 3) goes on the first

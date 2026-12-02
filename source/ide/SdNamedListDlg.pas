@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                            }
+{     RAD Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,7 +9,7 @@
 
 unit SdNamedListDlg;
 
-{ RAD6 Studio - the base of the dialogs that keep named items in a list and act on the one chosen
+{ RAD Studio - the base of the dialogs that keep named items in a list and act on the one chosen
   (the saved desktops, a project's build configurations):
 
   * the list: every item, the current one in bold, the marks of each at its row's right, paler;

@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                            }
+{     RAD Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,7 +9,7 @@
 
 unit D6StudioExceptions;
 
-{ Exception reports of a program. RAD6 Studio links this unit and SdDiag into a program whose project has
+{ Exception reports of a program. RAD Studio links this unit and SdDiag into a program whose project has
   Project | Options | Linker | Report unhandled exceptions; the program's own sources do not name them.
   D6S_VCL is defined when the program uses Forms.
 
@@ -41,7 +41,7 @@ interface
 
 const
   { the first line of every report in the file }
-  ReportHeader = '==== RAD6 Studio exception report ====';
+  ReportHeader = '==== RAD Studio exception report ====';
 
 implementation
 

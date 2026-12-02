@@ -1,6 +1,6 @@
 # New-Rad6IconRes.ps1
 #
-# Makes RAD6 Studio's project resource: D6Studio.res (the program icon MAINICON
+# Makes RAD Studio's project resource: D6Studio.res (the program icon MAINICON
 # and the version information the IDE's Project | Options writes) with its icon
 # replaced by RAD_Logo.ico. The result is linked instead of D6Studio.res when
 # the IDE is built with -DRAD6, so the D6 Studio build keeps its own icon.

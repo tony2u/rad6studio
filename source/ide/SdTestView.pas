@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                            }
+{     RAD Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,7 +9,7 @@
 
 unit SdTestView;
 
-{ RAD6 Studio - the Test Explorer view: the DUnit tests of the project group (SdTests) in two pages (the tool bar's page
+{ RAD Studio - the Test Explorer view: the DUnit tests of the project group (SdTests) in two pages (the tool bar's page
   buttons):
   - Tests: a tree of the test projects, their units, classes and tests, each test with its last result, its time and
     its message; a group with how many of its tests passed. Failed Only shows the tests that failed and their groups;

@@ -1,6 +1,6 @@
 # D6 Studio
 
-> **RAD6 Studio:** this document describes the shared D6 Studio code base on Delphi 6. The
+> **RAD Studio:** this document describes the shared D6 Studio code base on Delphi 6. The
 > C++Builder 6 port's installation and build are in [../README.md](../README.md) and
 > [../installer/README.md](../installer/README.md).
 

@@ -1,17 +1,36 @@
-# RAD6 Studio release notes
+# RAD Studio release notes
 
-RAD6 Studio is the C++Builder 6 port of [D6 Studio](https://github.com/iznoguuud/d6studio). This
+RAD Studio is the C++Builder 6 port of [D6 Studio](https://github.com/iznoguuud/d6studio). This
 file lists the port's own changes. The shared IDE's features and changes are in
 [RELEASE-NOTES.md](RELEASE-NOTES.md) and [source/FEATURES.md](source/FEATURES.md).
 
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.5.1.0] - 2026-12-02
+
+### Changed
+
+- The product name is **RAD Studio** everywhere: title bar, start-up screen, About, Setup, desktop
+  shortcut, messages, Help entries and documentation. `RAD6 Studio` remains only in technical
+  identifiers such as `RAD6Studio.exe`, the repository name and the installation folder.
+- The start-up screen's line now reads **for Delphi 6 and C++Builder 6**, as the About box does.
+- **Automatic updates** now check `github.com/tony2u/rad6studio`: the updater reads the GitHub
+  releases API, finds `RADStudio-<version>-setup.exe` and its `.sha256`, downloads them to
+  `%TEMP%\RADStudio-update` and verifies the hash.
+
+### Fixed
+
+- **Updating** now restores the previous C++Builder 6 patch from its backup first, drops the old
+  backup and state, and then applies the new patch to C++Builder 6's own files. It still installs
+  over the existing IDE, so settings (`D6Studio.ini`) are kept; it does not run the old uninstaller.
+- Profile files saved as `RAD6 Studio Profile 1` still open as `RAD Studio Profile 1`.
+
 ## [1.5.0.0] - 2026-12-02
 
-RAD6 Studio is rebased onto **d6studio 1.5.0.0**, the Delphi 6 port of **d7studio 1.5.0.0**. The
+RAD Studio is rebased onto **d6studio 1.5.0.0**, the Delphi 6 port of **d7studio 1.5.0.0**. The
 shared IDE now carries the nine d7studio releases between 1.1.0.2 and 1.5.0.0; this section lists
-what reached RAD6 Studio and what is still Delphi-first.
+what reached RAD Studio and what is still Delphi-first.
 
 ### Added
 
@@ -29,16 +48,16 @@ what reached RAD6 Studio and what is still Delphi-first.
 - **Release notes on update**: the first start of a newer version opens the release notes at what
   changed.
 - **AI project/debug tools**: the shared AI expert can open, create, build, run and debug projects
-  through the IDE (not installed by the RAD6 Studio setup).
+  through the IDE (not installed by the RAD Studio setup).
 
 ### Changed
 
 - The main window class is `TAppBuilder`, as Delphi 6's and Delphi 7's IDE windows are, so OTA
-  experts that look for the IDE window by class find RAD6 Studio.
+  experts that look for the IDE window by class find RAD Studio.
 - The file tab row, the Components view and the views' tool bars follow the 1.5 layout.
 - C++ builds still use `bpr2mak` + `make`; the compiler progress dialog, messages and error
   navigation are kept, now inside the 1.5 compile-batch flow.
-- The product strings in the new views, dialogs and help sources say **RAD6 Studio**.
+- The product strings in the new views, dialogs and help sources say **RAD Studio**.
 
 ### Fixed
 
@@ -57,14 +76,14 @@ what reached RAD6 Studio and what is still Delphi-first.
   projects; it works for Delphi projects.
 - **Test Explorer** runs DUnit tests. C++Builder 6 does not ship DUnit; a test project needs DUnit's
   `TestFramework` on its search path.
-- **Remote debugging** and the **Delphi 6 help file** are shared sources. The RAD6 Studio setup does
+- **Remote debugging** and the **Delphi 6 help file** are shared sources. The RAD Studio setup does
   not install them yet, and remote debugging has not been validated against C++Builder 6 programs.
 - The optional AI assistant, Git expert and Windows 11 components are in the shared sources but are
-  not installed by the RAD6 Studio setup.
+  not installed by the RAD Studio setup.
 
 ## [1.1.0.2] - 2026-12-02
 
-The first public RAD6 Studio build, built with C++Builder 6's `dcc32` against the modernized
+The first public RAD Studio build, built with C++Builder 6's `dcc32` against the modernized
 RTL/VCL.
 
 ### Added
@@ -82,7 +101,7 @@ RTL/VCL.
 
 ### Changed
 
-- The product is **RAD6 Studio**, with the red RAD logo, a new start-up screen and the RAD6
+- The product is **RAD Studio**, with the red RAD logo, a new start-up screen and the RAD6
   workspace background.
 - The About box says **RAD Studio for Delphi 6 and C++Builder 6** and links to this repository.
 - File | New now names **Delphi Application** and **C++ Application**; the import dialog names
@@ -90,7 +109,7 @@ RTL/VCL.
 
 ### Fixed
 
-- New C++ applications use RAD6 Studio's icon: the form's design-time icon and the generated
+- New C++ applications use RAD Studio's icon: the form's design-time icon and the generated
   `Project1.res`/`.exe` carry the red RAD icon.
 - New C++ forms no longer contain the template `Label1`.
 - *Show Compiler Progress* now shows the compiler dialog for C++Builder builds too, and counts

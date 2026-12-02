@@ -77,7 +77,7 @@ foreach ($u in $ExtraUnits) {
   Copy-Item -LiteralPath $dcu -Destination $unitDir
 }
 
-# 1b. RAD6 Studio's own program icon: D6Studio.res (version information) with
+# 1b. RAD Studio's own program icon: D6Studio.res (version information) with
 # RAD_Logo.ico as MAINICON; D6Studio.dpr links it under RAD6
 $iconRes = Join-Path $OutDir 'RAD6Studio.res'
 & (Join-Path $PSScriptRoot 'New-Rad6IconRes.ps1') `

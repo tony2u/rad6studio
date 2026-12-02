@@ -1,6 +1,6 @@
 # D6 Studio in a nutshell
 
-> **RAD6 Studio:** these are the shared IDE's features, from the D6 Studio code base. The
+> **RAD Studio:** these are the shared IDE's features, from the D6 Studio code base. The
 > C++Builder 6 port and its C++ specifics are described in the repository's `README.md`.
 
 D6 Studio takes the place of Delphi 6's own IDE for Delphi 6 projects. It compiles with Delphi 6's

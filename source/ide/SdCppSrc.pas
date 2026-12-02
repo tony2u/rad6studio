@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                          }
+{     RAD Studio                                          }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,7 +9,7 @@
 
 unit SdCppSrc;
 
-{ RAD6 Studio - the C++ side of the form designer: a form unit's header and
+{ RAD Studio - the C++ side of the form designer: a form unit's header and
   source are edited as text, the way the Pascal side (SdFormSrc) edits a unit.
 
   The header declares the form class with its components in __published and its

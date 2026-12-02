@@ -1,5 +1,5 @@
 <#
-  Assembles the payload of RAD6 Studio's Setup (for C++Builder 6) and compiles it.
+  Assembles the payload of RAD Studio's Setup (for C++Builder 6) and compiles it.
 
   RAD6Studio.iss installs what this script copies into installer\payload-bcb6 and
   lists in installer\payload-files-bcb6.iss: the IDE (RAD6Studio.exe and the DLLs
@@ -43,7 +43,7 @@ $bin = Join-Path $payload 'Bin'
 $patch = Join-Path $payload 'patch'
 foreach ($d in $bin, $patch) { New-Item -ItemType Directory $d -Force | Out-Null }
 
-# the IDE, with RAD6 Studio's name
+# the IDE, with RAD Studio's name
 $exe = Need (Join-Path $IdeDir 'D6Studio.exe') 'D6Studio.exe'
 CopyTo $exe.FullName $bin 'RAD6Studio.exe'
 if (Test-Path (Join-Path $IdeDir 'D6Studio.map')) { CopyTo (Join-Path $IdeDir 'D6Studio.map') $bin 'RAD6Studio.map' }

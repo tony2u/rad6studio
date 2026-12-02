@@ -4,7 +4,7 @@ object UpdateDlg: TUpdateDlg
   ActiveControl = btnUpdate
   BorderIcons = [biSystemMenu]
   BorderStyle = bsDialog
-  Caption = 'Update RAD6 Studio'
+  Caption = 'Update RAD Studio'
   ClientHeight = 401
   ClientWidth = 520
   Color = clWindow
@@ -26,7 +26,7 @@ object UpdateDlg: TUpdateDlg
     Width = 496
     Height = 15
     AutoSize = False
-    Caption = 'RAD6 Studio is available.'
+    Caption = 'RAD Studio is available.'
   end
   object lblInfo: TLabel
     Left = 12

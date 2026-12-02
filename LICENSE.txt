@@ -1,7 +1,7 @@
 MIT License
 
 Copyright (c) 2026 iznoguuud (D6 Studio)
-Copyright (c) 2026 Tony Yu (RAD6 Studio port)
+Copyright (c) 2026 Tony Yu (RAD Studio port)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

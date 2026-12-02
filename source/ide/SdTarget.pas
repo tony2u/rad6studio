@@ -27,9 +27,9 @@ const
   DefaultDelphiRoot = 'C:\Program Files (x86)\Borland\CBuilder6';
 
   { the names the texts give this IDE and the installation it works with }
-  StudioProductName = 'RAD6 Studio';
+  StudioProductName = 'RAD Studio';
   DelphiProductName = 'C++Builder 6';
-  SplashEdition = 'for D6 and C++Builder 6';
+  SplashEdition = 'for Delphi 6 and C++Builder 6';
   { Help | About: the product and the Delphis it works with }
   AboutProductName = 'RAD Studio';
   AboutEdition = 'for Delphi 6 and C++Builder 6';
@@ -82,7 +82,11 @@ const
   { the repository (GitHub's "owner/name") this IDE's own updates come from: empty
     when the build has no feed of its own, and then nothing is checked at start-up
     and Help | Check for Updates says that there is nothing to check }
+{$IFDEF RAD6}
+  UpdateChannel = 'tony2u/rad6studio';
+{$ELSE}
   UpdateChannel = '';
+{$ENDIF}
 
 implementation
 

@@ -422,7 +422,7 @@ begin
     InstallHintWindow;
     Application.Initialize;
 {$IFDEF RAD6}
-    Application.Title := 'RAD6 Studio';
+    Application.Title := 'RAD Studio';
 {$ELSE}
     Application.Title := 'D6 Studio';
 {$ENDIF}

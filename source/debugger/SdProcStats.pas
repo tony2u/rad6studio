@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                            }
+{     RAD Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,7 +9,7 @@
 
 unit SdProcStats;
 
-{ RAD6 Studio - a running program's use of the machine, read from outside (the Diagnostic Tools view): its processor
+{ RAD Studio - a running program's use of the machine, read from outside (the Diagnostic Tools view): its processor
   time, its memory, threads, handles, GDI and USER objects, page faults and I/O, at each Sample. Each sample is a few
   calls of Windows on a handle that may only query the process and wait for its end: nothing in the program is
   stopped, read or changed, so the figures cost it nothing. A program with higher rights than the IDE is opened with

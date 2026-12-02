@@ -1,21 +1,26 @@
-# RAD6 Studio
+# RAD Studio
 
-**RAD6 Studio** is a C++Builder 6 IDE built from the [D6 Studio](https://github.com/iznoguuud/d6studio)
+**RAD Studio** is a C++Builder 6 IDE built from the [D6 Studio](https://github.com/iznoguuud/d6studio)
 sources with C++Builder 6's `dcc32`, running on a modernized RTL/VCL. It opens, builds, designs and
 debugs C++Builder 6 projects (`.bpr`) while keeping the layout and the familiar workflow of the
 Delphi/C++Builder IDE.
 
-![RAD6 Studio: the main window with the C++ form designer and the Components view](screenshots/rad6-designer.png)
+![RAD Studio: the main window with the C++ form designer and the Components view](screenshots/rad6-designer.png)
 
-![RAD6 Studio: the empty workspace with the RAD6 background](screenshots/rad6-main.png)
+![RAD Studio: the empty workspace with the RAD background](screenshots/rad6-main.png)
 
-![RAD6 Studio's start-up screen](screenshots/rad6-splash.png)
+![RAD Studio's start-up screen](screenshots/rad6-splash.png)
 
 ## Download
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RAD6Studio-1.5.0.0-setup.exe`
+`RADStudio-1.5.1.0-setup.exe`
+
+RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
+(*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
+previous C++Builder 6 patch from its backup, installs the new IDE over the old one and applies the
+new patch; `D6Studio.ini` and the user's settings are kept.
 
 It needs:
 
@@ -31,19 +36,19 @@ version-check the installed build: use the C++Builder 6 Update 4 (English, 32-bi
 
 ### What Setup changes
 
-- Installs the IDE as `<C++Builder 6>\Bin\RAD6Studio.exe` and creates a **RAD6 Studio** shortcut on
+- Installs the IDE as `<C++Builder 6>\Bin\RAD6Studio.exe` and creates a **RAD Studio** shortcut on
   the desktop.
 - Patches the installed C++Builder 6 in place: the rebuilt run-time packages (`rtl60`, `vcl60`,
   `dbrtl60`, `vcldb60`, `vclx60`) in the 32-bit system folder (`SysWOW64`), the units and packages
   under `Lib`, the C++ headers under `Include\vcl`, and the VCL sources under `Source\vcl`.
-- Keeps the original files under `<C++Builder 6>\RAD6Studio\backup`. Uninstalling RAD6 Studio
+- Keeps the original files under `<C++Builder 6>\RAD6Studio\backup`. Uninstalling RAD Studio
   restores them and removes the IDE; your `D6Studio.ini` settings are kept across updates.
-- Leaves C++Builder 6's own compiler, IDE and design packages in place: RAD6 Studio is an
+- Leaves C++Builder 6's own compiler, IDE and design packages in place: RAD Studio is an
   additional IDE, not a C++Builder 6 replacement.
 
 ### What the 1.5 alignment adds
 
-RAD6 Studio is now based on d6studio 1.5.0.0, the Delphi 6 port of d7studio 1.5.0.0. The shared IDE
+RAD Studio is now based on d6studio 1.5.0.0, the Delphi 6 port of d7studio 1.5.0.0. The shared IDE
 gained:
 
 - the reworked **Components view** (tool bar, letter bar, favourites, captions, classic look);
@@ -53,7 +58,7 @@ gained:
 - **build configurations** and **exception reports** for Delphi projects;
 - **release notes on update**, the new grouped Edit/View menus and the AI project/debug tools.
 
-C++ projects keep the RAD6 Studio `bpr2mak` + `make` build, the compiler progress dialog, the C++
+C++ projects keep the RAD Studio `bpr2mak` + `make` build, the compiler progress dialog, the C++
 form designer and the TD32 debugger. The C++-specific parts of build configurations, exception
 reports, DUnit tests and remote debugging are not adapted yet; see
 [RELEASE-NOTES-RAD6.md](RELEASE-NOTES-RAD6.md).
@@ -68,7 +73,7 @@ reports, DUnit tests and remote debugging are not adapted yet; see
   files beside the `.dfm`.
 - **C++ debugging** - breakpoints, stepping, Local Variables, Call Stack and Program Reset, reading
   the TD32 debug information C++Builder 6 writes.
-- **The D6 Studio IDE** - docked and tabbed views, the Scintilla code editor with code insight,
+- **The RAD Studio IDE** - docked and tabbed views, the Scintilla code editor with code insight,
   Error Insight, quick fixes, refactorings, history, code metrics, diagrams, light and dark themes,
   and the familiar Delphi 6/C++Builder layout.
 - **Profiler and diagnostics** - *Run | Profile*, the Profiler view with its call tree and flame
@@ -84,7 +89,7 @@ reports, DUnit tests and remote debugging are not adapted yet; see
   packages and existing DCUs.
 
 The optional AI assistant, Git expert and Windows 11 components of D6 Studio are in the shared
-sources but are **not installed by the RAD6 Studio setup**. C++Builder 6 is 32-bit only: there is
+sources but are **not installed by the RAD Studio setup**. C++Builder 6 is 32-bit only: there is
 no 64-bit target and no C++11 or later (the compiler is bcc32 5.6).
 
 The 1.5 alignment is complete for the shared IDE, but some new features are still Delphi-first:
@@ -94,7 +99,7 @@ The 1.5 alignment is complete for the shared IDE, but some new features are stil
 - **C++ exception reports** are not linked into `.bpr` projects; the option is disabled for them.
 - **Test Explorer** needs DUnit, which C++Builder 6 does not ship.
 - **Remote debugging** and the **Delphi 6 help file** are present as shared sources but are not
-  installed or validated by the RAD6 Studio setup yet.
+  installed or validated by the RAD Studio setup yet.
 
 ## Building from source
 
@@ -126,11 +131,11 @@ Build the C++Builder 6 patch payload and the setup:
 
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` and compiles
-`installer\RAD6Studio.iss`, producing `dist\RAD6Studio-1.5.0.0-setup.exe`.
+`installer\RAD6Studio.iss`, producing `dist\RADStudio-1.5.1.0-setup.exe`.
 
 ## This repository
 
-- `source\` - the IDE sources (the shared D6 Studio code base, with RAD6 Studio's
+- `source\` - the IDE sources (the shared D6 Studio code base, with RAD Studio's
   `{$IFDEF RAD6}` changes). `source\D6Studio.dpr` is the program; `source\ide`, `source\editor`,
   `source\designer`, `source\codeinsight` and `source\debugger` hold its parts. `source\runtime`
   holds the exception-report units, `source\testing` the DUnit test runner, `source\remote` the
@@ -140,9 +145,9 @@ committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` and compi
   applier (`Apply-PatchBCB6.ps1`).
 - `tools\port\` - builds the IDE with C++Builder 6 (`Build-IdeBCB6.ps1`) and the RAD6 icon
   resource.
-- `tools\release\` - assembles the RAD6 Studio setup (`Make-InstallerBCB6.ps1`); the Delphi 6
+- `tools\release\` - assembles the RAD Studio setup (`Make-InstallerBCB6.ps1`); the Delphi 6
   setup scripts of D6 Studio are beside it.
-- `installer\RAD6Studio.iss` - the RAD6 Studio Inno Setup script; `installer\README.md` has its
+- `installer\RAD6Studio.iss` - the RAD Studio Inno Setup script; `installer\README.md` has its
   build and test details.
 - `patch\Update2\` - the Delphi 6 RTL/VCL patch of D6 Studio (legacy, kept for the shared build);
   `patch\Update4\` - the C++Builder 6 payload generated by `Build-PatchBCB6.ps1` (not committed).
@@ -154,11 +159,11 @@ committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` and compi
 
 | Document | For |
 |---|---|
-| [installer/README.md](installer/README.md) | RAD6 Studio's Setup: building it, `/BcbRoot=`/`/SystemFolder=` tests, install and uninstall |
-| [RELEASE-NOTES-RAD6.md](RELEASE-NOTES-RAD6.md) | What changed in each RAD6 Studio version |
+| [installer/README.md](installer/README.md) | RAD Studio's Setup: building it, `/BcbRoot=`/`/SystemFolder=` tests, install and uninstall |
+| [RELEASE-NOTES-RAD6.md](RELEASE-NOTES-RAD6.md) | What changed in each RAD Studio version |
 | [source/FEATURES.md](source/FEATURES.md) | The shared IDE's features, area by area (D6 Studio origin) |
 | [patch/MODERNIZATION.md](patch/MODERNIZATION.md) | The modernized RTL/VCL and what a developer should know |
-| [LICENSE.txt](LICENSE.txt) | RAD6 Studio's MIT license (D6 Studio and RAD6 Studio's port) |
+| [LICENSE.txt](LICENSE.txt) | RAD Studio's MIT license (D6 Studio and RAD Studio's port) |
 | [source/THIRD-PARTY-NOTICES.md](source/THIRD-PARTY-NOTICES.md) | The third-party components and the Delphi 6/C++Builder 6 terms |
 
 D6 Studio's own documentation remains in [source/README.md](source/README.md) and
@@ -167,9 +172,9 @@ the C++Builder 6 setup.
 
 ## License
 
-RAD6 Studio's own work - the port, the IDE changes, the setup and the C++Builder 6 patch build - is
+RAD Studio's own work - the port, the IDE changes, the setup and the C++Builder 6 patch build - is
 released under the MIT License: [LICENSE.txt](LICENSE.txt). Parts made by others keep their own
 licenses, which [THIRD-PARTY-NOTICES.md](source/THIRD-PARTY-NOTICES.md) lists. Delphi 6 and
-C++Builder 6 are not part of RAD6 Studio: it needs
+C++Builder 6 are not part of RAD Studio: it needs
 your own licensed C++Builder 6 installation, and the setup patches that installation in place.
-RAD6 Studio is not affiliated with, endorsed or sponsored by Borland or Embarcadero.
+RAD Studio is not affiliated with, endorsed or sponsored by Borland or Embarcadero.

@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                            }
+{     RAD Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,7 +9,7 @@
 
 unit SdRdProto;
 
-{ RAD6 Studio remote debugger - the protocol between the IDE (TDbgRemoteTarget) and the agent
+{ RAD Studio remote debugger - the protocol between the IDE (TDbgRemoteTarget) and the agent
   (D6RemoteDebugger.exe): TCP, one client at a time.
 
   A frame is its length (4 bytes) and its bytes. The connection begins with a hello each way:
@@ -119,7 +119,7 @@ type
     procedure Close;
     function SendFrame(const Data: string): Boolean;
     function RecvFrame(out Data: string): Boolean;
-    { the hellos (above): False with Error when the other side is no RAD6 Studio remote debugger of this
+    { the hellos (above): False with Error when the other side is no RAD Studio remote debugger of this
       version, is busy or went away }
     function HandshakeClient(out Error: string): Boolean;
     function HandshakeAgent(Busy: Boolean; out Error: string): Boolean;
@@ -329,7 +329,7 @@ begin
     { the two usual reasons in words of their own: Windows' texts of them are long and say nothing of the agent }
     case Err of
       WSAETIMEDOUT: Error := Format('%s:%d: no answer within %d s', [Host, Port, ConnectTimeout div 1000]);
-      WSAECONNREFUSED: Error := Format('%s:%d: no RAD6 Studio Remote Debugger listens there', [Host, Port]);
+      WSAECONNREFUSED: Error := Format('%s:%d: no RAD Studio Remote Debugger listens there', [Host, Port]);
     else
       Error := Format('%s:%d: %s', [Host, Port, RdSocketError(Err)]);
     end;
@@ -902,13 +902,13 @@ begin
   end;
   if (Length(F) <> 4 + 2 + 1) or (Copy(F, 1, 4) <> Magic) then
   begin
-    Error := 'the other side is not a RAD6 Studio remote debugger of this version';
+    Error := 'the other side is not a RAD Studio remote debugger of this version';
     Exit;
   end;
   Move(F[5], V, 2);
   if V <> RdVersion then
   begin
-    Error := Format('the agent speaks version %d of the protocol, RAD6 Studio version %d', [V, RdVersion]);
+    Error := Format('the agent speaks version %d of the protocol, RAD Studio version %d', [V, RdVersion]);
     Exit;
   end;
   if F[7] <> #0 then
@@ -928,7 +928,7 @@ begin
   Error := '';
   if not RecvFrame(F) or (Length(F) <> 4 + 2) or (Copy(F, 1, 4) <> Magic) then
   begin
-    Error := 'not a RAD6 Studio client of this version';
+    Error := 'not a RAD Studio client of this version';
     Exit;
   end;
   Move(F[5], V, 2);

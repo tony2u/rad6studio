@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                            }
+{     RAD Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,7 +9,7 @@
 
 unit SdLeaksView;
 
-{ RAD6 Studio - the Memory Leaks view: what a program run under the debugger leaked, as FastMM4
+{ RAD Studio - the Memory Leaks view: what a program run under the debugger leaked, as FastMM4
   reported it when the program ended (SdDbgLeaks: the debugger catches its message box) - a module per
   report, what leaked in it with the count and the sizes, and in FullDebugMode every block with the
   stack that allocated it. A tree in the first column of a list (SdTreeList), a column each for the

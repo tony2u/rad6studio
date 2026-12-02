@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                            }
+{     RAD Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,7 +9,7 @@
 
 unit SdProfSampler;
 
-{ RAD6 Studio's profiler - the sampler: a running 32-bit program sampled from outside, without the
+{ RAD Studio's profiler - the sampler: a running 32-bit program sampled from outside, without the
   debugger.
 
   A thread of its own does rounds, one every Interval milliseconds (a high-resolution waitable timer:

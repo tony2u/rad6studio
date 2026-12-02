@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                            }
+{     RAD Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,7 +9,7 @@
 
 unit SdDiagView;
 
-{ RAD6 Studio - the Diagnostic Tools view: how a program the IDE runs on this machine uses it, while it runs - under
+{ RAD Studio - the Diagnostic Tools view: how a program the IDE runs on this machine uses it, while it runs - under
   the debugger, without it, profiled or as a test host. Its graphs (SdDiagGraph: the events, Process Memory, CPU) and
   a table of counters under them (SdTreeList: the memory, the processor, threads, handles, GDI and USER objects, page
   faults, I/O - each now and at its peak) follow one session (SdProcStats), sampled four times a second; a new run
@@ -297,7 +297,7 @@ begin
   aDiagPause.Checked := False;
   DiagTimer.Enabled := FStats.Opened;
   if FStats.Opened then ShowNote('Starting ' + Name + '...')
-  else ShowNote('Windows does not let RAD6 Studio read the figures of ' + Name + '.');
+  else ShowNote('Windows does not let RAD Studio read the figures of ' + Name + '.');
   FormResize(nil);
 end;
 

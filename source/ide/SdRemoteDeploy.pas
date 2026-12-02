@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                            }
+{     RAD Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,7 +9,7 @@
 
 unit SdRemoteDeploy;
 
-{ RAD6 Studio - what a remote Run sends to RAD6 Studio Remote Debugger's machine before it starts the
+{ RAD Studio - what a remote Run sends to RAD Studio Remote Debugger's machine before it starts the
   program: the program (or the host application) at its remote path, the project's own DLL or package
   beside it when the program is its host, and the run-time packages and borlndmm.dll they import -
   the packages' own imports followed too -, found here where the program finds them (the folders

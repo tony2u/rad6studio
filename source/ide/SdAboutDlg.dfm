@@ -4,7 +4,7 @@ object AboutDlg: TAboutDlg
   ActiveControl = btnOK
   BorderIcons = [biSystemMenu]
   BorderStyle = bsDialog
-  Caption = 'About RAD6 Studio'
+  Caption = 'About RAD Studio'
   ClientHeight = 470
   ClientWidth = 520
   Color = clWindow
@@ -24,7 +24,7 @@ object AboutDlg: TAboutDlg
     Top = 12
     Width = 150
     Height = 48
-    Caption = 'RAD6 Studio'
+    Caption = 'RAD Studio'
     Font.Charset = DEFAULT_CHARSET
     Font.Color = clWindowText
     Font.Height = -36
@@ -158,7 +158,7 @@ object AboutDlg: TAboutDlg
     Height = 83
     Anchors = [akLeft, akTop, akRight]
     Lines.Strings = (
-      'RAD6 Studio, an integrated development environment for Borland Del' +
+      'RAD Studio, an integrated development environment for Borland Del' +
         'phi 6, is released under the MIT License (LICENSE.txt). Parts ma' +
         'de by others keep their own licenses: Scintilla and Lexilla, its' +
         ' editing component (Copyright Neil Hodgson; its Scintilla.dll with changes of its own), under their own lic' +
@@ -170,7 +170,7 @@ object AboutDlg: TAboutDlg
         'che License, Version 2.0 (THIRD-PARTY-NOTICES.md); Microsoft'#39's W' +
         'indows Help program (WinHlp32), which Setup installs, under Micr' +
         'osoft'#39's terms. Delphi and Borland are trademarks of their owners' +
-        ' (today Embarcadero Technologies, Inc.). RAD6 Studio is not affili' +
+        ' (today Embarcadero Technologies, Inc.). RAD Studio is not affili' +
         'ated with, endorsed or sponsored by them, and contains none of B' +
         'orland'#39's files.')
     ParentColor = True

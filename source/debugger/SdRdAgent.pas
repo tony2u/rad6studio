@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                            }
+{     RAD Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,9 +9,9 @@
 
 unit SdRdAgent;
 
-{ RAD6 Studio remote debugger - the agent's server. TRdAgent listens for RAD6 Studio (SdDbgRemote's
+{ RAD Studio remote debugger - the agent's server. TRdAgent listens for RAD Studio (SdDbgRemote's
   TDbgRemoteTarget), one client at a time: another one is told the agent is busy; it also answers
-  RAD6 Studio's search for agents on the network (SdRdProto.RdFind). A session
+  RAD Studio's search for agents on the network (SdRdProto.RdFind). A session
   thread serves the client: every request is a call of this machine's TDbgLocalTarget, made on the
   session's thread, which is the thread that debugs (Windows gives the debug events only to it).
 
@@ -196,7 +196,7 @@ begin
   Result := RdListen(FAddr, FPort, FListen, Error);
   if not Result then Exit;
   FFind := RdFindSocket(FAddr);
-  if FFind = INVALID_SOCKET then Log(Format('UDP port %d is not free: RAD6 Studio''s Find does not see this agent', [RdFindPort]));
+  if FFind = INVALID_SOCKET then Log(Format('UDP port %d is not free: RAD Studio''s Find does not see this agent', [RdFindPort]));
   FListener := TRdListener.Create(True);
   TRdListener(FListener).FAgent := Self;
   FListener.Resume;

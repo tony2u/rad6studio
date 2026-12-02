@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                            }
+{     RAD Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,7 +9,7 @@
 
 unit SdBuildConfigsDlg;
 
-{ RAD6 Studio - Project | Configuration Manager: the build configurations of the active project
+{ RAD Studio - Project | Configuration Manager: the build configurations of the active project
   (SdBuildConfigs) in one list, the commands beside it acting on the one chosen (the list, Apply,
   Rename... and Delete... are TNamedListDlg's).
 

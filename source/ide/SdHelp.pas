@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                            }
+{     RAD Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,8 +9,8 @@
 
 unit SdHelp;
 
-{ RAD6 Studio's help: D6Studio.hlp, a WinHelp file in Delphi 7's Help folder - its Help Topics and
-  index RAD6 Studio's topics alone, its contents file including Delphi 7's link lists so that links
+{ RAD Studio's help: D6Studio.hlp, a WinHelp file in Delphi 7's Help folder - its Help Topics and
+  index RAD Studio's topics alone, its contents file including Delphi 7's link lists so that links
   reach Delphi 7's topics -, and F1 in the IDE's dialogs, Options pages and views.
 
   F1 finds a key for the control that has the keyboard, walking up from it through its parents:
@@ -72,7 +72,7 @@ const
   { Delphi 7's help files about its language and what relates to it - the language, the compiler's
     messages, options and directives, the RTL/VCL reference, the developer's guides -, in its Help
     folder: the Help menu opens each (an action's Tag is its index), Topic Search looks words up in
-    them. RAD6 Studio opens the files of the installed Delphi 7 and copies nothing of them }
+    them. RAD Studio opens the files of the installed Delphi 7 and copies nothing of them }
   LanguageHelpCount = 10;
   LanguageHelpFiles: array[1..LanguageHelpCount] of string = (
     'd7dlr.hlp', 'd7derrs.hlp', 'd7dopts.hlp', 'd7vcl.hlp', 'd7ref.hlp',

@@ -48,9 +48,9 @@ The uninstaller is `<Delphi 6>\D6Studio\unins000.exe`.
 `redist\winhelp` is Microsoft's WinHelp viewer from KB917607 (Windows 8.1), the same files
 Microsoft lets a program redistribute.
 
-# RAD6 Studio's Setup (C++Builder 6)
+# RAD Studio's Setup (C++Builder 6)
 
-`RAD6Studio.iss` is the Setup of **RAD6 Studio** - the same Pascal IDE built with C++Builder 6's
+`RAD6Studio.iss` is the Setup of **RAD Studio** - the same Pascal IDE built with C++Builder 6's
 `dcc32` - for an installed **C++Builder 6 with Update 4**. It installs the IDE into
 `<BCB6>\Bin\RAD6Studio.exe` and patches that C++Builder 6 in place: `patch\Update4` - applied by
 `tools\pkg\Apply-PatchBCB6.ps1` - replaces rtl60/vcl60/dbrtl60/vcldb60/vclx60 (in the 32-bit
@@ -65,13 +65,13 @@ Inno Setup 6's `ISCC.exe`:
 .\tools\release\Make-InstallerBCB6.ps1 -Compile
 ```
 
-The resulting Setup is `dist\RAD6Studio-<version>-setup.exe` (currently
-`RAD6Studio-1.5.0.0-setup.exe`). It finds C++Builder 6 through
+The resulting Setup is `dist\RADStudio-<version>-setup.exe` (currently
+`RADStudio-1.5.1.0-setup.exe`). It finds C++Builder 6 through
 `RootDir` of `HKEY_CURRENT_USER` or `HKEY_LOCAL_MACHINE\Software\Borland\C++Builder\6.0`; for a
 test on a copy it takes `/BcbRoot=<folder>` and `/SystemFolder=<folder>` (the 32-bit system
 folder whose packages are patched). The patch's applier and payload stay in
 `<BCB6>\RAD6Studio\`, so the uninstaller puts C++Builder 6's own files back. Setup also creates a
-**RAD6 Studio** shortcut on the desktop and removes it at uninstall.
+**RAD Studio** shortcut on the desktop and removes it at uninstall.
 
 The Setup installs the IDE, the document set and the C++Builder 6 patch. The exception-report and
 DUnit runner sources are compiled into the IDE's resources; the Delphi 6 help file and the remote

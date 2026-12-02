@@ -2372,7 +2372,7 @@ var
 const
 {$IFDEF RAD6}
   { the product this build is: the C++Builder 6 port of D6 Studio }
-  AppTitle = 'RAD6 Studio';
+  AppTitle = 'RAD Studio';
 {$ELSE}
   AppTitle = 'D6 Studio';
 {$ENDIF}
@@ -18144,7 +18144,7 @@ begin
   if I >= 0 then New1.Insert(I + 1, It) else New1.Add(It);
   { the settings the import takes are C++Builder 6's }
   aImportDelphiSettings.Caption := '&Import C++Builder 6 Settings...';
-  aImportDelphiSettings.Hint := 'Import the settings of C++Builder 6 that RAD6 Studio keeps apart';
+  aImportDelphiSettings.Hint := 'Import the settings of C++Builder 6 that RAD Studio keeps apart';
 end;
 {$ENDIF}
 

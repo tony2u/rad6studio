@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                            }
+{     RAD Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,12 +9,12 @@
 
 unit SdBuildConfigs;
 
-{ RAD6 Studio - a project's build configurations: named sets of the options of Project Options'
+{ RAD Studio - a project's build configurations: named sets of the options of Project Options'
   Compiler, Compiler Messages, Linker and Directories/Conditionals pages (Project | Build Configuration and
   Configuration Manager, the Project Manager's project menu, the status bar's configuration).
 
   The .dof keeps the active configuration's options where Delphi 7 reads them - its [Compiler],
-  [Linker] and [Directories] sections and RAD6 Studio's keys of those pages -, so Delphi 7's IDE and
+  [Linker] and [Directories] sections and RAD Studio's keys of those pages -, so Delphi 7's IDE and
   dcc32 build the project as it is. Every other configuration is a section of its own,
   [Build Configuration <name>], whose keys are <section>/<key>. [Build Configurations] lists them
   (Count, Item0 ...), names the active one (Active) and, for each unit output folder, the configuration
@@ -102,7 +102,7 @@ type
   end;
 
 const
-  { Compiler and Compiler Messages, Linker, Directories/Conditionals - and RAD6 Studio's options of
+  { Compiler and Compiler Messages, Linker, Directories/Conditionals - and RAD Studio's options of
     those pages: Use Debug DCUs, Report memory leaks on exit, Modern program header, Report unhandled
     exceptions, the C++ object files' namespaces and symbols }
   ConfigKeys: array[0..8] of TConfigKey = (

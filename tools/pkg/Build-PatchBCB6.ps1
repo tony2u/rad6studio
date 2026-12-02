@@ -134,7 +134,7 @@ $manifest = Join-Path $OutDir 'manifest.txt'
 Set-Content -LiteralPath $manifest -Value $lines -Encoding ASCII
 
 $readme = @'
-# RAD6 Studio - C++Builder 6 update payload
+# RAD Studio - C++Builder 6 update payload
 
 Install over C++Builder 6 Update 4 (English, 32-bit). The files go to the
 C++Builder 6 folder as the manifest's third column says:

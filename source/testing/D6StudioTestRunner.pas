@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                            }
+{     RAD Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,7 +9,7 @@
 
 unit D6StudioTestRunner;
 
-{ Runs DUnit's registered tests for RAD6 Studio's Test Explorer. The IDE builds a test host of a test
+{ Runs DUnit's registered tests for RAD Studio's Test Explorer. The IDE builds a test host of a test
   project - its own units, this unit, and a main block that calls RunRegisteredTests - and names a
   named pipe in the environment variable D6STUDIO_TEST_PIPE. Through it the runner sends the tree of
   the registered tests, takes the tests to run, and reports each one's start and result.
@@ -327,7 +327,7 @@ begin
   if GetEnvironmentVariable(PipeVariable, Name, SizeOf(Name)) = 0 then
   begin
     if IsConsole then
-      Writeln('This test host runs from RAD6 Studio''s Test Explorer (Run | Run Tests).');
+      Writeln('This test host runs from RAD Studio''s Test Explorer (Run | Run Tests).');
     Exit;
   end;
   if not WaitNamedPipe(Name, 10000) then Exit;

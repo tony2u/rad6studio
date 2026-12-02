@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                            }
+{     RAD Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,7 +9,7 @@
 
 unit SdDbgRemote;
 
-{ RAD6 Studio debugger - a program debugged on another machine. TDbgRemoteTarget is the TDbgTarget
+{ RAD Studio debugger - a program debugged on another machine. TDbgRemoteTarget is the TDbgTarget
   whose calls are requests to the remote debugger agent there (D6RemoteDebugger.exe, SdRdAgent)
   over SdRdProto's connection.
 

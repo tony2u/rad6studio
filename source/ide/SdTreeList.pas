@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                            }
+{     RAD Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,7 +9,7 @@
 
 unit SdTreeList;
 
-{ RAD6 Studio - a tree in the first column of a list view in report style, its values in the other
+{ RAD Studio - a tree in the first column of a list view in report style, its values in the other
   columns: a row indented by its level, its state image the glyph that opens and closes it. A click on
   a column's header sorts by it (again: the other way, the header's arrow showing which); a row's
   glyph, Left / Right and + / - open and close it; hints tell what a column holds and what a value is.

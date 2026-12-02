@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                            }
+{     RAD Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,7 +9,7 @@
 
 unit SdProfile;
 
-{ RAD6 Studio's profiler - a profile: what the samples of a run met.
+{ RAD Studio's profiler - a profile: what the samples of a run met.
 
   The samples are kept as call stacks, each once with the number of samples that met it
   (AddStack): a stack is a list of places from the innermost frame out, a place a routine's source
@@ -169,7 +169,7 @@ function ProfileHeatLevel(Percent: Double): Integer;
 
 { a routine's key: its name and module, any case }
 function RoutineKey(const Name, Module: string): string;
-{ the folder of the saved profiles of the project ProjectFile in Root (RAD6 Studio's data folder's
+{ the folder of the saved profiles of the project ProjectFile in Root (RAD Studio's data folder's
   Profiles): '<project name>~<hash of its full name>\' (DataFolderName) }
 function ProfileFolder(const Root, ProjectFile: string): string;
 { the name of a new profile's file of the project: '<yyyymmdd-hhnnss>.d7prof' in ProfileFolder }
@@ -181,7 +181,8 @@ uses
   SdFileNames;
 
 const
-  FileHeader = 'RAD6 Studio Profile 1';
+  FileHeader = 'RAD Studio Profile 1';
+  LegacyFileHeader = 'RAD6 Studio Profile 1';   // profiles saved before the rename
 
 { TProfNode }
 
@@ -777,7 +778,7 @@ begin
     except
       Exit;
     end;
-    if (L.Count = 0) or (L[0] <> FileHeader) then Exit;
+    if (L.Count = 0) or ((L[0] <> FileHeader) and (L[0] <> LegacyFileHeader)) then Exit;
     Section := 0;
     for I := 1 to L.Count - 1 do
     begin

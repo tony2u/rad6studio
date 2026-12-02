@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                            }
+{     RAD Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,7 +9,7 @@
 
 unit SdFlameGraph;
 
-{ RAD6 Studio's profiler - the flame graph: a profile's call tree (TSdProfile.CallTree) as bars, the
+{ RAD Studio's profiler - the flame graph: a profile's call tree (TSdProfile.CallTree) as bars, the
   outermost routines at the top, each routine's callees in the row under it; a bar as wide as its
   share of the samples of the bar it is focused on. A routine with source in warm colours, one
   without (the packages', the system's) in grey-blue, each routine always in the same shade.

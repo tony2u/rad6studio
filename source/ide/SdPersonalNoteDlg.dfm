@@ -38,7 +38,7 @@ object PersonalNoteDlg: TPersonalNoteDlg
       't. I used every version of it until 2015, and most of the applic' +
       'ations of my professional life were written in Delphi.'#13#10#13#10'O' +
       'f all of them, Delphi 7 stole my heart.'#13#10#13#10'I did not want i' +
-      't to fade away, forgotten on an old CD. RAD6 Studio is my way of k' +
+      't to fade away, forgotten on an old CD. RAD Studio is my way of k' +
       'eeping it alive - a thank-you to Delphi 7, to the people at Borl' +
       'and who made it, and to everyone who still opens it with a smile' +
       '.'

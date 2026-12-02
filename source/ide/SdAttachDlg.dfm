@@ -201,7 +201,7 @@ object AttachDlg: TAttachDlg
     object aFind: TAction
       Caption = 'Fi&nd...'
       Hint = 
-        'Finds the computers of the network that run RAD6 Studio Remote Deb' +
+        'Finds the computers of the network that run RAD Studio Remote Deb' +
         'ugger'
       OnExecute = aFindExecute
     end

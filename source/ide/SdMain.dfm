@@ -3,7 +3,7 @@ object AppBuilder: TAppBuilder
   Top = 153
   Width = 1000
   Height = 740
-  Caption = 'RAD6 Studio'
+  Caption = 'RAD Studio'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -12947,27 +12947,27 @@ object AppBuilder: TAppBuilder
     end
     object aCheckUpdates: TAction
       Caption = 'Check for &Updates...'
-      Hint = 'Check for a newer release of RAD6 Studio'
+      Hint = 'Check for a newer release of RAD Studio'
       ImageIndex = 251
       OnExecute = ActTools
     end
     object aBugReport: TAction
       Caption = 'Create &Bug Report...'
       Hint = 
-        'Write a report of the errors RAD6 Studio logged, for an issue on G' +
+        'Write a report of the errors RAD Studio logged, for an issue on G' +
         'itHub'
       ImageIndex = 252
       OnExecute = ActTools
     end
     object aReleaseNotes: TAction
       Caption = '&Release Notes'
-      Hint = 'Show what changed in each version of RAD6 Studio'
+      Hint = 'Show what changed in each version of RAD Studio'
       ImageIndex = 272
       OnExecute = ActTools
     end
     object aFeatures: TAction
-      Caption = 'RAD6 Studio in a &Nutshell'
-      Hint = 'Show what RAD6 Studio'#39's IDE has that Delphi 7'#39's IDE does not'
+      Caption = 'RAD Studio in a &Nutshell'
+      Hint = 'Show what RAD Studio'#39's IDE has that Delphi 7'#39's IDE does not'
       ImageIndex = 272
       OnExecute = ActTools
     end
@@ -13519,7 +13519,7 @@ object AppBuilder: TAppBuilder
     object aResetLayout: TAction
       Category = 'View'
       Caption = '&Reset Layout'
-      Hint = 'Reset Layout: RAD6 Studio'#39's default arrangement of the views'
+      Hint = 'Reset Layout: RAD Studio'#39's default arrangement of the views'
       OnExecute = ActView
     end
     object ViewTypeLibraryCommand: TAction
@@ -13770,7 +13770,7 @@ object AppBuilder: TAppBuilder
     object aImportDelphiSettings: TAction
       Category = 'Tools'
       Caption = '&Import Delphi 7 Settings...'
-      Hint = 'Import the settings of Delphi 7 that RAD6 Studio keeps apart'
+      Hint = 'Import the settings of Delphi 7 that RAD Studio keeps apart'
       ImageIndex = 257
       OnExecute = ActTools
     end
@@ -13804,8 +13804,8 @@ object AppBuilder: TAppBuilder
     end
     object aStudioHelp: TAction
       Category = 'Help'
-      Caption = 'RAD6 Studio &Help'
-      Hint = 'RAD6 Studio Help'
+      Caption = 'RAD Studio &Help'
+      Hint = 'RAD Studio Help'
       OnExecute = ActHelp
     end
     object HelpContentsCommand: TAction

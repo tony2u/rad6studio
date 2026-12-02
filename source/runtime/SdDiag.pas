@@ -1,6 +1,6 @@
 {**********************************************************}
 {                                                          }
-{     RAD6 Studio                                            }
+{     RAD Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
@@ -9,9 +9,9 @@
 
 unit SdDiag;
 
-{ RAD6 Studio - what a program can tell about itself when something goes wrong: shared by RAD6 Studio
+{ RAD Studio - what a program can tell about itself when something goes wrong: shared by RAD Studio
   (its crash log, the debugger's stack walk, Help | About, the bug report, the remote debugger's
-  agent) and the programs it builds with exception reports (D6StudioExceptions), into which RAD6 Studio
+  agent) and the programs it builds with exception reports (D6StudioExceptions), into which RAD Studio
   links this unit. It depends on the RTL, MultiMon and the modernized RTL's WindowsEx and ShellScaling
   only.
 
@@ -26,7 +26,7 @@ unit SdDiag;
     (another process: TDbgProcessView), the crash log and the programs' reports (this process,
     TOwnStackWalker, a capture's copy of the stack: WalkCapture).
   - A frame as a line: StackFrameFormat, the module and the offset from its base.
-  - The symbol table of a program (SymSectionName): its routines and lines, which RAD6 Studio makes
+  - The symbol table of a program (SymSectionName): its routines and lines, which RAD Studio makes
     from the build's detailed map (TTD32Info.SymbolTable) and adds to the program as a section of its
     own (AddProgramSection); ModuleSymbol names an address with it.
   - The system: WindowsDescription, FileVersionOf, MonitorsDescription. }

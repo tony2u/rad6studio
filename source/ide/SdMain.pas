@@ -3708,8 +3708,8 @@ begin
   FDock.AutoDragDocking := EnvOptions.AutoDragDocking;
   FDock.Center := CenterPanel;
 {$IFDEF RAD6}
-  { the cat background over the empty centre, in its colours }
-  UIEmptyPhoto(CenterPanel, 'BACKDROP');
+  { the cat background in the empty centre, the whole picture and nothing cut }
+  UIEmptyPhotoFit(CenterPanel, 'BACKDROP');
 {$ELSE}
   UIEmptyPicture(CenterPanel, 'BACKDROP', 420, 30);
 {$ENDIF}

@@ -367,6 +367,9 @@ procedure UIEmptyPicture(Container: TWinControl; const PictureName: string; Heig
   program's RCDATA resources in any format GDI+ reads, over the whole container, without the border
   - as large as that needs, what overflows cut equally at two opposite sides }
 procedure UIEmptyPhoto(Container: TWinControl; const PictureName: string);
+{ the same with the whole picture inside the container: as large as fits, centred, nothing cut -
+  the picture's own ground shows around it }
+procedure UIEmptyPhotoFit(Container: TWinControl; const PictureName: string);
 { a tool bar separator in R, a TToolButton separator's place: a 1 px line in the separators' grey on
   Back (UISeparatorColor) where the theme's separator has its line - 2 px left of R's middle, 2 px
   short of its ends -, across R when R is wider than high (between the rows of a wrapped bar) }
@@ -2770,6 +2773,7 @@ type
     FBase: TSdImage;              // the picture at its full size for the container's DPI
     FHeight, FOpacity: Integer;
     FPhoto: Boolean;              // FPicture is UIEmptyPhoto's: in its colours, over the container
+    FPhotoFit: Boolean;           // ... inside it: as large as fits, nothing cut
     FInk: HBITMAP;                // FBase at the size and in the colour drawn - UIEmptyPhoto's
     FInkW, FInkH: Integer;        // picture at the size drawn -: premultiplied
     FInkWhite: Boolean;
@@ -2797,6 +2801,7 @@ begin
   FreeAndNil(FPicture);
   FreeAndNil(FBase);
   FPhoto := False;
+  FPhotoFit := False;
   DropInk;
 end;
 
@@ -2896,7 +2901,15 @@ var
 begin
   W := R.Right;
   H := MulDiv(W, FPicture.Height, FPicture.Width);
-  if H < R.Bottom then
+  if FPhotoFit then
+  begin
+    if H > R.Bottom then
+    begin
+      H := R.Bottom;
+      W := MulDiv(H, FPicture.Width, FPicture.Height);
+    end;
+  end
+  else if H < R.Bottom then
   begin
     H := R.Bottom;
     W := MulDiv(H, FPicture.Width, FPicture.Height);
@@ -2916,7 +2929,10 @@ begin
       Scaled.Free;
     end;
   end;
-  UIAlphaDraw(DC, FInk, 0, 0, R.Right, R.Bottom, (W - R.Right) div 2, (H - R.Bottom) div 2, 100);
+  if FPhotoFit then
+    UIAlphaDraw(DC, FInk, (R.Right - W) div 2, (R.Bottom - H) div 2, W, H, 0, 0, 100)
+  else
+    UIAlphaDraw(DC, FInk, 0, 0, R.Right, R.Bottom, (W - R.Right) div 2, (H - R.Bottom) div 2, 100);
 end;
 
 procedure TEmptyView.PaintTo(DC: HDC);
@@ -3041,6 +3057,17 @@ var
 begin
   V := EmptyViewOf(Container);
   V.FPhoto := True;
+  V.FPhotoFit := False;
+  LoadEmptyPicture(V, Container, PictureName);
+end;
+
+procedure UIEmptyPhotoFit(Container: TWinControl; const PictureName: string);
+var
+  V: TEmptyView;
+begin
+  V := EmptyViewOf(Container);
+  V.FPhoto := True;
+  V.FPhotoFit := True;
   LoadEmptyPicture(V, Container, PictureName);
 end;
 

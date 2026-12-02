@@ -118,13 +118,13 @@ begin
   LineH := lblVersion.Height;
   UIPrepareForm(Self);
   { the product and the installation this build is for }
-  Caption := 'About ' + StudioProductName;
-  lblTitle.Caption := StudioProductName;
-  lblEdition.Caption := 'for ' + DelphiProductName;
+  Caption := 'About ' + AboutProductName;
+  lblTitle.Caption := AboutProductName;
+  lblEdition.Caption := AboutEdition;
   lblDelphiCaption.Caption := DelphiProductName;
   S := mmLicense.Lines.Text;
-  S := StringReplace(S, 'D6 Studio', StudioProductName, [rfReplaceAll]);
-  S := StringReplace(S, 'Delphi 6', DelphiProductName, [rfReplaceAll]);
+  S := StringReplace(S, 'D6 Studio', AboutProductName, [rfReplaceAll]);
+  S := StringReplace(S, 'Delphi 6', AboutDelphiNames, [rfReplaceAll]);
   mmLicense.Lines.Text := S;
   for I := 1 to ColumnRows - 1 do Gaps[I] := MulDiv(Gaps[I], lblVersion.Height, LineH);
   Margin := pnlPicture.Left;

@@ -77,6 +77,14 @@ foreach ($u in $ExtraUnits) {
   Copy-Item -LiteralPath $dcu -Destination $unitDir
 }
 
+# 1b. RAD6 Studio's own program icon: D6Studio.res (version information) with
+# RAD_Logo.ico as MAINICON; D6Studio.dpr links it under RAD6
+$iconRes = Join-Path $OutDir 'RAD6Studio.res'
+& (Join-Path $PSScriptRoot 'New-Rad6IconRes.ps1') `
+  -SourceRes (Join-Path $SourceDir 'D6Studio.res') `
+  -Icon (Join-Path $SourceDir 'RAD_Logo.ico') `
+  -OutRes $iconRes | Out-Null
+
 # 2. the resource script -> .res, which the compiler links
 if (-not $SkipResources) {
   $rc = Join-Path $SourceDir 'D6StudioRes.rc'

@@ -3707,7 +3707,12 @@ begin
 
   FDock.AutoDragDocking := EnvOptions.AutoDragDocking;
   FDock.Center := CenterPanel;
+{$IFDEF RAD6}
+  { the cat background over the empty centre, in its colours }
+  UIEmptyPhoto(CenterPanel, 'BACKDROP');
+{$ELSE}
   UIEmptyPicture(CenterPanel, 'BACKDROP', 420, 30);
+{$ENDIF}
   { the row of the file tabs above the pages, shown with the first page: before the tabs the tool
     bar of Back and Forward, the file history (Delphi 7 has them at the end of the row, where they
     stood next to the tabs' scroll arrows), after them the drop-down of the open files (FilesBar). A host without CS_HREDRAW /

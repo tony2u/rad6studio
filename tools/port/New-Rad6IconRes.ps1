@@ -1,0 +1,168 @@
+# New-Rad6IconRes.ps1
+#
+# Makes RAD6 Studio's project resource: D6Studio.res (the program icon MAINICON
+# and the version information the IDE's Project | Options writes) with its icon
+# replaced by RAD_Logo.ico. The result is linked instead of D6Studio.res when
+# the IDE is built with -DRAD6, so the D6 Studio build keeps its own icon.
+#
+# Usage:
+#   .\New-Rad6IconRes.ps1 -SourceRes ..\..\source\D6Studio.res `
+#     -Icon ..\..\source\RAD_Logo.ico -OutRes ..\..\work\p2\ide\RAD6Studio.res
+
+param(
+  [Parameter(Mandatory = $true)][string]$SourceRes,
+  [Parameter(Mandatory = $true)][string]$Icon,
+  [Parameter(Mandatory = $true)][string]$OutRes
+)
+
+$ErrorActionPreference = 'Stop'
+
+function Get-ResourceEntries([byte[]]$Bytes) {
+  $list = New-Object System.Collections.Generic.List[object]
+  $p = 0
+  while ($p + 16 -le $Bytes.Length) {
+    $dataSize = [BitConverter]::ToUInt32($Bytes, $p)
+    $headerSize = [BitConverter]::ToUInt32($Bytes, $p + 4)
+    if ($headerSize -lt 16 -or [int64]$p + $headerSize + $dataSize -gt $Bytes.Length) {
+      throw "Invalid .res entry at $p"
+    }
+    $q = $p + 8
+    $typeWord = [BitConverter]::ToUInt16($Bytes, $q); $q += 2
+    if ($typeWord -eq 0xFFFF) {
+      $typeId = [BitConverter]::ToUInt16($Bytes, $q); $q += 2
+      $typeName = ''
+    } else {
+      $start = $q - 2
+      $end = $start
+      while ($end + 1 -lt $Bytes.Length -and ($Bytes[$end] -ne 0 -or $Bytes[$end + 1] -ne 0)) { $end += 2 }
+      $typeId = -1
+      $typeName = [Text.Encoding]::Unicode.GetString($Bytes, $start, $end - $start)
+      $q = $end + 2
+    }
+    $nameWord = [BitConverter]::ToUInt16($Bytes, $q); $q += 2
+    if ($nameWord -eq 0xFFFF) {
+      $nameId = [BitConverter]::ToUInt16($Bytes, $q); $q += 2
+      $name = ''
+    } else {
+      $start = $q - 2
+      $end = $start
+      while ($end + 1 -lt $Bytes.Length -and ($Bytes[$end] -ne 0 -or $Bytes[$end + 1] -ne 0)) { $end += 2 }
+      $nameId = -1
+      $name = [Text.Encoding]::Unicode.GetString($Bytes, $start, $end - $start)
+      $q = $end + 2
+    }
+    $total = [int]$headerSize + [int]$dataSize
+    $padded = $total
+    if ($padded % 4 -ne 0) { $padded += 4 - ($padded % 4) }
+    $raw = New-Object byte[] $padded
+    [Array]::Copy($Bytes, $p, $raw, 0, $total)
+    $list.Add([pscustomobject]@{
+      TypeId = $typeId; TypeName = $typeName; NameId = $nameId; Name = $name; Raw = $raw
+    })
+    $p += $padded
+  }
+  return ,$list
+}
+
+function New-ResourceEntry([int]$TypeId, [int]$NameId, [string]$NameStr, [int]$Flags, [byte[]]$Data) {
+  $nameBytes = if ($NameStr -ne '') { [Text.Encoding]::Unicode.GetByteCount($NameStr) + 2 } else { 4 }
+  $headerSize = 8 + 4 + $nameBytes
+  if ($headerSize % 4 -ne 0) { $headerSize += 4 - ($headerSize % 4) }
+  $headerSize += 16
+
+  $ms = New-Object IO.MemoryStream
+  $w = New-Object IO.BinaryWriter($ms)
+  try {
+    $w.Write([uint32]$Data.Length)
+    $w.Write([uint32]$headerSize)
+    $w.Write([uint16]0xFFFF)
+    $w.Write([uint16]$TypeId)
+    if ($NameStr -ne '') {
+      $w.Write([Text.Encoding]::Unicode.GetBytes($NameStr))
+      $w.Write([uint16]0)
+    } else {
+      $w.Write([uint16]0xFFFF)
+      $w.Write([uint16]$NameId)
+    }
+    while ($ms.Length % 4 -ne 0) { $w.Write([byte]0) }
+    $w.Write([uint32]0)          # data version
+    $w.Write([uint16]$Flags)     # memory flags
+    $w.Write([uint16]0)          # language: neutral
+    $w.Write([uint32]0)          # version
+    $w.Write([uint32]0)          # characteristics
+    if ($ms.Length -ne $headerSize) { throw "Entry header $($ms.Length), expected $headerSize" }
+    $w.Write($Data)
+    while ($ms.Length % 4 -ne 0) { $w.Write([byte]0) }
+    $w.Flush()
+    return $ms.ToArray()
+  }
+  finally {
+    $w.Dispose()
+    $ms.Dispose()
+  }
+}
+
+$sourceBytes = [IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $SourceRes).Path)
+$iconBytes = [IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $Icon).Path)
+if ([BitConverter]::ToUInt16($iconBytes, 0) -ne 0 -or [BitConverter]::ToUInt16($iconBytes, 2) -ne 1) {
+  throw "$Icon is not an .ico file"
+}
+$imageCount = [BitConverter]::ToUInt16($iconBytes, 4)
+if ($imageCount -eq 0) { throw "$Icon has no images" }
+
+$images = New-Object System.Collections.Generic.List[object]
+for ($i = 0; $i -lt $imageCount; $i++) {
+  $o = 6 + $i * 16
+  $size = [BitConverter]::ToUInt32($iconBytes, $o + 8)
+  $offset = [BitConverter]::ToUInt32($iconBytes, $o + 12)
+  $data = New-Object byte[] $size
+  [Array]::Copy($iconBytes, [int]$offset, $data, 0, [int]$size)
+  $images.Add([pscustomobject]@{
+    Width = $iconBytes[$o]; Height = $iconBytes[$o + 1]; Colors = $iconBytes[$o + 2]
+    Planes = [BitConverter]::ToUInt16($iconBytes, $o + 4)
+    BitCount = [BitConverter]::ToUInt16($iconBytes, $o + 6)
+    Size = $size; Data = $data
+  })
+}
+
+$entries = Get-ResourceEntries $sourceBytes
+$kept = New-Object System.Collections.Generic.List[object]
+foreach ($e in $entries) {
+  # the program icon and its images go; everything else (version information) stays
+  if ($e.TypeId -eq 3) { continue }
+  if ($e.TypeId -eq 14 -and $e.Name -eq 'MAINICON') { continue }
+  $kept.Add($e)
+}
+
+# the images first, then the group that names them
+$newRaw = New-Object System.Collections.Generic.List[byte[]]
+foreach ($e in $kept) { $newRaw.Add($e.Raw) }
+for ($i = 0; $i -lt $images.Count; $i++) {
+  $newRaw.Add((New-ResourceEntry 3 ($i + 1) '' 0x1010 $images[$i].Data))
+}
+
+$group = New-Object byte[] (6 + 14 * $images.Count)
+[BitConverter]::GetBytes([uint16]0).CopyTo($group, 0)
+[BitConverter]::GetBytes([uint16]1).CopyTo($group, 2)
+[BitConverter]::GetBytes([uint16]$images.Count).CopyTo($group, 4)
+for ($i = 0; $i -lt $images.Count; $i++) {
+  $o = 6 + 14 * $i
+  $group[$o] = $images[$i].Width
+  $group[$o + 1] = $images[$i].Height
+  $group[$o + 2] = $images[$i].Colors
+  $group[$o + 3] = 0
+  [BitConverter]::GetBytes([uint16]$images[$i].Planes).CopyTo($group, $o + 4)
+  [BitConverter]::GetBytes([uint16]$images[$i].BitCount).CopyTo($group, $o + 6)
+  [BitConverter]::GetBytes([uint32]$images[$i].Size).CopyTo($group, $o + 8)
+  [BitConverter]::GetBytes([uint16]($i + 1)).CopyTo($group, $o + 12)
+}
+$newRaw.Add((New-ResourceEntry 14 0 'MAINICON' 0x1030 $group))
+
+$outDir = Split-Path -Parent $OutRes
+if ($outDir -and -not (Test-Path -LiteralPath $outDir)) {
+  New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+}
+$out = New-Object IO.MemoryStream
+foreach ($raw in $newRaw) { $out.Write($raw, 0, $raw.Length) }
+[IO.File]::WriteAllBytes($OutRes, $out.ToArray())
+Write-Output ("icon resource: {0} ({1} bytes, {2} image(s))" -f $OutRes, $out.Length, $images.Count)

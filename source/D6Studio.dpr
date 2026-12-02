@@ -30,7 +30,12 @@ program D6Studio;
   both, so the IDE compiles the script with brcc32; dcc32 reads only the .res, so a
   command-line build runs brcc32 itself. }
 
+{$IFDEF RAD6}
+{RAD6Studio.res: D6Studio.res with RAD_Logo.ico, made by Build-IdeBCB6.ps1}
+{$R RAD6Studio.res}
+{$ELSE}
 {$R D6Studio.res}
+{$ENDIF}
 {$R 'D6StudioRes.res' 'D6StudioRes.rc'}
 
 uses

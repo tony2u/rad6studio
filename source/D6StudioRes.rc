@@ -13,7 +13,11 @@ SPLASH BITMAP "splash-rad6.bmp"
 #else
 SPLASH BITMAP "splash.bmp"
 #endif
-/* the empty centre's picture, a pencil drawing whose paper is transparent (SdUI.UIEmptyPicture) */
+/* the empty centre's picture (SdUI.UIEmptyPicture / UIEmptyPhoto): RAD6 Studio's cat background */
+#ifdef RAD6
+BACKDROP RCDATA "background.jpg"
+#else
 BACKDROP RCDATA "backdrop.png"
+#endif
 /* the picture of Help | About (SdAboutDlg, SdUI.UIEmptyPhoto) */
 ABOUT RCDATA "about.jpg"

@@ -938,6 +938,7 @@ var
   HasSource: Boolean;
 begin
   P := FProject;
+  chkExceptReports.Enabled := not P.IsCpp;
   FUpdating := True;
   OldClasses := TStringList.Create;
   OldVars := TStringList.Create;

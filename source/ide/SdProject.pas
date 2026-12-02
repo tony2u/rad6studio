@@ -3044,7 +3044,7 @@ end;
 function TSdProject.ExceptionReports: Boolean;
 begin
   Result := (OptInt(ThemeSection, ExceptReportsKey, 0) <> 0) and (Platform = spWin32) and
-    not IsLibrary and not IsPackage;
+    not IsCpp and not IsLibrary and not IsPackage;
 end;
 
 function TSdProject.WindowsXP: Boolean;

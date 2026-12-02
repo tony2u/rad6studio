@@ -66,12 +66,16 @@ Inno Setup 6's `ISCC.exe`:
 ```
 
 The resulting Setup is `dist\RAD6Studio-<version>-setup.exe` (currently
-`RAD6Studio-1.1.0.2-setup.exe`). It finds C++Builder 6 through
+`RAD6Studio-1.5.0.0-setup.exe`). It finds C++Builder 6 through
 `RootDir` of `HKEY_CURRENT_USER` or `HKEY_LOCAL_MACHINE\Software\Borland\C++Builder\6.0`; for a
 test on a copy it takes `/BcbRoot=<folder>` and `/SystemFolder=<folder>` (the 32-bit system
 folder whose packages are patched). The patch's applier and payload stay in
 `<BCB6>\RAD6Studio\`, so the uninstaller puts C++Builder 6's own files back. Setup also creates a
 **RAD6 Studio** shortcut on the desktop and removes it at uninstall.
+
+The Setup installs the IDE, the document set and the C++Builder 6 patch. The exception-report and
+DUnit runner sources are compiled into the IDE's resources; the Delphi 6 help file and the remote
+debugger are not installed yet.
 
 The Setup was tested on empty folders and on a copy of the 311 real files the patch replaces:
 install and uninstall, with `/BcbRoot=` and `/SystemFolder=`. The IDE arrived in `Bin`, the patch's

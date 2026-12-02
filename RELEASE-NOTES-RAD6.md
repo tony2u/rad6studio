@@ -7,6 +7,61 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.5.0.0] - 2026-12-02
+
+RAD6 Studio is rebased onto **d6studio 1.5.0.0**, the Delphi 6 port of **d7studio 1.5.0.0**. The
+shared IDE now carries the nine d7studio releases between 1.1.0.2 and 1.5.0.0; this section lists
+what reached RAD6 Studio and what is still Delphi-first.
+
+### Added
+
+- **Components view**: the Component Bar expert's tool bar, letter bar, sort orders, favourites,
+  `Show Captions`, classic/modern looks and the `All Components` header.
+- **Desktops**: ready-made *Default Layout* and *Debug Layout*, *Reset Layout* from the View menu and
+  the desktops' menu, and the debug desktop switching with a session.
+- **Views and tools**: Profiler, Diagnostic Tools, Memory Leaks, Coverage, Test Explorer and the
+  grouped Edit/View menus. The new views dock and float like the existing ones.
+- **Build configurations**: named Compiler, Compiler Messages, Linker and Directories/Conditionals
+  sets for **Delphi projects**, with the Configuration Manager and *Build All Configurations*.
+- **Exception reports**: *Project | Options | Linker | Report unhandled exceptions* links
+  `SdDiag` and `D6StudioExceptions` into a **Delphi project** and writes a `.crash.txt` report.
+- **Help**: the Delphi 6 help sources, the Help menu entries and F1 mapping shared with d6studio.
+- **Release notes on update**: the first start of a newer version opens the release notes at what
+  changed.
+- **AI project/debug tools**: the shared AI expert can open, create, build, run and debug projects
+  through the IDE (not installed by the RAD6 Studio setup).
+
+### Changed
+
+- The main window class is `TAppBuilder`, as Delphi 6's and Delphi 7's IDE windows are, so OTA
+  experts that look for the IDE window by class find RAD6 Studio.
+- The file tab row, the Components view and the views' tool bars follow the 1.5 layout.
+- C++ builds still use `bpr2mak` + `make`; the compiler progress dialog, messages and error
+  navigation are kept, now inside the 1.5 compile-batch flow.
+- The product strings in the new views, dialogs and help sources say **RAD6 Studio**.
+
+### Fixed
+
+- Delphi 6 RTL gaps in the new code: `TFormatSettings`, `UInt64`, `ComputerName` and the
+  `TStrings.ValueFromIndex` property are shimmed or replaced.
+- `ParentBackground` is removed from the DFMs (Delphi 6's VCL has no such property).
+- OTA code insight now prefers `SdOtaD7`'s Delphi 6 interfaces over the ones in C++Builder 6's
+  `ToolsAPI`.
+- The new `TAppBuilder` class is used throughout the C++ integration code.
+
+### Known limitations
+
+- **C++ build configurations** are not mapped to `.bpr` yet; the Configuration Manager works on
+  Delphi projects (`.dof`). A C++ project keeps its single `.bpr` option set.
+- **C++ exception reports** are not linked into `.bpr` projects yet. The option is disabled for C++
+  projects; it works for Delphi projects.
+- **Test Explorer** runs DUnit tests. C++Builder 6 does not ship DUnit; a test project needs DUnit's
+  `TestFramework` on its search path.
+- **Remote debugging** and the **Delphi 6 help file** are shared sources. The RAD6 Studio setup does
+  not install them yet, and remote debugging has not been validated against C++Builder 6 programs.
+- The optional AI assistant, Git expert and Windows 11 components are in the shared sources but are
+  not installed by the RAD6 Studio setup.
+
 ## [1.1.0.2] - 2026-12-02
 
 The first public RAD6 Studio build, built with C++Builder 6's `dcc32` against the modernized

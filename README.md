@@ -15,7 +15,7 @@ Delphi/C++Builder IDE.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RAD6Studio-1.1.0.2-setup.exe`
+`RAD6Studio-1.5.0.0-setup.exe`
 
 It needs:
 
@@ -41,6 +41,23 @@ version-check the installed build: use the C++Builder 6 Update 4 (English, 32-bi
 - Leaves C++Builder 6's own compiler, IDE and design packages in place: RAD6 Studio is an
   additional IDE, not a C++Builder 6 replacement.
 
+### What the 1.5 alignment adds
+
+RAD6 Studio is now based on d6studio 1.5.0.0, the Delphi 6 port of d7studio 1.5.0.0. The shared IDE
+gained:
+
+- the reworked **Components view** (tool bar, letter bar, favourites, captions, classic look);
+- **Default Layout** and **Debug Layout** desktops, and *Reset Layout*;
+- **Profiler**, **Diagnostic Tools**, **Memory Leaks** and **Coverage** views;
+- **Test Explorer** for DUnit tests;
+- **build configurations** and **exception reports** for Delphi projects;
+- **release notes on update**, the new grouped Edit/View menus and the AI project/debug tools.
+
+C++ projects keep the RAD6 Studio `bpr2mak` + `make` build, the compiler progress dialog, the C++
+form designer and the TD32 debugger. The C++-specific parts of build configurations, exception
+reports, DUnit tests and remote debugging are not adapted yet; see
+[RELEASE-NOTES-RAD6.md](RELEASE-NOTES-RAD6.md).
+
 ## What you get
 
 - **C++Builder 6 projects** - open and manage `.bpr` projects, add or remove C++ sources and
@@ -54,6 +71,13 @@ version-check the installed build: use the C++Builder 6 Update 4 (English, 32-bi
 - **The D6 Studio IDE** - docked and tabbed views, the Scintilla code editor with code insight,
   Error Insight, quick fixes, refactorings, history, code metrics, diagrams, light and dark themes,
   and the familiar Delphi 6/C++Builder layout.
+- **Profiler and diagnostics** - *Run | Profile*, the Profiler view with its call tree and flame
+  graph, *View | Debug Windows | Diagnostic Tools* with process memory and CPU graphs, the
+  Memory Leaks view and coverage.
+- **Desktops and the Components view** - Default and Debug layouts, *Reset Layout*, the letter bar,
+  favourites and the classic look of the Components view.
+- **Delphi-side 1.5 features** - build configurations, exception reports and the DUnit Test
+  Explorer. These are available for Delphi projects; the C++ project model does not use them yet.
 - **The modernized RTL/VCL** - programs built with the patched C++Builder 6 can use UTF-8 as their
   code page, per-monitor DPI awareness, the current Windows file and folder dialogs and the Windows
   API from Windows XP up to Windows 11, while remaining binary compatible with C++Builder 6
@@ -62,6 +86,15 @@ version-check the installed build: use the C++Builder 6 Update 4 (English, 32-bi
 The optional AI assistant, Git expert and Windows 11 components of D6 Studio are in the shared
 sources but are **not installed by the RAD6 Studio setup**. C++Builder 6 is 32-bit only: there is
 no 64-bit target and no C++11 or later (the compiler is bcc32 5.6).
+
+The 1.5 alignment is complete for the shared IDE, but some new features are still Delphi-first:
+
+- **C++ build configurations** are not mapped to `.bpr`; the Configuration Manager edits the
+  `.dof` of Delphi projects.
+- **C++ exception reports** are not linked into `.bpr` projects; the option is disabled for them.
+- **Test Explorer** needs DUnit, which C++Builder 6 does not ship.
+- **Remote debugging** and the **Delphi 6 help file** are present as shared sources but are not
+  installed or validated by the RAD6 Studio setup yet.
 
 ## Building from source
 
@@ -93,13 +126,15 @@ Build the C++Builder 6 patch payload and the setup:
 
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` and compiles
-`installer\RAD6Studio.iss`, producing `dist\RAD6Studio-1.1.0.2-setup.exe`.
+`installer\RAD6Studio.iss`, producing `dist\RAD6Studio-1.5.0.0-setup.exe`.
 
 ## This repository
 
 - `source\` - the IDE sources (the shared D6 Studio code base, with RAD6 Studio's
   `{$IFDEF RAD6}` changes). `source\D6Studio.dpr` is the program; `source\ide`, `source\editor`,
-  `source\designer`, `source\codeinsight` and `source\debugger` hold its parts.
+  `source\designer`, `source\codeinsight` and `source\debugger` hold its parts. `source\runtime`
+  holds the exception-report units, `source\testing` the DUnit test runner, `source\remote` the
+  remote-debugger agent, and `source\help` the WinHelp sources.
 - `tools\merge\` - merges the Delphi 7/Delphi 6 RTL and VCL sources used by the modernization.
 - `tools\pkg\` - builds the modernized packages, units, headers, patch payload and the patch
   applier (`Apply-PatchBCB6.ps1`).

@@ -53,7 +53,7 @@ var
 implementation
 
 uses
-  SdUI, SdDelphiDir, SdEncoding, SdSysInfo;
+  SdUI, SdDelphiDir, SdEncoding, SdSysInfo, SdTarget;
 
 {$R *.dfm}
 
@@ -89,6 +89,7 @@ var
   Gaps: array[0..ColumnRows - 1] of Integer;
   LineH, ValueGap, ColumnGap, PhotoW, PhotoH, Margin, BoxGap, BandGap, X, W, Y, FootH, I: Integer;
   Version: string;
+  S: string;
 
   procedure Fit(C: TControl);
   begin
@@ -116,6 +117,15 @@ begin
   PhotoH := pnlPicture.Height;
   LineH := lblVersion.Height;
   UIPrepareForm(Self);
+  { the product and the installation this build is for }
+  Caption := 'About ' + StudioProductName;
+  lblTitle.Caption := StudioProductName;
+  lblEdition.Caption := 'for ' + DelphiProductName;
+  lblDelphiCaption.Caption := DelphiProductName;
+  S := mmLicense.Lines.Text;
+  S := StringReplace(S, 'D6 Studio', StudioProductName, [rfReplaceAll]);
+  S := StringReplace(S, 'Delphi 6', DelphiProductName, [rfReplaceAll]);
+  mmLicense.Lines.Text := S;
   for I := 1 to ColumnRows - 1 do Gaps[I] := MulDiv(Gaps[I], lblVersion.Height, LineH);
   Margin := pnlPicture.Left;
   BoxGap := mmLicense.Top - pnlPicture.Top - pnlPicture.Height;

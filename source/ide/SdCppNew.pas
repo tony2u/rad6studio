@@ -65,11 +65,6 @@ implementation
 uses
   SysUtils;
 
-const
-  { the form of a new application: one label, so that the designer has
-    something to show and to move }
-  LabelCaption = 'Hello, RAD6 Studio';
-
 function CppProjectBpr(const ProjName, UnitName: string): string;
 begin
   Result :=
@@ -80,7 +75,7 @@ begin
     '    <VERSION value="BCB.06.00"/>'#13#10 +
     '    <PROJECT value="' + ProjName + '.exe"/>'#13#10 +
     '    <OBJFILES value="' + ProjName + '.obj ' + UnitName + '.obj"/>'#13#10 +
-    '    <RESFILES value=""/>'#13#10 +
+    '    <RESFILES value="' + ProjName + '.res"/>'#13#10 +
     '    <IDLFILES value=""/>'#13#10 +
     '    <IDLGENFILES value=""/>'#13#10 +
     '    <DEFFILE value=""/>'#13#10 +
@@ -138,6 +133,7 @@ begin
     '#include <vcl.h>'#13#10 +
     '#pragma hdrstop'#13#10 +
     ''#13#10 +
+    'USERES("' + ProjName + '.res");'#13#10 +
     'USEFORM("' + UnitName + '.cpp", ' + FormName + ');'#13#10 +
     '//---------------------------------------------------------------------------'#13#10 +
     'WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)'#13#10 +
@@ -172,7 +168,6 @@ begin
     'class ' + ClassName + ' : public TForm'#13#10 +
     '{'#13#10 +
     '__published:'#9'// IDE-managed Components'#13#10 +
-    '  TLabel *Label1;'#13#10 +
     'private:'#9'// User declarations'#13#10 +
     'public:'#9#9'// User declarations'#13#10 +
     '  __fastcall ' + ClassName + '(TComponent* Owner);'#13#10 +
@@ -247,13 +242,6 @@ begin
     '  OldCreateOrder = False'#13#10 +
     '  PixelsPerInch = 96'#13#10 +
     '  TextHeight = 13'#13#10 +
-    '  object Label1: TLabel'#13#10 +
-    '    Left = 24'#13#10 +
-    '    Top = 24'#13#10 +
-    '    Width = 44'#13#10 +
-    '    Height = 13'#13#10 +
-    '    Caption = ''' + LabelCaption + ''''#13#10 +
-    '  end'#13#10 +
     'end'#13#10;
 end;
 

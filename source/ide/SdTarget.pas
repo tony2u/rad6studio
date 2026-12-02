@@ -25,6 +25,10 @@ const
 
   { where C++Builder 6 is installed when its key has no RootDir }
   DefaultDelphiRoot = 'C:\Program Files (x86)\Borland\CBuilder6';
+
+  { the names the texts give this IDE and the installation it works with }
+  StudioProductName = 'RAD6 Studio';
+  DelphiProductName = 'C++Builder 6';
 {$ELSE}
   { the installation's registry key, under HKEY_CURRENT_USER (the user's) and
     HKEY_LOCAL_MACHINE (the machine's; a 32-bit program reads the WOW6432Node
@@ -33,6 +37,10 @@ const
 
   { where Delphi 6 is installed when its key has no RootDir }
   DefaultDelphiRoot = 'C:\Program Files (x86)\Borland\Delphi6';
+
+  { the names the texts give this IDE and the installation it works with }
+  StudioProductName = 'D6 Studio';
+  DelphiProductName = 'Delphi 6';
 {$ENDIF}
 
   { the suffix Delphi 6 appends to its packages: rtl60.bpl, vcl60.bpl, ... }

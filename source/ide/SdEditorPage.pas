@@ -171,6 +171,10 @@ type
     procedure SelectionChanged; override;
     function FrameDfms(const AClassName: string; Dfms: TStrings): Boolean; override;
     procedure ChainCall(const MethodName, InstancePath, InstanceMethod: string; TypeData: PTypeData); override;
+{$IFDEF RAD6}
+    { a C++Builder form without an Icon shows C++Builder 6's default icon }
+    function DefaultFormIcon: HICON; override;
+{$ENDIF}
   end;
 
   { the page's file and its form for the History tab (SdHistoryFrame) }
@@ -1340,6 +1344,13 @@ function TPageBridge.FrameDfms(const AClassName: string; Dfms: TStrings): Boolea
 begin
   Result := (IDE <> nil) and SameText(IDE.FormBase(FPage, AClassName, Dfms), 'TFrame');
 end;
+
+{$IFDEF RAD6}
+function TPageBridge.DefaultFormIcon: HICON;
+begin
+  if FPage.IsCpp then Result := BcbDefaultFormIcon else Result := 0;
+end;
+{$ENDIF}
 
 function TPageBridge.MethodExists(const AName: string): Boolean;
 begin

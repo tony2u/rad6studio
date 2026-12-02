@@ -58,6 +58,8 @@ type
     procedure ActivateDesigner; virtual; abstract;
     { the selection changed (the designer's undo keeps the selection before a change) }
     procedure SelectionChanged; virtual;
+    { the icon a designed form without an Icon property shows; 0: the IDE's }
+    function DefaultFormIcon: HICON; virtual;
     { a frame of the project: the .dfm texts of frame class AClassName and of its ancestors, the
       first ancestor first (False: no frame of that class) }
     function FrameDfms(const AClassName: string; Dfms: TStrings): Boolean; virtual;
@@ -140,6 +142,7 @@ type
     procedure DesignShow;
     procedure UpdateMenuBar;             // after the menu or the selection changed
     procedure UpdateBorder;              // after BorderStyle or BorderIcons changed
+    procedure ApplyIcon;                 // a form without an Icon: the bridge's or the IDE's
   published
     property Left: Integer read FDesignLeft write FDesignLeft;
     property Top: Integer read FDesignTop write FDesignTop;
@@ -490,6 +493,8 @@ type
     property Form: TSdDesignForm read FForm;
     property Surface: TDesignSurface read FSurface;
     property Bridge: TSdSourceBridge read FBridge;
+    { the icon a designed form without an Icon property shows (Pascal: the IDE's) }
+    function DefaultFormIcon: HICON;
     { what the design form stands for (a form, or the host of a data module / frame) }
     property HostKind: THostKind read FHostKind write FHostKind;
     function RootPropVisible(const AName: string): Boolean;
@@ -1619,6 +1624,7 @@ begin
       resource. Drawing the big icon at 16 x 16 shrinks its 32 x 32 image instead. }
     F.Icon := HICON(SendMessage(Handle, WM_GETICON, ICON_SMALL2, 0));
     if F.Icon = 0 then F.Icon := HICON(GetClassLong(Handle, GCL_HICONSM));
+    if (F.Icon = 0) and (FDsg <> nil) then F.Icon := FDsg.DefaultFormIcon;
     if F.Icon = 0 then F.Icon := Application.Icon.Handle;
   end;
   F.Active := FFrameActive;
@@ -1692,9 +1698,9 @@ procedure TSdDesignForm.UpdateBorder;
 var
   S, E, S0, E0: DWORD;
   CW, CH: Integer;
-  Ico: HICON;
 begin
   if not HandleAllocated then Exit;
+  ApplyIcon;
   S0 := DWORD(GetWindowLong(Handle, GWL_STYLE));
   E0 := DWORD(GetWindowLong(Handle, GWL_EXSTYLE));
   S := S0;
@@ -1711,12 +1717,21 @@ begin
     ClientWidth := CW;
     ClientHeight := CH;
   end;
-  { a dialog shows no icon (TCustomForm.CreateWnd) }
+  RedrawWindow(Handle, nil, 0, RDW_FRAME or RDW_INVALIDATE or RDW_ERASE or RDW_ALLCHILDREN);
+end;
+
+{ the icon the window shows: the form's own, else the bridge's (a C++Builder form: C++Builder's),
+  else the IDE's - a dialog shows none (TCustomForm.CreateWnd) }
+procedure TSdDesignForm.ApplyIcon;
+var
+  Ico: HICON;
+begin
+  if not HandleAllocated then Exit;
   if BorderStyle = bsDialog then Ico := 0
   else if Icon.Handle <> 0 then Ico := Icon.Handle
+  else if (FDsg <> nil) and (FDsg.DefaultFormIcon <> 0) then Ico := FDsg.DefaultFormIcon
   else Ico := Application.Icon.Handle;
   SendMessage(Handle, WM_SETICON, 1, Ico);
-  RedrawWindow(Handle, nil, 0, RDW_FRAME or RDW_INVALIDATE or RDW_ERASE or RDW_ALLCHILDREN);
 end;
 
 procedure TSdDesignForm.WndProc(var Message: TMessage);
@@ -4879,6 +4894,11 @@ procedure TSdSourceBridge.SelectionChanged;
 begin
 end;
 
+function TSdSourceBridge.DefaultFormIcon: HICON;
+begin
+  Result := 0;
+end;
+
 function TSdSourceBridge.FrameDfms(const AClassName: string; Dfms: TStrings): Boolean;
 begin
   Result := False;
@@ -4887,6 +4907,11 @@ end;
 procedure TSdSourceBridge.ChainCall(const MethodName, InstancePath, InstanceMethod: string;
   TypeData: PTypeData);
 begin
+end;
+
+function TFormDesigner.DefaultFormIcon: HICON;
+begin
+  if FBridge <> nil then Result := FBridge.DefaultFormIcon else Result := 0;
 end;
 
 procedure TFormDesigner.SelectionChanged;

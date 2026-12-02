@@ -431,6 +431,12 @@ function EnsureProjectRes(const ProjectFile, Source: string; Themes: Boolean; Dp
 { the .res of a new project that links it ($R *.res): the default application icon and the visual
   styles' manifest, as for every new project - its first compile gives the manifest its options }
 procedure NewProjectRes(const ProjectFile: string);
+{ the .res of a new C++Builder project: C++Builder 6's default application icon (the MAINICON of
+  <DelphiRoot>\Bin\bcb.exe), as C++Builder writes Project1.res }
+procedure NewCppProjectRes(const ProjectFile: string);
+{ the default icon of a C++Builder form at design time (its .dfm has no Icon); 0 when C++Builder's
+  bcb.exe has none }
+function BcbDefaultFormIcon: HICON;
 { the options ask for a manifest: the visual styles, a DPI awareness other than unaware, UTF-8 or
   an execution level other than as invoker }
 function ManifestAsked(Themes: Boolean; Dpi: TSdDpiAwareness; Utf8: Boolean; Level: TSdExecutionLevel): Boolean;
@@ -1657,6 +1663,130 @@ var
   Note: string;
 begin
   EnsureProjectRes(ProjectFile, '{$R *.res}', True, daUnaware, False, elAsInvoker, Note);
+end;
+
+{ the icon group GroupName of the program file FileName as an .ico stream; False when it has none }
+function ModuleIcon(const FileName, GroupName: string; Ico: TStream): Boolean;
+var
+  Lib: HMODULE;
+  H: HRSRC;
+  Data: string;
+  Entries: TSdIconEntries;
+  Ids: TSdIds;
+  I: Integer;
+
+  function ResourceData(H: HRSRC): string;
+  var
+    Size: DWORD;
+    P: Pointer;
+  begin
+    Result := '';
+    Size := SizeofResource(Lib, H);
+    if Size = 0 then Exit;
+    P := LockResource(LoadResource(Lib, H));
+    if P = nil then Exit;
+    SetLength(Result, Size);
+    Move(P^, Result[1], Size);
+  end;
+
+begin
+  Result := False;
+  Lib := LoadLibraryEx(PChar(FileName), 0, LOAD_LIBRARY_AS_DATAFILE);
+  if Lib = 0 then Exit;
+  try
+    H := FindResource(Lib, PChar(GroupName), RT_GROUP_ICON);
+    if H = 0 then Exit;
+    Data := ResourceData(H);
+    if Data = '' then Exit;
+    if not ReadGroupDir(Data, False, Entries, Ids) then Exit;
+    for I := 0 to High(Entries) do
+    begin
+      H := FindResource(Lib, MakeIntResource(Ids[I]), RT_ICON);
+      if H = 0 then Exit;
+      SetEntryResData(Entries[I], ResourceData(H), False);
+      if Entries[I].Data = '' then Exit;
+    end;
+    Data := WriteIconFile(Entries, False);
+    if Data = '' then Exit;
+    Ico.WriteBuffer(Data[1], Length(Data));
+    Ico.Position := 0;
+    Result := True;
+  finally
+    FreeLibrary(Lib);
+  end;
+end;
+
+procedure NewCppProjectRes(const ProjectFile: string);
+var
+  ResFile: string;
+  Ico: TMemoryStream;
+  RS: TResourceStream;
+begin
+  ResFile := ChangeFileExt(ProjectFile, '.res');
+  Ico := TMemoryStream.Create;
+  try
+    { C++Builder 6's default icon, as its own new projects have it }
+    if not ModuleIcon(DelphiRoot + '\Bin\bcb.exe', 'MAINICON', Ico) then
+    begin
+      { no C++Builder beside the IDE: the icon of the IDE's own new projects }
+      Ico.Clear;
+      RS := TResourceStream.Create(HInstance, 'DEFAULTICON', RT_RCDATA);
+      try
+        Ico.CopyFrom(RS, 0);
+      finally
+        RS.Free;
+      end;
+    end;
+    if Ico.Size > 0 then
+    begin
+      Ico.Position := 0;
+      SetProjectIcon(ResFile, Ico);
+    end;
+  finally
+    Ico.Free;
+  end;
+end;
+
+var
+  BcbIcon: HICON = 0;
+  BcbIconTried: Boolean = False;
+
+function BcbDefaultFormIcon: HICON;
+var
+  Ico: TMemoryStream;
+  Entries: TSdIconEntries;
+  Cursor: Boolean;
+  Best, I: Integer;
+  Data: string;
+begin
+  if BcbIconTried then
+  begin
+    Result := BcbIcon;
+    Exit;
+  end;
+  BcbIconTried := True;
+  Result := 0;
+  Ico := TMemoryStream.Create;
+  try
+    if not ModuleIcon(DelphiRoot + '\Bin\bcb.exe', 'MAINICON', Ico) then Exit;
+    if not ReadIconFile(StreamBytes(Ico), Cursor, Entries) or Cursor then Exit;
+    Best := -1;
+    for I := 0 to High(Entries) do
+      if (Entries[I].Width = 32) and (Entries[I].Height = 32) and
+         ((Best < 0) or (Entries[I].BitCount > Entries[Best].BitCount)) then
+        Best := I;
+    if Best < 0 then
+      for I := 0 to High(Entries) do
+        if (Best < 0) or (Entries[I].Width > Entries[Best].Width) then Best := I;
+    if Best < 0 then Exit;
+    Data := EntryResData(Entries[Best], False);
+    if Data <> '' then
+      BcbIcon := CreateIconFromResourceEx(PByte(Data), Length(Data), True, $00030000,
+        0, 0, LR_DEFAULTCOLOR);
+    Result := BcbIcon;
+  finally
+    Ico.Free;
+  end;
 end;
 
 { ---------------------------------------------------------------- templates }

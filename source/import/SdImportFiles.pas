@@ -22,7 +22,7 @@ procedure ImportFiles;
 implementation
 
 uses
-  SysUtils, Classes, IniFiles, SdDelphiDir, SdImportCore;
+  SysUtils, Classes, IniFiles, SdDelphiDir, SdImportCore, SdTarget;
 
 { a file or folder of Delphi 7's that is left out (Excluded): said so }
 function Excluded(const Name: string): Boolean;
@@ -37,7 +37,8 @@ function HasOwnFile(const Own, DelphiName, Title: string): Boolean;
 begin
   Result := FileExists(SettingsDir + '\' + Own);
   if not Result then
-    Say(Format('%s: D6 Studio has no %s of its own and takes Delphi 6''s Bin\%s', [Title, Own, DelphiName]));
+    Say(Format('%s: %s has no %s of its own and takes %s''s Bin\%s',
+      [Title, StudioProductName, Own, DelphiProductName, DelphiName]));
 end;
 
 { an ini file of Delphi 7's Bin merged into D7 Studio's own (Own beside D6Studio.ini): Delphi 7's
@@ -73,13 +74,13 @@ begin
     end;
     if Changed = 0 then
     begin
-      Say(Title + ': D6 Studio has Delphi 6''s already');
+      Say(Title + ': ' + StudioProductName + ' has ' + DelphiProductName + '''s already');
       Exit;
     end;
     Dst.GetStrings(L);
     WriteTextFile(SettingsDir + '\' + Own, L.Text);
     Inc(SettingsChanged);
-    Say(Format('%s\%s: %d values of Delphi 6 (%s)', [SettingsDir, Own, Changed, Title]));
+    Say(Format('%s\%s: %d values of %s (%s)', [SettingsDir, Own, Changed, DelphiProductName, Title]));
   finally
     L.Free;
     Keys.Free;
@@ -98,7 +99,7 @@ begin
   Part('Files (default project options, message hints)');
   if not DirectoryExists(DelphiRoot) then
   begin
-    Say('Delphi 6''s folder is not there: no files to import');
+    Say(DelphiProductName + '''s folder is not there: no files to import');
     Exit;
   end;
   if Wanted('files.projectoptions') then
@@ -117,7 +118,8 @@ begin
     FindClose(F);
   end;
   if N > 0 then
-    Say(Format('Delphi 6''s desktops (%s) are not imported: D6 Studio lays out its views differently', [Names]));
+    Say(Format('%s''s desktops (%s) are not imported: %s lays out its views differently',
+      [DelphiProductName, Names, StudioProductName]));
 end;
 
 end.

@@ -166,7 +166,7 @@ function RunImport(Parts: TStrings): Boolean;
 implementation
 
 uses
-  SdFileNames, SdDelphiDir, SdImportOptions, SdImportFiles;
+  SdFileNames, SdDelphiDir, SdImportOptions, SdImportFiles, SdTarget;
 
 { --- the report --- }
 
@@ -501,14 +501,16 @@ begin
   Result := DelphiKeyExists('') or DirectoryExists(Root);
   if not Result then
   begin
-    Emit(Format('No Delphi 6 configuration found (HKEY_CURRENT_USER\%s and its folder are missing).', [DelphiRegKey]));
+    Emit(Format('No %s configuration found (HKEY_CURRENT_USER\%s and its folder are missing).',
+      [DelphiProductName, DelphiRegKey]));
     Exit;
   end;
-  Emit(Format('From  Delphi 6: %s  (HKEY_CURRENT_USER\%s)', [Root, DelphiRegKey]));
-  Emit(Format('Into  D6 Studio: %s  (%s\D6Studio.ini)', [StudioRoot, SettingsDir]));
+  Emit(Format('From  %s: %s  (HKEY_CURRENT_USER\%s)', [DelphiProductName, Root, DelphiRegKey]));
+  Emit(Format('Into  %s: %s  (%s\D6Studio.ini)', [StudioProductName, StudioRoot, SettingsDir]));
   if WhatIf then Emit('WhatIf: nothing is changed.');
   if not DirectoryExists(Root) then
-    Warn(Format('Delphi 6''s folder %s is not there: only its registry settings are imported', [Root]));
+    Warn(Format('%s''s folder %s is not there: only its registry settings are imported',
+      [DelphiProductName, Root]));
   LoadSettingsFile;
   if WantedGroup('files') then ImportFiles;
   if WantedGroup('environment') then ImportEnvironment;

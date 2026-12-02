@@ -41,7 +41,7 @@ procedure ListTools(List: TStrings);
 implementation
 
 uses
-  SysUtils, Graphics, SdDelphiDir, SdImportCore, SdEditorThemes;
+  SysUtils, Graphics, SdDelphiDir, SdImportCore, SdEditorThemes, SdTarget;
 
 type
   { how a value of Delphi 7 becomes D7 Studio's: as it is, a flag 1 / 0, a path ($(DELPHI)\...),
@@ -244,7 +244,7 @@ var
 begin
   if not DelphiKeyExists('Editor\Highlight') then
   begin
-    Say('Delphi 6 has no editor colours');
+    Say(DelphiProductName + ' has no editor colours');
     Exit;
   end;
   for DE := Low(DE) to High(DE) do
@@ -275,7 +275,7 @@ begin
   DropOldColors;
   Name := BuiltinThemeOf(C);
   if Name <> '' then
-    Say(Format('Delphi 6''s colours are D6 Studio''s theme %s', [Name]))
+    Say(Format('%s''s colours are %s''s theme %s', [DelphiProductName, StudioProductName, Name]))
   else
   begin
     Name := Delphi7ThemeName;
@@ -284,9 +284,9 @@ begin
       Lines.Add(ThemeNameKey + '=' + Name);
       for E := Low(E) to High(E) do Lines.Add(ElementKeys[E] + '=' + ElementText(C[E]));
       if ReplaceSection('Editor Theme\' + Name, Lines) then
-        Say(Format('[Editor Theme\%s]: Delphi 6''s colours as a theme', [Name]))
+        Say(Format('[Editor Theme\%s]: %s''s colours as a theme', [Name, DelphiProductName]))
       else
-        Say(Format('the theme %s has Delphi 6''s colours already', [Name]));
+        Say(Format('the theme %s has %s''s colours already', [Name, DelphiProductName]));
     finally
       Lines.Free;
     end;
@@ -332,7 +332,7 @@ begin
   end;
   if Wanted('editor.keymapping') and FindDelphiValue('Editor\Options', 'Editor Keymapping', V) then
     if InList(V, KeymapNames) then SetSetting('Editor', 'Editor Keymapping', V)
-    else Warn(Format('the keymapping "%s" is not one of D6 Studio''s: not imported', [V]));
+    else Warn(Format('the keymapping "%s" is not one of %s''s: not imported', [V, StudioProductName]));
   if Wanted('editor.colors') then ImportColors;
   if Wanted('editor.filetypes') then ImportFileTypes;
 end;
@@ -505,7 +505,7 @@ begin
   Part('Tools menu (Tools | Configure Tools)');
   if not FindDelphiValue('Transfer', 'Count', S) then
   begin
-    Say('Delphi 6 has no tools');
+    Say(DelphiProductName + ' has no tools');
     Exit;
   end;
   N := StrToIntDef(S, 0);
@@ -565,7 +565,7 @@ begin
       end;
     end;
     if ReplaceSection('Transfer', Lines) then Say(Format('[Transfer]: %d tools', [Cur.Count]))
-    else Say('the tools are in D6 Studio already');
+    else Say('the tools are in ' + StudioProductName + ' already');
   finally
     Lines.Free;
     Cur.Free;

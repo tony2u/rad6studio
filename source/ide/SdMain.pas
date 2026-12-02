@@ -2128,7 +2128,7 @@ uses
   SdPrintDlg, SdPasLex, SdWatchEditDlg, TypInfo, FileCtrl, CommCtrl, PropertyCategories,
   SdFormatter, SdFormatterOptions, SdPEHeader, ToolsAPI, SdOtaModules, SdOtaServices,
   SdOtaDesktop, SdOtaCodeInsight, SdOtaEditWindow, SdDesignMenus, SdHints, Dialogs, SdUpdateDlg,
-  SdImportDlg;
+  SdImportDlg, SdTarget;
 
 {$R *.dfm}
 
@@ -5124,7 +5124,8 @@ end;
 procedure TMainForm.ImportDelphiSettings;
 begin
   if TImportDelphiDlg.Execute(Self, ExtractFilePath(ParamStr(0)), SettingsDir) then
-    OfferRestart('Delphi 6''s settings are imported: D6 Studio uses them when it starts again. Restart now?');
+    OfferRestart(DelphiProductName + '''s settings are imported: ' + StudioProductName +
+      ' uses them when it starts again. Restart now?');
 end;
 
 procedure TMainForm.OfferImportAtFirstStart;
@@ -5137,8 +5138,9 @@ begin
   SaveSettings;
   { the test instance is never asked: its settings are the tests' }
   if GetEnvironmentVariable('D6S_HOME') <> '' then Exit;
-  if MessageBox(Handle, 'Import the settings of Delphi 6 that D6 Studio keeps apart - its options, colours, ' +
-    'key mapping, Tools menu and history?'#13#10#13#10'Tools | Import Delphi 6 Settings does it later too.',
+  if MessageBox(Handle, PChar('Import the settings of ' + DelphiProductName + ' that ' + StudioProductName +
+    ' keeps apart - its options, colours, key mapping, Tools menu and history?'#13#10#13#10 +
+    'Tools | Import ' + DelphiProductName + ' Settings does it later too.'),
     AppTitle, MB_YESNO or MB_ICONQUESTION) = IDYES then
     ImportDelphiSettings;
 end;
@@ -16105,7 +16107,11 @@ begin
     CopyProjectTemplate(Def);
     Exit;
   end;
+  {$IFDEF RAD6}
+  if AskNewProject('Delphi Application', 'dpr', FileName, ProjName) then NewApplication(FileName);
+  {$ELSE}
   if AskNewProject('Application', 'dpr', FileName, ProjName) then NewApplication(FileName);
+  {$ENDIF}
 end;
 
 {$IFDEF RAD6}
@@ -16113,7 +16119,7 @@ procedure TMainForm.ActNewCppApp(Sender: TObject);
 var
   FileName, ProjName: string;
 begin
-  if AskNewProject('C++Builder Application', 'bpr', FileName, ProjName) then
+  if AskNewProject('C++ Application', 'bpr', FileName, ProjName) then
     NewCppApplication(FileName);
 end;
 
@@ -16123,16 +16129,22 @@ var
   It: TMenuItem;
   I: Integer;
 begin
+  { the Delphi items name Delphi, as this IDE is C++Builder's }
+  FileNewVCLApplicationCommand.Caption := '&Delphi Application';
+  FileNewVCLApplicationCommand.Hint := 'New Delphi Application';
   A := TAction.Create(Self);
   A.Name := 'FileNewCppApplicationCommand';
-  A.Caption := 'C++Builder &Application';
-  A.Hint := 'New C++Builder Application';
+  A.Caption := 'C++ &Application';
+  A.Hint := 'New C++ Application';
   A.OnExecute := ActNewCppApp;
   It := TMenuItem.Create(Self);
   It.Name := 'FileNewCppApplicationItem';
   It.Action := A;
   I := New1.IndexOf(FileNewVCLApplicationItem);
   if I >= 0 then New1.Insert(I + 1, It) else New1.Add(It);
+  { the settings the import takes are C++Builder 6's }
+  aImportDelphiSettings.Caption := '&Import C++Builder 6 Settings...';
+  aImportDelphiSettings.Hint := 'Import the settings of C++Builder 6 that RAD6 Studio keeps apart';
 end;
 {$ENDIF}
 
@@ -16206,6 +16218,7 @@ begin
   ProjName := ChangeFileExt(ExtractFileName(FileName), '');
   UnitName := UniqueUnitName('Unit', Dir);
   WriteCppApplication(Dir, ProjName, UnitName, 'Form1');
+  NewCppProjectRes(Dir + ProjName + '.bpr');
   OpenProject(Dir + ProjName + '.bpr', FNewProjectMode);
 end;
 {$ENDIF}

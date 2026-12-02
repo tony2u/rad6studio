@@ -70,7 +70,7 @@ var
 implementation
 
 uses
-  SdImportCore, SdCheckImages, SdUI;
+  SdImportCore, SdCheckImages, SdUI, SdTarget;
 
 {$R *.dfm}
 
@@ -81,6 +81,9 @@ const
 procedure TImportDelphiDlg.FormCreate(Sender: TObject);
 begin
   UIPrepareForm(Self);
+  Caption := 'Import ' + DelphiProductName + ' Settings';
+  lblNote.Caption := StringReplace(lblNote.Caption, 'Delphi 6', DelphiProductName, [rfReplaceAll]);
+  lblNote.Caption := StringReplace(lblNote.Caption, 'D6 Studio', StudioProductName, [rfReplaceAll]);
   FKeys := TStringList.Create;
   FReport := TStringList.Create;
   MakeCheckImages(Checks);
@@ -280,7 +283,7 @@ begin
     WhatIf := False;
     Overwrite := False;
     OnReport := AddLine;
-    AddLine(Format('Import Delphi 6 Settings, %s', [DateTimeToStr(Now)]));
+    AddLine(Format('Import %s Settings, %s', [DelphiProductName, DateTimeToStr(Now)]));
     try
       Done := RunImport(Parts);
     except

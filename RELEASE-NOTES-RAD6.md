@@ -7,6 +7,29 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.6.0.0] - 2026-12-02
+
+RAD Studio is rebased onto **d7studio 1.6.0.0**; [RELEASE-NOTES.md](RELEASE-NOTES.md) lists the shared
+changes. This release supersedes 1.5.1.0 and includes its rename, update and setup fixes.
+
+### Added
+
+- **Spelling** in the code editor, the Object Inspector and *Project | Check Spelling*, with the
+  *Tools | Editor Options | Spelling* page.
+- The reorganized **View** menu, floating **Browser**, **Call Hierarchy**, **Type Hierarchy** and
+  **Debug Inspector** windows, **file tabs at the right**, the reworked **minimap**, and comment
+  paragraphs in code tips.
+- The redrawn **AI Assistant** and **Git** views.
+
+### Changed
+
+- The IDE and its two experts (`AiHarness.bpl`, `GitExpert.bpl`) are rebuilt from the 1.6 sources.
+  The modernized RTL/VCL and the BCB6 packages did not change in 1.6, so the patch payload is the same
+  as 1.5.1.0's.
+- Spelling uses `SdSpell.pas` with Windows' `ISpellChecker`; the Delphi 6 RTL shims it needs (`PosEx`,
+  `GetUserDefaultLocaleName`, `GetLocaleInfoEx`, `LOCALE_NAME_MAX_LENGTH`) were already in the port.
+- The version resource and *Help | About* now report **1.6.0.0**.
+
 ## [1.5.1.0] - 2026-12-02
 
 ### Changed

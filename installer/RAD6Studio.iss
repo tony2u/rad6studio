@@ -19,16 +19,16 @@
 
 [Setup]
 AppName=RAD Studio
-AppVerName=RAD Studio 1.5.1.0
+AppVerName=RAD Studio 1.6.0.0
 AppId={{3DD5CDA0-651E-436C-8E93-9EFD39F13E7E}
-AppVersion=1.5.1.0
+AppVersion=1.6.0.0
 AppPublisher=rad6studio
 AppPublisherURL=https://github.com/tony2u/rad6studio
 AppSupportURL=https://github.com/tony2u/rad6studio/issues
 AppUpdatesURL=https://github.com/tony2u/rad6studio/releases
 DefaultDirName={code:BcbDir}
 DefaultGroupName=RAD Studio
-OutputBaseFilename=RADStudio-1.5.1.0-setup
+OutputBaseFilename=RADStudio-1.6.0.0-setup
 OutputDir=..\dist
 UninstallDisplayIcon={app}\Bin\RAD6Studio.exe
 UninstallDisplayName=RAD Studio
@@ -51,6 +51,11 @@ RestartApplications=no
 ; uninstall
 Source: "payload-bcb6\patch\*"; DestDir: "{app}\RAD6Studio\Patch"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "payload-bcb6\Apply-PatchBCB6.ps1"; DestDir: "{app}\RAD6Studio"; Flags: ignoreversion
+
+[InstallDelete]
+; the desktop shortcut of RAD6 Studio (the name before the rename), so an
+; update does not leave it beside RAD Studio's
+Type: files; Name: "{autodesktop}\RAD6 Studio.lnk"
 
 [Run]
 Filename: "{app}\Bin\RAD6Studio.exe"; Description: "{cm:LaunchProgram,RAD Studio}"; Flags: postinstall skipifsilent nowait
@@ -188,7 +193,7 @@ begin
       if SystemOverride = '' then SystemOverride := StoredSystemFolder;
       if not RunPatch(True, ExpandConstant('{tmp}\patch-restore.log')) then
         RaiseException('RAD Studio: restoring the previous C++Builder 6 patch failed.');
-      DelTree(StudioPath + '\backup', True, True, False);
+      DelTree(StudioPath + '\backup', True, True, True);
     end;
     { the system folder this installation patched, for the restore at uninstall }
     Text := 'SystemFolder=' + SystemOverride + CRLF;

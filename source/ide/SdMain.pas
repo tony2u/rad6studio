@@ -5113,7 +5113,8 @@ begin
     NewSize := Settings.ReadInteger('UI', 'FontSize', 0);
     if (not SameText(NewName, OldName) or (NewSize <> OldSize)) and
       (not SameText(NewName, UIFontOverride) or (NewSize <> UIFontSizeOverride)) then
-      OfferRestart('The user interface font takes effect when D6 Studio starts again. Restart now?');
+      OfferRestart('The user interface font takes effect when ' + StudioProductName +
+        ' starts again. Restart now?');
   end;
 end;
 
@@ -9370,7 +9371,7 @@ begin
   Report := SettingsDir + 'bugreport.txt';
   if not FileExistsU(Exe) then
   begin
-    MessageBox(Handle, PChar(Format('%s is missing: install D6 Studio again.', [Exe])), AppTitle,
+    MessageBox(Handle, PChar(Format('%s is missing: install %s again.', [Exe, StudioProductName])), AppTitle,
       MB_OK or MB_ICONERROR);
     Exit;
   end;
@@ -9396,8 +9397,8 @@ end;
 
 procedure TMainForm.UpdateCheckFailed(const Error: string);
 begin
-  MessageBox(Handle, PChar('D6 Studio could not check for updates.'#13#10#13#10 + Error), AppTitle,
-    MB_OK or MB_ICONERROR);
+  MessageBox(Handle, PChar(Format('%s could not check for updates.'#13#10#13#10 + Error,
+    [StudioProductName])), AppTitle, MB_OK or MB_ICONERROR);
 end;
 
 { the check's OnTerminate, in the main thread. An automatic check that failed says nothing and runs
@@ -9429,11 +9430,12 @@ begin
   else if C.Manual then
   begin
     { nothing newer: the running version is the latest release's, or a build newer than it }
-    if not C.HasRelease then Msg := 'No release of D6 Studio with a setup was found.'
+    if not C.HasRelease then Msg := 'No release of ' + StudioProductName + ' with a setup was found.'
     else if CompareVersions(CurrentVersion, C.Release.Version) > 0 then
-      Msg := Format('This D6 Studio (%s) is newer than the latest release (%s).', [CurrentVersion, C.Release.Version])
+      Msg := Format('This %s (%s) is newer than the latest release (%s).',
+        [StudioProductName, CurrentVersion, C.Release.Version])
     else
-      Msg := Format('You have the latest version of D6 Studio (%s).', [CurrentVersion]);
+      Msg := Format('You have the latest version of %s (%s).', [StudioProductName, CurrentVersion]);
     MessageBox(Handle, PChar(Msg), AppTitle, MB_OK or MB_ICONINFORMATION);
   end;
 end;
@@ -14234,9 +14236,9 @@ begin
     begin
       Args := Trim(Args + ' "' + CompileTarget(P, Notes, Utf8, Utf8Dcc, HighText) + '"');
       if HighText then
-        AddMessage(Format('[Warning] %s: Delphi 6''s Bin has no dcc32u8.exe, the UTF-8 compiler D6 Studio''s ' +
+        AddMessage(Format('[Warning] %s: Delphi 6''s Bin has no dcc32u8.exe, the UTF-8 compiler %s''s ' +
           'Setup puts there - text beyond ASCII in resource strings and WideString literals comes out garbled',
-          [ExtractFileName(P.FileName)]), nil);
+          [ExtractFileName(P.FileName), StudioProductName]), nil);
       { what the sources dcc32 is given hold that it cannot take: its first messages }
       FCompiler.Note(Notes);
       if EnvOptions.ShowCompilerProgress then
@@ -18858,9 +18860,10 @@ begin
   Dir := ExtractFileDir(PackageFile);
   Result := DirWritable(Dir);
   if not Result then
-    MessageBox(Wnd, PChar(Format('D6 Studio cannot write to %s, the folder of %s.'#13#10#13#10'Choose a package in ' +
-      'a folder you can write to (or a new package there), or run D6 Studio as administrator.',
-      [Dir, ExtractFileName(PackageFile)])), AppTitle, MB_OK or MB_ICONERROR);
+    MessageBox(Wnd, PChar(Format('%s cannot write to %s, the folder of %s.'#13#10#13#10'Choose a package in ' +
+      'a folder you can write to (or a new package there), or run %s as administrator.',
+      [StudioProductName, Dir, ExtractFileName(PackageFile), StudioProductName])), AppTitle,
+      MB_OK or MB_ICONERROR);
 end;
 
 { a unit into the contains clause of package P (Install Component, the package editor's Add) with

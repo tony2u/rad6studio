@@ -234,3 +234,38 @@ The text of the Apache License, Version 2.0:
    See the License for the specific language governing permissions and
    limitations under the License.
 ```
+
+## RAD6 Studio's components
+
+RAD6 Studio's own work is released under the MIT License (LICENSE.txt). The
+components below keep their own licenses.
+
+- Scintilla and Lexilla, the editing component (Copyright Neil Hodgson;
+  RAD6 Studio's Scintilla.dll is built with changes of its own: texts shown
+  inside a line), under their own license: Scintilla-License.txt beside
+  Scintilla.dll, and scintilla\License.txt in this repository.
+- FastMM4, the memory manager of the modernized RTL (Copyright Pierre le Riche
+  / Professional Software Development), under the Mozilla Public License 1.1
+  or the GNU Lesser General Public License 2.1, as its sources, which the
+  patch carries, say.
+- Microsoft's Windows Help program (WinHlp32), which D6 Studio's Delphi 6
+  Setup installs from Microsoft's update package KB917607 so that Delphi 6's
+  help can be shown. RAD6 Studio's C++Builder 6 Setup does not install it:
+  Microsoft's software, under Microsoft's terms.
+
+## Delphi 6 and C++Builder 6
+
+Delphi and Borland are trademarks of their owners (today Embarcadero
+Technologies, Inc.). RAD6 Studio is not affiliated with, endorsed or sponsored
+by them.
+
+RAD6 Studio requires your own licensed C++Builder 6 installation (Update 4,
+English, 32-bit). It is an additional IDE built with C++Builder 6's compiler,
+not a C++Builder 6 or Delphi distribution. Its setup patches the C++Builder 6
+you installed - the run-time packages, units, headers and VCL sources - and
+keeps a backup; uninstalling RAD6 Studio restores those files. Applying the
+patch is your own act, under the terms of your C++Builder 6 license.
+
+The patch is made from this project's rebuilt RTL/VCL and from the files of
+your own C++Builder 6 installation. C++Builder 6's compiler, IDE and design
+packages stay where they are.

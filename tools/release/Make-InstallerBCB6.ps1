@@ -62,6 +62,7 @@ foreach ($d in @(
     @('source\FEATURES.md', 'FEATURES.md'),
     @('RELEASE-NOTES-RAD6.md', 'RELEASE-NOTES.md'),
     @('patch\MODERNIZATION.md', 'MODERNIZATION.md'),
+    @('source\THIRD-PARTY-NOTICES.md', 'THIRD-PARTY-NOTICES.md'),
     @('LICENSE.txt', 'LICENSE.txt'))) {
   $f = Join-Path $repo $d[0]
   if (Test-Path -LiteralPath $f) { CopyTo $f $bin $d[1] }

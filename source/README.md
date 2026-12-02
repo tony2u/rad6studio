@@ -73,8 +73,9 @@ Setup changes Delphi 6's own folder:
   Bug Report*), this file,
   [FEATURES.md](FEATURES.md), [RELEASE-NOTES.md](../RELEASE-NOTES.md) (what changed in each version),
   [MODERNIZATION.md](MODERNIZATION.md), [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) (the
-  licence of the IntelliJ Platform icons that D6 Studio's icons are made of) and `LICENSE.txt`,
-  D6 Studio's license (MIT), which Setup also shows before it installs anything.
+  third-party notices: the IntelliJ Platform icons that D6 Studio's icons are made of, Scintilla,
+  FastMM4 and the Delphi/C++Builder terms) and `LICENSE.txt`, D6 Studio's license (MIT), which
+  Setup also shows before it installs anything.
 - **D6 Studio's two experts**, the AI assistant and Git, go into `Projects\Bpl`: `AiHarness.bpl`
   and `GitExpert.bpl`, design packages that Setup adds to Delphi 6's installed packages, so that
   D6 Studio and Delphi 6's own IDE both load them (see "The IDE" below). Uninstalling takes them

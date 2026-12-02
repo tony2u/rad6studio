@@ -30,7 +30,8 @@ unit SdDesktopsDlg;
 interface
 
 uses
-  Windows, SysUtils, Classes, Graphics, Controls, Forms, StdCtrls, ExtCtrls, ActnList, SdDialogs;
+  Windows, SysUtils, Classes, Graphics, Controls, Forms, StdCtrls, ExtCtrls, ActnList, SdDialogs,
+  SdTarget;
 
 type
   TDesktopsDlg = class(TForm)
@@ -221,7 +222,7 @@ end;
 
 procedure TDesktopsDlg.aResetExecute(Sender: TObject);
 begin
-  if not Ask('Replace the layout on screen with D6 Studio''s default layout?') then Exit;
+  if not Ask('Replace the layout on screen with ' + StudioProductName + '''s default layout?') then Exit;
   FHandlers.Reset;
   ModalResult := mrOk;
 end;

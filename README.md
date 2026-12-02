@@ -26,8 +26,8 @@ It needs:
 
 Setup finds C++Builder 6 through `RootDir` of
 `HKEY_CURRENT_USER` or `HKEY_LOCAL_MACHINE\Software\Borland\C++Builder\6.0`.
-Every file it replaces is checked by SHA-256; an installation that is not the expected C++Builder 6
-Update 4 build is refused.
+It checks the patch's payload by SHA-256 before it replaces anything, but it does not
+version-check the installed build: use the C++Builder 6 Update 4 (English, 32-bit) build above.
 
 ### What Setup changes
 
@@ -123,7 +123,8 @@ committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` and compi
 | [RELEASE-NOTES-RAD6.md](RELEASE-NOTES-RAD6.md) | What changed in each RAD6 Studio version |
 | [source/FEATURES.md](source/FEATURES.md) | The shared IDE's features, area by area (D6 Studio origin) |
 | [patch/MODERNIZATION.md](patch/MODERNIZATION.md) | The modernized RTL/VCL and what a developer should know |
-| [LICENSE.txt](LICENSE.txt) | RAD6 Studio's MIT license, the third-party notices and the Delphi/C++Builder terms |
+| [LICENSE.txt](LICENSE.txt) | RAD6 Studio's MIT license (D6 Studio and RAD6 Studio's port) |
+| [source/THIRD-PARTY-NOTICES.md](source/THIRD-PARTY-NOTICES.md) | The third-party components and the Delphi 6/C++Builder 6 terms |
 
 D6 Studio's own documentation remains in [source/README.md](source/README.md) and
 [RELEASE-NOTES.md](RELEASE-NOTES.md); it describes the Delphi 6 setup of the shared code base, not
@@ -133,6 +134,7 @@ the C++Builder 6 setup.
 
 RAD6 Studio's own work - the port, the IDE changes, the setup and the C++Builder 6 patch build - is
 released under the MIT License: [LICENSE.txt](LICENSE.txt). Parts made by others keep their own
-licenses, which that file lists. Delphi 6 and C++Builder 6 are not part of RAD6 Studio: it needs
+licenses, which [THIRD-PARTY-NOTICES.md](source/THIRD-PARTY-NOTICES.md) lists. Delphi 6 and
+C++Builder 6 are not part of RAD6 Studio: it needs
 your own licensed C++Builder 6 installation, and the setup patches that installation in place.
 RAD6 Studio is not affiliated with, endorsed or sponsored by Borland or Embarcadero.

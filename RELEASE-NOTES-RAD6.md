@@ -32,6 +32,9 @@ changes. This release supersedes 1.5.1.0 and includes its rename, update and set
 
 ## [1.5.1.0] - 2026-12-02
 
+_Withdrawn: its setup still carried the old start-up screen and the backup-cleanup bug. Both fixes
+are in 1.6.0.0._
+
 ### Changed
 
 - The product name is **RAD Studio** everywhere: title bar, start-up screen, About, Setup, desktop

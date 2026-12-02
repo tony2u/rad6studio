@@ -58,11 +58,10 @@ CopyTo (Join-Path $repo 'source\D6Studio.default.ini') $bin 'D6Studio.ini'
 
 # the documents
 foreach ($d in @(
-    @('source\README.md', 'README.md'),
+    @('README.md', 'README.md'),
     @('source\FEATURES.md', 'FEATURES.md'),
-    @('RELEASE-NOTES.md', 'RELEASE-NOTES.md'),
+    @('RELEASE-NOTES-RAD6.md', 'RELEASE-NOTES.md'),
     @('patch\MODERNIZATION.md', 'MODERNIZATION.md'),
-    @('patch\PATCH-AUDIT.md', 'PATCH-AUDIT.md'),
     @('LICENSE.txt', 'LICENSE.txt'))) {
   $f = Join-Path $repo $d[0]
   if (Test-Path -LiteralPath $f) { CopyTo $f $bin $d[1] }

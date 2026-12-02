@@ -15,8 +15,12 @@ unit SdSysInfo;
 interface
 
 const
-  { D7 Studio's public repository: its releases and its issues }
+  { the public repository: RAD6 Studio's, or D6 Studio's shared code base }
+{$IFDEF RAD6}
+  RepositoryUrl = 'https://github.com/tony2u/rad6studio';
+{$ELSE}
   RepositoryUrl = 'https://github.com/iznoguuud/d6studio';
+{$ENDIF}
 
 { "Windows 11 25H2 (build 26200.7171), x64": the real version (no manifest's compatibility
   answer), Windows 11 being 10.0 from build 22000 on, and the machine Windows runs on }

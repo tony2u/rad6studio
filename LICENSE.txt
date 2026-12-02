@@ -1,11 +1,12 @@
-D6 Studio
+RAD6 Studio
 Copyright (c) 2026 iznoguuud
 
-D6 Studio is released under the MIT License below. It covers D6 Studio's own
-work: the IDE, its experts (the AI assistant and Git), import, the setup, and
-this project's changes to and additions of Delphi 6's RTL and VCL as the patch
-carries them. Parts made by others keep their own licenses (see "Third-party
-components"). Delphi 6 itself is not part of D6 Studio (see "Delphi 6").
+RAD6 Studio is the C++Builder 6 port of D6 Studio. It is released under the
+MIT License below. The license covers RAD6 Studio's own work: the port, the
+IDE, its setup, and this project's changes to and additions of Delphi 6's and
+C++Builder 6's RTL and VCL as the patch carries them. Parts made by others keep
+their own licenses (see "Third-party components"). Delphi 6 and C++Builder 6
+themselves are not part of RAD6 Studio (see "Delphi 6 and C++Builder 6").
 
 
 MIT License
@@ -36,34 +37,37 @@ Third-party components
 
 These are not covered by the MIT License above; each keeps its own license.
 
-- The icons of D6 Studio and of its experts are made from JetBrains' IntelliJ
-  Platform icons (Copyright JetBrains s.r.o. and contributors), licensed under
-  the Apache License, Version 2.0. The license and JetBrains' notice are in
-  THIRD-PARTY-NOTICES.md, beside this file.
-- Scintilla and Lexilla, D6 Studio's editing component (Copyright Neil
-  Hodgson; D6 Studio's Scintilla.dll is built with changes of its own: texts
-  shown inside a line), under their own license: Scintilla-License.txt,
-  beside Scintilla.dll.
+- The icons of RAD6 Studio and of D6 Studio's experts are made from JetBrains'
+  IntelliJ Platform icons (Copyright JetBrains s.r.o. and contributors), licensed
+  under the Apache License, Version 2.0. The license and JetBrains' notice are
+  in THIRD-PARTY-NOTICES.md, beside this file.
+- Scintilla and Lexilla, the editing component (Copyright Neil Hodgson;
+  RAD6 Studio's Scintilla.dll is built with changes of its own: texts shown
+  inside a line), under their own license: Scintilla-License.txt, beside
+  Scintilla.dll.
 - FastMM4, the memory manager of the modernized RTL (Copyright Pierre le Riche
   / Professional Software Development), under the Mozilla Public License 1.1
   or the GNU Lesser General Public License 2.1, as its sources, which the
   patch carries, say.
-- Microsoft's Windows Help program (WinHlp32), which Setup installs from
-  Microsoft's update package KB917607 so that Delphi 6's help can be shown:
-  Microsoft's software, under Microsoft's terms.
+- Microsoft's Windows Help program (WinHlp32), which D6 Studio's Setup installs
+  from Microsoft's update package KB917607 so that Delphi 6's help can be
+  shown: Microsoft's software, under Microsoft's terms.
 
 
-Delphi 6
---------
+Delphi 6 and C++Builder 6
+-------------------------
 
 Delphi and Borland are trademarks of their owners (today Embarcadero
-Technologies, Inc.). D6 Studio is not affiliated with, endorsed or sponsored
+Technologies, Inc.). RAD6 Studio is not affiliated with, endorsed or sponsored
 by them.
 
-D6 Studio contains none of Borland's files. It runs on a Delphi 6 that you
-have installed and licensed yourself - Delphi 6 with Update 2 - and its setup
-installs into that Delphi 6. The patch of the RTL and VCL carries only this
-project's changes, as differences from Delphi 6's own files: they become the
-modernized files only on your machine, from your own copy of Delphi 6.
-Applying them is your own act, under the terms of your Delphi 6 license.
-Uninstalling D6 Studio puts Delphi 6's own files back.
+RAD6 Studio requires your own licensed C++Builder 6 installation (Update 4,
+English, 32-bit). It is an additional IDE built with C++Builder 6's compiler,
+not a C++Builder 6 or Delphi distribution. Its setup patches the C++Builder 6
+you installed - the run-time packages, units, headers and VCL sources - and
+keeps a backup; uninstalling RAD6 Studio restores those files. Applying the
+patch is your own act, under the terms of your C++Builder 6 license.
+
+The patch is made from this project's rebuilt RTL/VCL and from the files of
+your own C++Builder 6 installation. C++Builder 6's compiler, IDE and design
+packages stay where they are.

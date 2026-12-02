@@ -1,128 +1,138 @@
-# D6 Studio
+# RAD6 Studio
 
-An IDE for Borland Delphi 6 projects, written in Delphi 6. It keeps the layout and the muscle
-memory of the Delphi 6 IDE, with the look of the running Windows. Its setup also modernizes the
-installed Delphi 6's RTL and VCL in place: native Unicode, per-monitor DPI awareness and the
-current Windows API.
+**RAD6 Studio** is a C++Builder 6 IDE built from the [D6 Studio](https://github.com/iznoguuud/d6studio)
+sources with C++Builder 6's `dcc32`, running on a modernized RTL/VCL. It opens, builds, designs and
+debugs C++Builder 6 projects (`.bpr`) while keeping the layout and the familiar workflow of the
+Delphi/C++Builder IDE.
 
-![D6 Studio: code completion between folded routines, with the Code Explorer, the Object Inspector, the Project Manager and the Components view](screenshots/02-code-editor.png)
+![RAD6 Studio: the main window with the C++ form designer and the Components view](screenshots/rad6-designer.png)
 
-<table>
-<tr>
-<td align="center"><a href="screenshots/01-form-designer.png"><img src="screenshots/01-form-designer.png" width="200" alt="The form designer at 1:1 with the form positioner open, its snap lines on the monitor the form opens on"></a><br><sub>Form designer</sub></td>
-<td align="center"><a href="screenshots/03-refactorings.png"><img src="screenshots/03-refactorings.png" width="200" alt="A Rename refactoring previewed in the Refactorings view, with its diff, before it is applied"></a><br><sub>Refactorings</sub></td>
-<td align="center"><a href="screenshots/04-file-history.png"><img src="screenshots/04-file-history.png" width="200" alt="The History tab: a file's versions and a side-by-side diff"></a><br><sub>File history</sub></td>
-<td align="center"><a href="screenshots/05-code-metrics.png"><img src="screenshots/05-code-metrics.png" width="200" alt="Code metrics of the whole project, the values outside their limits in red"></a><br><sub>Code metrics</sub></td>
-</tr>
-<tr>
-<td align="center"><a href="screenshots/06-class-diagram.png"><img src="screenshots/06-class-diagram.png" width="200" alt="The Diagram tab: a unit's classes with their inheritance"></a><br><sub>Class diagram</sub></td>
-<td align="center"><a href="screenshots/07-dock-guides.png"><img src="screenshots/07-dock-guides.png" width="200" alt="Dock guides while a view is dragged, the drop marker on the editor area's left side"></a><br><sub>Docking</sub></td>
-<td align="center"><a href="screenshots/08-designer-zoom-out-new.png"><img src="screenshots/08-designer-zoom-out-new.png" width="200" alt="The form designer zoomed out to fit a large form: the IDE's own main window with its non-visual components"></a><br><sub>Designer zoom</sub></td>
-<td align="center"><a href="screenshots/09-git.png"><img src="screenshots/09-git.png" width="200" alt="The Git expert: the changes and the commit message, the history of the commits and a diff"></a><br><sub>Git</sub></td>
-</tr>
-</table>
+![RAD6 Studio: the empty workspace with the RAD6 background](screenshots/rad6-main.png)
+
+![RAD6 Studio's start-up screen](screenshots/rad6-splash.png)
 
 ## Download
 
-The setup is on the [Releases](https://github.com/iznoguuud/d6studio/releases/latest) page:
-`D6Studio-<version>-setup.exe`, with its SHA-256 in `D6Studio-<version>-setup.exe.sha256`.
+The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
+
+`RAD6Studio-1.1.0.2-setup.exe`
 
 It needs:
-- an installed Delphi 6 with Update 2 (the English build: Help | About shows "Version 6.0
-  (Build 6.240)"); Setup checks every file it patches and changes nothing when one is not that
-  build's;
-- Windows 10 1903 or later, with the visual styles on;
-- administrator rights.
 
-A newer setup updates an installed D6 Studio in place and keeps its settings; D6 Studio finds a
-newer release itself (*Help | Check for Updates*, and once a day at start-up), downloads its setup,
-checks its SHA-256 and starts it. Uninstalling D6 Studio gives Delphi 6 its own files back.
+- **C++Builder 6 with Update 4**, English, 32-bit, already installed.
+- **Windows 10 1903 or later** (the IDE is 32-bit; it runs on x86 and x64 Windows).
+- **Administrator rights** for Setup.
+- `bcb.exe` closed while Setup runs.
+
+Setup finds C++Builder 6 through `RootDir` of
+`HKEY_CURRENT_USER` or `HKEY_LOCAL_MACHINE\Software\Borland\C++Builder\6.0`.
+Every file it replaces is checked by SHA-256; an installation that is not the expected C++Builder 6
+Update 4 build is refused.
+
+### What Setup changes
+
+- Installs the IDE as `<C++Builder 6>\Bin\RAD6Studio.exe` and creates a **RAD6 Studio** shortcut on
+  the desktop.
+- Patches the installed C++Builder 6 in place: the rebuilt run-time packages (`rtl60`, `vcl60`,
+  `dbrtl60`, `vcldb60`, `vclx60`) in the 32-bit system folder (`SysWOW64`), the units and packages
+  under `Lib`, the C++ headers under `Include\vcl`, and the VCL sources under `Source\vcl`.
+- Keeps the original files under `<C++Builder 6>\RAD6Studio\backup`. Uninstalling RAD6 Studio
+  restores them and removes the IDE; your `D6Studio.ini` settings are kept across updates.
+- Leaves C++Builder 6's own compiler, IDE and design packages in place: RAD6 Studio is an
+  additional IDE, not a C++Builder 6 replacement.
 
 ## What you get
 
-- **The IDE**: one main window with docked, tabbed views; Delphi 6's form designer with
-  Borland's design-time packages; the Object Inspector and Code Explorer in Delphi 6's layout; a
-  File Explorer of the project's folders; IDE Insight (Ctrl+.), which finds any command, file,
-  option page, component or desktop by name; a Markdown preview; a
-  Scintilla code editor with code insight (completion that adds the unit to the uses clause), names coloured by kind, Error Insight with code inspections, quick fixes and unused code faded, Code Lens reference counts, a call hierarchy, a type hierarchy with override markers in the gutter, Go to Symbol, Peek Definition, parameter names inside the line, a minimap, sticky scroll, a bookmarks view,
-  refactorings (Rename, Extract Method, Change Parameters ...), code metrics, a unit dependency graph with its circular references and a source formatter; the debugger, with the values of a stop at the lines' ends and visualizers for dates, colours, string lists, Variants and sets; light and dark themes. It loads Delphi 6's experts and design packages.
-- **Two experts of its own**: an AI assistant and Git, as docked views of the IDE.
-- **The modernized RTL/VCL**: programs built with it can run with UTF-8 as their code page, scale
-  per monitor (per-monitor DPI awareness V2), use the current file and folder dialogs, task
-  dialogs and Windows' current look, and call the Windows API up to Windows 11. It stays binary
-  compatible with Delphi 6: existing DCUs, packages and Borland's design packages still link and
-  load, and programs start on Windows XP unless they opt into the newer features.
-- **Windows 11 components**: VCL controls for programs with the look of a native Windows 11
-  application - buttons, text fields, pickers, lists, trees, grids, a navigation pane, menus, command
-  bars, dialogs, cards, charts and more, drawn as WinUI 3 draws them, crisp at every scale - with the
-  window's Mica backdrop and title bar and light and dark themes that follow Windows. Setup installs
-  them into the patched Delphi 6 - the packages on four palette pages, the units on the library path,
-  the gallery in its `Demos` -; their sources are in `components\W11\`.
+- **C++Builder 6 projects** - open and manage `.bpr` projects, add or remove C++ sources and
+  resource scripts, build with `bpr2mak` + `make`, compile and run, with the compiler progress
+  dialog, compiler messages and error navigation.
+- **C++ forms** - *File | New | C++ Application*, *Form* and *Unit*; the form designer, palette and
+  Object Inspector work with C++ forms, and event handlers are written to the `.h` and `.cpp`
+  files beside the `.dfm`.
+- **C++ debugging** - breakpoints, stepping, Local Variables, Call Stack and Program Reset, reading
+  the TD32 debug information C++Builder 6 writes.
+- **The D6 Studio IDE** - docked and tabbed views, the Scintilla code editor with code insight,
+  Error Insight, quick fixes, refactorings, history, code metrics, diagrams, light and dark themes,
+  and the familiar Delphi 6/C++Builder layout.
+- **The modernized RTL/VCL** - programs built with the patched C++Builder 6 can use UTF-8 as their
+  code page, per-monitor DPI awareness, the current Windows file and folder dialogs and the Windows
+  API from Windows XP up to Windows 11, while remaining binary compatible with C++Builder 6
+  packages and existing DCUs.
 
-Setup's Components page lists the two experts and the Windows 11 components, each on by default.
+The optional AI assistant, Git expert and Windows 11 components of D6 Studio are in the shared
+sources but are **not installed by the RAD6 Studio setup**. C++Builder 6 is 32-bit only: there is
+no 64-bit target and no C++11 or later (the compiler is bcc32 5.6).
+
+## Building from source
+
+The IDE is built with C++Builder 6's own command-line compiler and against rebuilt RTL/VCL
+packages. The build expects:
+
+- **C++Builder 6 Update 4**, English, 32-bit, in `C:\Program Files (x86)\Borland\CBuilder6`
+  (or pass `-BcbRoot` to the scripts);
+- the **Phase 1 outputs** in `work\p1`: the rebuilt DCPs in `work\p1\build` and the DCUs/DLLs in
+  `work\p1\extra` (made by the scripts in `tools\pkg`; they are not committed, because they contain
+  builds of Borland's RTL/VCL);
+- **Inno Setup 6** for the installer.
+
+Build the IDE:
+
+```powershell
+.\tools\port\Build-IdeBCB6.ps1
+```
+
+This writes `work\p2\ide\D6Studio.exe` (the source program keeps D6 Studio's internal name) with the
+run-time BPLs, design packages, Scintilla/Lexilla and `borlndmm.dll` beside it.
+
+Build the C++Builder 6 patch payload and the setup:
+
+```powershell
+.\tools\pkg\Build-PatchBCB6.ps1
+.\tools\release\Make-InstallerBCB6.ps1 -Compile
+```
+
+`Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
+committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` and compiles
+`installer\RAD6Studio.iss`, producing `dist\RAD6Studio-1.1.0.2-setup.exe`.
+
+## This repository
+
+- `source\` - the IDE sources (the shared D6 Studio code base, with RAD6 Studio's
+  `{$IFDEF RAD6}` changes). `source\D6Studio.dpr` is the program; `source\ide`, `source\editor`,
+  `source\designer`, `source\codeinsight` and `source\debugger` hold its parts.
+- `tools\merge\` - merges the Delphi 7/Delphi 6 RTL and VCL sources used by the modernization.
+- `tools\pkg\` - builds the modernized packages, units, headers, patch payload and the patch
+  applier (`Apply-PatchBCB6.ps1`).
+- `tools\port\` - builds the IDE with C++Builder 6 (`Build-IdeBCB6.ps1`) and the RAD6 icon
+  resource.
+- `tools\release\` - assembles the RAD6 Studio setup (`Make-InstallerBCB6.ps1`); the Delphi 6
+  setup scripts of D6 Studio are beside it.
+- `installer\RAD6Studio.iss` - the RAD6 Studio Inno Setup script; `installer\README.md` has its
+  build and test details.
+- `patch\Update2\` - the Delphi 6 RTL/VCL patch of D6 Studio (legacy, kept for the shared build);
+  `patch\Update4\` - the C++Builder 6 payload generated by `Build-PatchBCB6.ps1` (not committed).
+- `components\W11\`, `demos\`, `scintilla\`, `screenshots\`, `tests\` - shared components, demos,
+  the editor DLLs, the screenshots above and the test harnesses.
+- `work\`, `installer\payload-bcb6\`, `dist\` - build outputs, not committed.
 
 ## Documents
 
 | Document | For |
 |---|---|
-| [source/README.md](source/README.md) | Installing D6 Studio, what Setup changes, the modernized RTL/VCL in your programs, the IDE |
-| [source/FEATURES.md](source/FEATURES.md) | What D6 Studio's IDE has that Delphi 6's IDE does not, area by area |
-| [RELEASE-NOTES.md](RELEASE-NOTES.md) | The release notes: what changed in each version - the IDE, its experts, the modernized RTL/VCL and Setup |
-| [patch/MODERNIZATION.md](patch/MODERNIZATION.md) | The modernized RTL/VCL: its features and what a developer should know |
-| [components/W11/README.md](components/W11/README.md) | The Windows 11 components: building and installing them, using them, each component, themes, and writing controls of your own |
-| [patch/README.md](patch/README.md) | How the patch is made: compiled from source, no decompilation, none of Borland's files in it |
-| [source/THIRD-PARTY-NOTICES.md](source/THIRD-PARTY-NOTICES.md) | The icons: made from JetBrains' IntelliJ Platform icons (Apache License 2.0) - the licence, the notice and what was changed |
-| [LICENSE.txt](LICENSE.txt) | D6 Studio's license (MIT), the licenses of the parts made by others, and Delphi 6 |
+| [installer/README.md](installer/README.md) | RAD6 Studio's Setup: building it, `/BcbRoot=`/`/SystemFolder=` tests, install and uninstall |
+| [RELEASE-NOTES-RAD6.md](RELEASE-NOTES-RAD6.md) | What changed in each RAD6 Studio version |
+| [source/FEATURES.md](source/FEATURES.md) | The shared IDE's features, area by area (D6 Studio origin) |
+| [patch/MODERNIZATION.md](patch/MODERNIZATION.md) | The modernized RTL/VCL and what a developer should know |
+| [LICENSE.txt](LICENSE.txt) | RAD6 Studio's MIT license, the third-party notices and the Delphi/C++Builder terms |
 
-Setup installs the first four, the notices and the license into Delphi 6's `Bin`, where they link to each other.
-
-## This repository
-
-- `source\` - D6 Studio's sources: the IDE (`ide`, `editor`, `designer`, `codeinsight`,
-  `debugger`), `import`, which takes Delphi 6's settings into D6 Studio's (*Tools | Import Delphi 6
-  Settings*), `bugreport`, which makes a bug
-  report of D6 Studio's crash log (*Help | Create Bug Report*), and the two
-  experts (`experts\aiharness`, `experts\git`, with the code they share in `experts\kit`);
-  `README.md` and `FEATURES.md` with a copy of `patch\MODERNIZATION.md` beside them, as Setup
-  installs them into Delphi 6's `Bin` with the release notes, `RELEASE-NOTES.md` at the root.
-- `patch\` - the modernized RTL/VCL as Setup installs it, in one variant, `Update2\`, built on an
-  installed Delphi 6 with Update 2 (the only 6.0 it is for): for each of its files that the patch
-  replaces, the difference from it (`Delta\`); the new units whole (`New\`); `manifest.txt`
-  with every file's SHA-256. Beside it `patch.ps1`, which applies the patch and takes it back.
-- `demos\` - two demo programs: `modern` (ModernDemo), a tour of the modernized RTL/VCL - per-monitor
-  DPI, Unicode, the current dialogs and look, the Windows API -, and `ota`, which exercises the Open
-  Tools API in D6 Studio and in Delphi 6's IDE. Each has its README.
-- `components\W11\` - Windows 11 components for Delphi 6: VCL controls drawn as WinUI 3 draws them,
-  with the window's Mica backdrop and title bar and light and dark themes that follow Windows, in a
-  run-time and a design-time package, and `demo\`, their gallery. Setup installs them; to build them
-  yourself, a patched Delphi 6 compiles the two packages
-  ([components/W11/README.md](components/W11/README.md)).
-- `screenshots\` - the pictures at the top of this page, full size.
-- `installer\` - Setup's sources: `D6Studio.iss` (Inno Setup 6), the scripts it runs (`inuse.ps1`, `winhelp.ps1`), Microsoft's WinHelp viewer it installs (`redist\winhelp`), and `tools\release\Make-Installer.ps1`, which assembles the payload from a build and compiles the Setup. `installer\README.md` tells how.
-- `scintilla\` - the code editor's component as Setup installs it beside `D6Studio.exe`: `Scintilla.dll`, built from
-  Scintilla's source with D6 Studio's changes (texts shown inside a line: the parameter names), `Lexilla.dll`, and
-  Scintilla's `License.txt`.
-
-The patch holds none of Borland's RTL/VCL files: the ones it changes exist here only as
-differences, which need the copy of Delphi 6 that you own.
-
-> [!IMPORTANT]
-> **To build D6 Studio, patch your Delphi 6 first.** D6 Studio's sources use the modernized
-> RTL/VCL (`ModernMan`, `Utf8Mode`, `WindowsEx` ...), which a stock Delphi 6 does not have, so they
-> do not compile against it. Patch the Delphi 6 you build with by installing D6 Studio's setup, or
-> with `patch\patch.ps1` from an elevated PowerShell (see
-> [patch/MODERNIZATION.md](patch/MODERNIZATION.md)). Then open `source\D6Studio.dpr` in Delphi 6's IDE
-> and build it: its `D6Studio.dof` builds it with runtime packages, `designide` among them -
-> `DesignIntf` and the other design-time units exist only in `designide.dcp`, so without them the
-> compiler stops at "File not found: 'DesignIntf.dcu'". **Then copy `Scintilla.dll` and `Lexilla.dll`
-> from `scintilla\` into the folder of the `D6Studio.exe` you built**: the build does not copy them, and
-> without them D6 Studio says at its start that `Scintilla.dll` could not be loaded and has no code
-> editor. Use these, not a stock `Scintilla.dll`: it lacks D6 Studio's changes, and *Show parameter
-> names* then stays greyed.
+D6 Studio's own documentation remains in [source/README.md](source/README.md) and
+[RELEASE-NOTES.md](RELEASE-NOTES.md); it describes the Delphi 6 setup of the shared code base, not
+the C++Builder 6 setup.
 
 ## License
 
-D6 Studio's own work - the IDE, its experts and this project's changes to Delphi 6's RTL and
-VCL - is released under the MIT License: [LICENSE.txt](LICENSE.txt). Parts made by others keep
-their own licenses, which it lists. Delphi 6 is not part of D6 Studio: it needs your own licensed
-copy.
+RAD6 Studio's own work - the port, the IDE changes, the setup and the C++Builder 6 patch build - is
+released under the MIT License: [LICENSE.txt](LICENSE.txt). Parts made by others keep their own
+licenses, which that file lists. Delphi 6 and C++Builder 6 are not part of RAD6 Studio: it needs
+your own licensed C++Builder 6 installation, and the setup patches that installation in place.
+RAD6 Studio is not affiliated with, endorsed or sponsored by Borland or Embarcadero.

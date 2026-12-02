@@ -65,14 +65,17 @@ Inno Setup 6's `ISCC.exe`:
 .\tools\release\Make-InstallerBCB6.ps1 -Compile
 ```
 
-The resulting Setup is `dist\RAD6Studio-<version>-setup.exe`. It finds C++Builder 6 through
+The resulting Setup is `dist\RAD6Studio-<version>-setup.exe` (currently
+`RAD6Studio-1.1.0.2-setup.exe`). It finds C++Builder 6 through
 `RootDir` of `HKEY_CURRENT_USER` or `HKEY_LOCAL_MACHINE\Software\Borland\C++Builder\6.0`; for a
 test on a copy it takes `/BcbRoot=<folder>` and `/SystemFolder=<folder>` (the 32-bit system
 folder whose packages are patched). The patch's applier and payload stay in
-`<BCB6>\RAD6Studio\`, so the uninstaller puts C++Builder 6's own files back.
+`<BCB6>\RAD6Studio\`, so the uninstaller puts C++Builder 6's own files back. Setup also creates a
+**RAD6 Studio** shortcut on the desktop and removes it at uninstall.
 
-So far the Setup was tested on empty folders (install and uninstall, with `/BcbRoot=` and
-`/SystemFolder=`): the IDE arrived in `Bin`, the patch's files under `Lib` and the system folder,
-and the uninstall took them out again. Close `bcb.exe` before installing (the applier refuses to
-run while it is open).
+The Setup was tested on empty folders and on a copy of the 311 real files the patch replaces:
+install and uninstall, with `/BcbRoot=` and `/SystemFolder=`. The IDE arrived in `Bin`, the patch's
+files under `Lib` and the system folder, the shortcut was created, and the uninstall restored the
+original files' SHA-256 values. Close `bcb.exe` before installing (the applier refuses to run while
+it is open).
 

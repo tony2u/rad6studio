@@ -148,6 +148,7 @@ begin
   { the copyright sign lies beyond ASCII: made in the IDE's encoding }
   lblCopyright.Caption := 'Copyright ' + WideToIde(WideChar($00A9)) + ' 2026 iznoguuud';
   lblRepo.Hint := RepositoryURL;
+  lblRepo.Caption := StringReplace(RepositoryURL, 'https://', '', [rfReplaceAll]);
   lblWindows.Caption := WindowsDescription;
   { the Delphi the IDE works with: its compiler, run-time library and design packages }
   lblDelphiDir.Caption := ExcludeTrailingPathDelimiter(DelphiRoot);

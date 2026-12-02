@@ -1,5 +1,8 @@
 # D6 Studio compared with Delphi 6's IDE
 
+> **RAD6 Studio:** these are the shared IDE's features, from the D6 Studio code base. The
+> C++Builder 6 port and its C++ specifics are described in the repository's `README.md`.
+
 D6 Studio takes the place of Delphi 6's own IDE for Delphi 6 projects. It compiles with Delphi 6's
 compiler, loads Delphi 6's design packages and experts, and keeps what your hands know: Delphi 6's
 menus in their order, its default keys and its seven key mappings, its option pages and dialogs,

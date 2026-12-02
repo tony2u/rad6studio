@@ -1,5 +1,8 @@
 # D6 Studio release notes
 
+> **RAD6 Studio:** these are the shared D6 Studio release notes. RAD6 Studio's own release notes
+> are in [RELEASE-NOTES-RAD6.md](RELEASE-NOTES-RAD6.md).
+
 What changed in each version of D6 Studio: the IDE and its experts, the modernized RTL/VCL that
 Setup patches into Delphi 6, and Setup itself. The newest version comes first. The version is the
 one *Help ▸ About* shows and the setup's file name carries.

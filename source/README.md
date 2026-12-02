@@ -1,5 +1,9 @@
 # D6 Studio
 
+> **RAD6 Studio:** this document describes the shared D6 Studio code base on Delphi 6. The
+> C++Builder 6 port's installation and build are in [../README.md](../README.md) and
+> [../installer/README.md](../installer/README.md).
+
 An IDE for Borland Delphi 6 projects, written in Delphi 6. It keeps the layout and the muscle
 memory of the Delphi 6 IDE, with the look of the running Windows. Its setup modernizes the
 installed Delphi 6's RTL and VCL in place: native Unicode, per-monitor DPI awareness and the

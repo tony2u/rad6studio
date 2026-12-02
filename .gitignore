@@ -18,6 +18,10 @@
 /_build/
 /out/
 
+# internal planning documents (not published)
+/PLAN.md
+/PLAN-D6.md
+
 # local working copies of the D6 source tree (not Borland code for shipping)
 /work/
 

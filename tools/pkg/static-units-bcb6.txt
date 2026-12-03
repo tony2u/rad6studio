@@ -35,6 +35,7 @@ rtl|DwmApi
 rtl|ShellScaling
 
 # vcl60.bpl
+vcl|ActnList
 vcl|Buttons
 vcl|Clipbrd
 vcl|ComCtrls

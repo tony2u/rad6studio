@@ -248,6 +248,11 @@ components below keep their own licenses.
   / Professional Software Development), under the Mozilla Public License 1.1
   or the GNU Lesser General Public License 2.1, as its sources, which the
   patch carries, say.
+- The Fastcode project's string and memory routines in the modernized RTL:
+  FastMove (Copyright John O'Harrow), under the zlib license, and the
+  Fastcode Libraries (Copyright the Fastcode project and its contributors),
+  under the Mozilla Public License 1.1, as their sources, which the patch
+  carries, say.
 - Microsoft's Windows Help program (WinHlp32), which D6 Studio's Delphi 6
   Setup installs from Microsoft's update package KB917607 so that Delphi 6's
   help can be shown. RAD Studio's C++Builder 6 Setup does not install it:

@@ -15,7 +15,7 @@ Delphi/C++Builder IDE.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-1.6.0.0-setup.exe`
+`RADStudio-1.6.1.0-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -68,8 +68,17 @@ RAD Studio now carries d7studio 1.6.0.0's IDE changes as well:
 - the reworked **minimap**, **comment paragraphs** in code tips, and the redrawn **AI Assistant** and
   **Git** views.
 
-The modernized RTL/VCL and the BCB6 packages did not change in 1.6, so only the IDE and the two experts were
+The modernized RTL/VCL and the BCB6 packages did not change in 1.6.0, so only the IDE and the two experts were
 rebuilt.
+
+### What 1.6.1 adds
+
+RAD Studio now carries **d6studio 1.6.1.0**'s IDE changes as well (d7studio 1.6.1.0): large projects
+stay quick (Code Lens, Error Insight, the inspections, the Project Manager, Find in Files), the form
+designer handles forms of thousands of components faster (paste, delete, move and align many at once,
+undo, the zoomed view), and a To-Do item ticks with Space on its row. The modernized RTL/VCL gained
+the Fastcode project's string and memory routines, faster message dispatch and record finalization,
+and the 1.6.1 fixes; the BCB6 runtime packages, libraries and headers were rebuilt from it.
 
 C++ projects keep the RAD Studio `bpr2mak` + `make` build, the compiler progress dialog, the C++
 form designer and the TD32 debugger. The C++-specific parts of build configurations, exception
@@ -144,7 +153,7 @@ Build the C++Builder 6 patch payload and the setup:
 
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` and compiles
-`installer\RAD6Studio.iss`, producing `dist\RADStudio-1.6.0.0-setup.exe`.
+`installer\RAD6Studio.iss`, producing `dist\RADStudio-1.6.1.0-setup.exe`.
 
 ## This repository
 

@@ -104,6 +104,8 @@ $logsDir = Join-Path $OutDir 'logs'
 foreach ($d in @($OutDir, $logsDir)) {
   if (-not (Test-Path -LiteralPath $d)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
 }
+$OutDir = (Resolve-Path -LiteralPath $OutDir).Path
+$logsDir = Join-Path $OutDir 'logs'
 
 # --- build the host -------------------------------------------------------
 $work = Join-Path $OutDir 'host'

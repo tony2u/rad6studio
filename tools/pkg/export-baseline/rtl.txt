@@ -88,8 +88,8 @@
 +__stdcall Activex::CoHasStrongExternalConnections(System::DelphiInterface<System::IInterface>)
 +__stdcall Activex::StgOpenLayoutDocfile(wchar_t *, int, int, System::DelphiInterface<IStorage>&)
 +__stdcall Activex::VarI4FromInt(int, int&)
-+__stdcall Uxtheme::BeginBufferedAnimation(unsigned int, unsigned int, const Types::TRect&, unsigned int, _BP_PAINTPARAMS *, const _BP_ANIMATIONPARAMS&, unsigned int&, unsigned int&)
-+__stdcall Uxtheme::BeginBufferedPaint(unsigned int, const Types::TRect&, unsigned int, _BP_PAINTPARAMS *, unsigned int&)
++__stdcall Uxtheme::BeginBufferedAnimation(unsigned int, unsigned int, const Types::TRect&, unsigned int, Uxtheme::_BP_PAINTPARAMS *, const Uxtheme::_BP_ANIMATIONPARAMS&, unsigned int&, unsigned int&)
++__stdcall Uxtheme::BeginBufferedPaint(unsigned int, const Types::TRect&, unsigned int, Uxtheme::_BP_PAINTPARAMS *, unsigned int&)
 +__stdcall Uxtheme::BeginPanningFeedback(unsigned int)
 +__stdcall Uxtheme::BufferedPaintClear(unsigned int, Types::TRect *)
 +__stdcall Uxtheme::BufferedPaintInit()
@@ -98,7 +98,7 @@
 +__stdcall Uxtheme::BufferedPaintStopAllAnimations(unsigned int)
 +__stdcall Uxtheme::BufferedPaintUnInit()
 +__stdcall Uxtheme::DrawThemeParentBackgroundEx(unsigned int, unsigned int, unsigned int, Types::TRect *)
-+__stdcall Uxtheme::DrawThemeTextEx(unsigned int, unsigned int, int, int, wchar_t *, int, unsigned int, Types::TRect *, _DTTOPTS&)
++__stdcall Uxtheme::DrawThemeTextEx(unsigned int, unsigned int, int, int, wchar_t *, int, unsigned int, Types::TRect *, Uxtheme::_DTTOPTS&)
 +__stdcall Uxtheme::EndBufferedAnimation(unsigned int, int)
 +__stdcall Uxtheme::EndBufferedPaint(unsigned int, int)
 +__stdcall Uxtheme::EndPanningFeedback(unsigned int, int)
@@ -117,9 +117,9 @@
 +__stdcall Uxtheme::OpenThemeDataForDpi(unsigned int, wchar_t *, unsigned int)
 +__stdcall Uxtheme::SetWindowThemeAttribute(unsigned int, int, void *, unsigned int)
 +__stdcall Uxtheme::UpdatePanningFeedback(unsigned int, int, int, int)
-+__tpdsc__ PROPERTYORIGIN
 +__tpdsc__ System::TChunkStatus
-+__tpdsc__ THEMESIZE
++__tpdsc__ Uxtheme::PROPERTYORIGIN
++__tpdsc__ Uxtheme::THEMESIZE
 +System::KeepMemoryAtUnload
 +System::ReportMemoryLeaksOnShutdown
 +Utf8mode::DfmCodePage

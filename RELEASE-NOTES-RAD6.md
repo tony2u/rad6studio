@@ -7,6 +7,23 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.6.1.0] - 2026-12-03
+
+RAD Studio is rebased onto **d6studio 1.6.1.0**; [RELEASE-NOTES.md](RELEASE-NOTES.md) lists the shared
+changes.
+
+### Changed
+
+- The IDE is rebuilt from the 1.6.1 sources: large projects stay quick (Code Lens, Error Insight, the
+  inspections, the Project Manager, Find in Files), the form designer handles forms of thousands of
+  components faster, and a To-Do item ticks with Space on its row. The C++ form designer adds, removes
+  and renames the fields of many components in one edit of the form unit's header.
+- The modernized RTL/VCL now includes the Fastcode project's string and memory routines, faster message
+  dispatch and record finalization, and the 1.6.1 fixes. The five BCB6 run-time packages, the static
+  libraries and the generated C++ headers are rebuilt from it, and the patch payload is new.
+- The two experts did not change in 1.6.1; their 1.6 sources still build against the new packages.
+- The version resource and *Help | About* now report **1.6.1.0**.
+
 ## [1.6.0.0] - 2026-12-02
 
 RAD Studio is rebased onto **d7studio 1.6.0.0**; [RELEASE-NOTES.md](RELEASE-NOTES.md) lists the shared

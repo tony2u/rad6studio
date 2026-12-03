@@ -75,6 +75,9 @@ function Get-Exports([string]$bpl) {
 
 if (-not (Test-Path -LiteralPath $OutDir)) { New-Item -ItemType Directory -Path $OutDir -Force | Out-Null }
 $OutDir = (Resolve-Path -LiteralPath $OutDir).Path
+# absolute: the compiler runs with the package directory as its working
+# directory, so a relative -U path would not be found there
+$SourceRoot = (Resolve-Path -LiteralPath $SourceRoot).Path
 
 # all source directories, for -U (interface units of the packages themselves)
 # include the root itself: BCB6 keeps System.pas directly in Source\vcl

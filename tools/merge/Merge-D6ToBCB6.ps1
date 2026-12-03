@@ -15,11 +15,21 @@ param(
   [Parameter(Mandatory = $true)][string]$OutDir,
   [string]$RepoRoot = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)),
   [string]$D6Work = 'D:\Soft\DevTools\Cpp\Merge\d6studio\work',
-  [string]$BcbSource = 'C:\Program Files (x86)\Borland\CBuilder6\Source\vcl'
+  [string]$BcbSource = 'C:\Program Files (x86)\Borland\CBuilder6\Source\vcl',
+  # The d6studio patch's source list: the units it changes and the files it
+  # adds. Default to this repository's own (frozen 1.5-era) copy; a newer
+  # d6studio passes its patch\Update2 directories here.
+  [string]$DeltaDir,
+  [string]$NewDir,
+  [string]$NewLibDir
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $DeltaDir) { $DeltaDir = Join-Path $RepoRoot 'patch\Update2\Delta\Source' }
+if (-not $NewDir) { $NewDir = Join-Path $RepoRoot 'patch\Update2\New\Source' }
+if (-not $NewLibDir) { $NewLibDir = Join-Path $RepoRoot 'patch\Update2\New\Lib' }
 if (-not (Test-Path -LiteralPath $OutDir)) { New-Item -ItemType Directory -Path $OutDir -Force | Out-Null }
+$OutDir = (Resolve-Path -LiteralPath $OutDir).Path
 
 $baseRoot = Join-Path $D6Work 'orig\Source'
 $theirRoot = Join-Path $D6Work 'src\Source'
@@ -42,8 +52,7 @@ $oursIndex = Index-Tree $BcbSource
 $report = New-Object System.Collections.Generic.List[object]
 
 # --- changed units: 3-way merge ------------------------------------------
-$deltaDir = Join-Path $RepoRoot 'patch\Update2\Delta\Source'
-$deltas = Get-ChildItem -LiteralPath $deltaDir -Recurse -File -Filter '*.delta'
+$deltas = Get-ChildItem -LiteralPath $DeltaDir -Recurse -File -Filter '*.delta'
 foreach ($d in $deltas) {
   $name = $d.Name.Substring(0, $d.Name.Length - '.delta'.Length)   # e.g. Classes.pas
   $key = $name.ToLowerInvariant()
@@ -68,9 +77,7 @@ foreach ($d in $deltas) {
 }
 
 # --- new units: copy ------------------------------------------------------
-$newDir = Join-Path $RepoRoot 'patch\Update2\New\Source'
-$newLib = Join-Path $RepoRoot 'patch\Update2\New\Lib'
-foreach ($f in (Get-ChildItem -LiteralPath $newDir -Recurse -File)) {
+foreach ($f in (Get-ChildItem -LiteralPath $NewDir -Recurse -File)) {
   $key = $f.Name.ToLowerInvariant()
   $outFile = Join-Path $OutDir $f.Name
   if ($f.Extension -in '.res', '.RES') { Copy-Item $f.FullName $outFile -Force; continue }
@@ -83,8 +90,8 @@ foreach ($f in (Get-ChildItem -LiteralPath $newDir -Recurse -File)) {
   }
 }
 # the .res files the new .pas units link (ModernMan.res, ModernManUtf8.res)
-if (Test-Path $newLib) {
-  foreach ($r in Get-ChildItem $newLib -Filter '*.res' -File) {
+if (Test-Path $NewLibDir) {
+  foreach ($r in Get-ChildItem $NewLibDir -Filter '*.res' -File) {
     Copy-Item $r.FullName (Join-Path $OutDir $r.Name) -Force
   }
 }

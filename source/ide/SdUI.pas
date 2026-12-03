@@ -387,6 +387,11 @@ procedure UIEmptyPhoto(Container: TWinControl; const PictureName: string);
 { the same with the whole picture inside the container: as large as fits, centred, nothing cut -
   the picture's own ground shows around it }
 procedure UIEmptyPhotoFit(Container: TWinControl; const PictureName: string);
+{ the same in its colours, a watermark in the container's bottom right corner: Height px high at
+  96 DPI (scaled with the container's DPI), Opacity per cent, 12 px (96 DPI) from its edges, smaller
+  while the container is too small to hold it with those margins - UIEmptyPicture for a photograph }
+procedure UIEmptyPhotoCorner(Container: TWinControl; const PictureName: string;
+  Height, Opacity: Integer);
 { a tool bar separator in R, a TToolButton separator's place: a 1 px line in the separators' grey on
   Back (UISeparatorColor) where the theme's separator has its line - 2 px left of R's middle, 2 px
   short of its ends -, across R when R is wider than high (between the rows of a wrapped bar) }
@@ -3145,6 +3150,7 @@ type
     FHeight, FOpacity: Integer;
     FPhoto: Boolean;              // FPicture is UIEmptyPhoto's: in its colours, over the container
     FPhotoFit: Boolean;           // ... inside it: as large as fits, nothing cut
+    FPhotoCorner: Boolean;        // ... in its bottom right corner, FHeight px high at FOpacity
     FInk: HBITMAP;                // FBase at the size and in the colour drawn - UIEmptyPhoto's
     FInkW, FInkH: Integer;        // picture at the size drawn -: premultiplied
     FInkWhite: Boolean;
@@ -3179,6 +3185,7 @@ begin
   FreeAndNil(FBase);
   FPhoto := False;
   FPhotoFit := False;
+  FPhotoCorner := False;
   DropInk;
 end;
 
@@ -3270,13 +3277,52 @@ end;
 
 { UIEmptyPhoto's picture over the whole of R: as large as covering R needs, what overflows cut
   equally at two opposite sides, in its colours. FInk keeps it at that size, premultiplied - made again when
-  R's size changes (a resize, another DPI) }
+  R's size changes (a resize, another DPI). UIEmptyPhotoCorner's picture goes in its bottom right
+  corner instead: FHeight px high at 96 DPI, Margin px from the edges, scaled down in steps of Step
+  px while R is too small for it, and laid on the ground at FOpacity per cent }
 procedure TEmptyView.PaintPhoto(DC: HDC; const R: TRect);
+const
+  Margin = 12;
+  Step = 8;
 var
-  W, H: Integer;
+  Dpi, W, H, M, Fit, ByWidth: Integer;
   Scaled: TSdImage;
   Ink: HBITMAP;
 begin
+  if FPhotoCorner then
+  begin
+    Dpi := GetControlDpi(FControl);
+    H := MulDiv(FHeight, Dpi, 96);
+    if H <= 0 then Exit;
+    W := MulDiv(H, FPicture.Width, FPicture.Height);
+    if (W <= 0) or (H <= 0) then Exit;
+    M := MulDiv(Margin, Dpi, 96);
+    Fit := R.Bottom - 2 * M;
+    ByWidth := MulDiv(R.Right - 2 * M, H, W);
+    if ByWidth < Fit then Fit := ByWidth;
+    if Fit < H then
+    begin
+      if Fit > Step then H := Fit - Fit mod Step else H := Fit;
+      W := MulDiv(H, FPicture.Width, FPicture.Height);
+    end;
+    if (W <= 0) or (H <= 0) then Exit;
+    if (FInk = 0) or (W <> FInkW) or (H <> FInkH) then
+    begin
+      DropInk;
+      Scaled := ScaleImage(FPicture, W, H, True);
+      try
+        Ink := ImageToPremultipliedDib(Scaled);
+        if Ink = 0 then Exit;
+        FInk := Ink;
+        FInkW := W;
+        FInkH := H;
+      finally
+        Scaled.Free;
+      end;
+    end;
+    UIAlphaDraw(DC, FInk, R.Right - M - W, R.Bottom - M - H, W, H, 0, 0, FOpacity);
+    Exit;
+  end;
   W := R.Right;
   H := MulDiv(W, FPicture.Height, FPicture.Width);
   if FPhotoFit then
@@ -3470,6 +3516,22 @@ begin
   V := EmptyViewOf(Container);
   V.FPhoto := True;
   V.FPhotoFit := True;
+  LoadEmptyPicture(V, Container, PictureName);
+end;
+
+procedure UIEmptyPhotoCorner(Container: TWinControl; const PictureName: string;
+  Height, Opacity: Integer);
+var
+  V: TEmptyView;
+begin
+  V := EmptyViewOf(Container);
+  if Opacity < 0 then Opacity := 0
+  else if Opacity > 100 then Opacity := 100;
+  V.FPhoto := True;
+  V.FPhotoFit := False;
+  V.FPhotoCorner := True;
+  V.FHeight := Height;
+  V.FOpacity := Opacity;
   LoadEmptyPicture(V, Container, PictureName);
 end;
 

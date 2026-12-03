@@ -4047,8 +4047,9 @@ begin
   FDock.Center := CenterPanel;
   FDock.OnFocusChanged := DockFocusChanged;
 {$IFDEF RAD6}
-  { the cat background in the empty centre, the whole picture and nothing cut }
-  UIEmptyPhotoFit(CenterPanel, 'BACKDROP');
+  { the cat background in the empty centre's bottom right corner: 250 px high at 96 DPI, 30 per cent
+    opaque, 12 px from the edges - as d7studio's backdrop is since 1.5.0.0 }
+  UIEmptyPhotoCorner(CenterPanel, 'BACKDROP', 250, 30);
 {$ELSE}
   UIEmptyPicture(CenterPanel, 'BACKDROP', 420, 30);
 {$ENDIF}

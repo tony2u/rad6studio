@@ -1423,6 +1423,7 @@ type
     FCIProject: TSdProject;          // the project code insight is configured for (the page shown's)
     FCompiler: TSdCompiler;
     FCompileBatch: Integer;          // the batches of compiles under way (BeginCompileBatch); > 0: in one
+    FCompileNoWait: Boolean;         // an expert's BuildProject with Wait False: the Compiling dialog closes by itself
     FScratch: TSdScratchBuild;        // the copies a compile gives the compiler: unsaved, converted
     FUnitCache: TSdCompileCache;      // what the compiles learnt of the source files, while they do not change
     FRunHidden, FRunMinimized: Boolean;   // Minimize on run: the session ran / it minimized the IDE
@@ -2368,7 +2369,7 @@ type
       Preview tab at the version's heading, while Environment Options asks for it (ShowReleaseNotes).
       Never in the test instance, nor when the start ends in a restart: the next start shows them }
     procedure ShowReleaseNotesAfterUpdate;
-    { the release notes FileName on their Preview tab, at the heading of Version ('## [<version>] - <date>';
+    { the release notes FileName on their Preview tab, at the heading of Version ('## [<version>]';
       none: the top); nil: not opened }
     function ShowReleaseNotes(const FileName, Version: string): TEditorPage;
     { the document Name that Setup installs beside the EXE }
@@ -2544,7 +2545,7 @@ type
     procedure RemoveGroupProject(const FileName: string); override;
     function CloseGroupProject(const FileName: string; Force: Boolean): Boolean; override;
     function CloseProject(Force: Boolean): Boolean; override;
-    function CompileProject(P: TSdProject; Mode: TOTACompileMode; ClearMessages: Boolean): Boolean; override;
+    function CompileProject(P: TSdProject; Mode: TOTACompileMode; Wait, ClearMessages: Boolean): Boolean; override;
     procedure EditProjectOptions(P: TSdProject); override;
     procedure ProjectOptionsChanged(P: TSdProject); override;
     function ProjectAddFile(const FileName: string): Boolean; override;
@@ -2873,13 +2874,21 @@ begin
   Result := FMain.CloseGroup;
 end;
 
-function TOtaMainHost.CompileProject(P: TSdProject; Mode: TOTACompileMode; ClearMessages: Boolean): Boolean;
+function TOtaMainHost.CompileProject(P: TSdProject; Mode: TOTACompileMode; Wait, ClearMessages: Boolean): Boolean;
+var
+  Before: Boolean;
 begin
-  case Mode of
-    cmOTABuild: Result := FMain.CompileProject(P, True, False, False);
-    cmOTACheck: Result := FMain.CompileProject(P, False, False, True);
-  else
-    Result := FMain.CompileProject(P, False, False, False);
+  Before := FMain.FCompileNoWait;
+  FMain.FCompileNoWait := not Wait;
+  try
+    case Mode of
+      cmOTABuild: Result := FMain.CompileProject(P, True, False, False);
+      cmOTACheck: Result := FMain.CompileProject(P, False, False, True);
+    else
+      Result := FMain.CompileProject(P, False, False, False);
+    end;
+  finally
+    FMain.FCompileNoWait := Before;
   end;
 end;
 
@@ -5829,8 +5838,8 @@ var
 begin
   Result := OpenPreview(FileName, '');
   if Result = nil then Exit;
-  { the version's heading, '## [1.1.0.4] - 2026-11-30': its anchor begins with that of '1.1.0.4 -' }
-  B := Result.Preview.Document.FindAnchor(HeadingAnchor(Version + ' -'), True);
+  { the version's heading, '## [1.1.0.4]': its anchor is that of '1.1.0.4' }
+  B := Result.Preview.Document.FindAnchor(HeadingAnchor(Version), False);
   if B <> nil then Result.Preview.GotoAnchor(B.Anchor);
 end;
 
@@ -7025,6 +7034,7 @@ begin
       OptFlag('ShowNonVisual', ShowNonVisual),
       OptFlag('ShowPositioner', ShowPositioner),
       OptFlag('PositionerSnap', PositionerSnap),
+      OptFlag('NoParentBackground', NoParentBackground),
       OptInt('GridX', GridX),
       OptInt('GridY', GridY),
       OptFlag('SnapLines', SnapLines),
@@ -15427,7 +15437,7 @@ begin
   { a C++Builder project: the Pascal compiler's path below does not apply }
   if P.IsCpp then
   begin
-    Result := CompileCppProject(P, Build, ForDebug or ForRun);
+    Result := CompileCppProject(P, Build, ForDebug or ForRun or FCompileNoWait);
     Cancelled := False;
     Exit;
   end;
@@ -15680,7 +15690,8 @@ begin
         { Delphi's "Compiling" dialog; before a run, in a batch of compiles and after any compile
           with Auto close on successful compile, it closes by itself when all went well }
         Result := CompileWithProgress(Self, FCompiler, P.FileName, Dcc, Args, FolderArg(P.Dir),
-          P.SearchPathList, ForDebug or ForRun or (FCompileBatch > 0) or EnvOptions.AutoCloseCompilerProgress)
+          P.SearchPathList, ForDebug or ForRun or (FCompileBatch > 0) or FCompileNoWait or
+          EnvOptions.AutoCloseCompilerProgress)
       else
       begin
         Screen.Cursor := crHourGlass;

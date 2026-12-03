@@ -13,7 +13,7 @@ describes what it changes and what uninstalling gives back.
 .\tools\release\Make-Installer.ps1 -Compile
 ```
 
-It takes the IDE from `C:\build\ide-39` (or `-IdeDir`), `bugreport.exe` from
+It takes the IDE from `C:\build\ide-161` (or `-IdeDir`), `bugreport.exe` from
 `C:\build\bugreport` (or `-BugReportExe`) and the Windows 11 units from `C:\build\w11` (or
 `-W11DcuDir`) - builds of `tools\port\Build-Ide.ps1`, `source\bugreport.dpr` and
 `components\W11\W11Components.dpk` - and the experts, packages, demos, documents and patch from
@@ -31,7 +31,7 @@ Setup finds Delphi 6 through `RootDir` of its registry key. For a test, it also 
 For example:
 
 ```powershell
-.\dist\D6Studio-1.1.0.2-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART `
+.\dist\D6Studio-1.6.2.0-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART `
   /Delphi=C:\build\d6-applied /SystemFolder=C:\build\sys-applied /WinHelp=no
 ```
 
@@ -66,7 +66,7 @@ Inno Setup 6's `ISCC.exe`:
 ```
 
 The resulting Setup is `dist\RADStudio-<version>-setup.exe` (currently
-`RADStudio-1.6.1.1-setup.exe`). It finds C++Builder 6 through
+`RADStudio-1.6.2.0-setup.exe`). It finds C++Builder 6 through
 `RootDir` of `HKEY_CURRENT_USER` or `HKEY_LOCAL_MACHINE\Software\Borland\C++Builder\6.0`; for a
 test on a copy it takes `/BcbRoot=<folder>` and `/SystemFolder=<folder>` (the 32-bit system
 folder whose packages are patched). The patch's applier and payload stay in

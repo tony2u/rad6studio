@@ -15,7 +15,7 @@ Delphi/C++Builder IDE.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-1.6.1.1-setup.exe`
+`RADStudio-1.6.2.0-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -85,6 +85,21 @@ form designer and the TD32 debugger. The C++-specific parts of build configurati
 reports, DUnit tests and remote debugging are not adapted yet; see
 [RELEASE-NOTES-RAD6.md](RELEASE-NOTES-RAD6.md).
 
+### What 1.6.2 adds
+
+RAD Studio now carries **d7studio 1.6.2.0**'s IDE changes as well (through d6studio 1.6.1.1):
+downloads and the update check go through a proxy as git and curl do (`HTTPS_PROXY` with its login,
+`NO_PROXY`), else Windows' proxy settings (automatic detection and the setup script) or netsh's,
+with retries and a download that resumes where it stopped; the update notes render as the Markdown
+preview does, their links opening in the browser; a control added to a form gets *ParentBackground*
+off, so a themed panel, group box or radio group paints its own colour, and the designer no longer
+flickers when one repaints; docked views keep their least size and the groups they are in when the
+layout is rearranged; new forms use Tahoma and open centred. The Windows 11 components gained
+TW11SearchBox and a sample control; the AI assistant follows the project's `AGENTS.md` and
+`CLAUDE.md` and shows the effort the next message goes with.
+
+The modernized RTL/VCL did not change in 1.6.2; the IDE, the two experts and the Windows 11
+components were rebuilt. C++ projects keep the `bpr2mak` + `make` build and the gaps listed above.
 ## What you get
 
 - **C++Builder 6 projects** - open and manage `.bpr` projects, add or remove C++ sources and
@@ -153,7 +168,7 @@ Build the C++Builder 6 patch payload and the setup:
 
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` and compiles
-`installer\RAD6Studio.iss`, producing `dist\RADStudio-1.6.1.1-setup.exe`.
+`installer\RAD6Studio.iss`, producing `dist\RADStudio-1.6.2.0-setup.exe`.
 
 ## This repository
 

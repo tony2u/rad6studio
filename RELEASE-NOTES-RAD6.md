@@ -7,6 +7,18 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.6.2.0] - 2026-12-03
+
+RAD Studio is rebased onto **d6studio 1.6.1.1 → d7studio 1.6.2.0**; [RELEASE-NOTES.md](RELEASE-NOTES.md)
+lists the shared changes: proxy-aware HTTP with resumable downloads, Markdown update notes, the
+designer's flicker fix, dock least sizes, Tahoma/`poScreenCenter` for new forms, and TW11SearchBox.
+
+### Changed
+
+- The version resource and *Help | About* now report **1.6.2.0**.
+- An expert's `BuildProject` with `Wait = False` now closes the Compiling dialog after a C++ project
+  compiles as well (`FCompileNoWait` reaches `CompileCppProject`).
+
 ## [1.6.1.1] - 2026-12-03
 
 ### Changed

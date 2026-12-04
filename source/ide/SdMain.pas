@@ -13034,12 +13034,25 @@ end;
 function TAppBuilder.AskProjectFile(Groups: Boolean; out FileName: string): Boolean;
 begin
   FileName := '';
+{$IFDEF RAD6}
+  { a C++Builder project (.bpr) beside Delphi's projects and packages }
+  if Groups then
+    Result := BrowseFile('Open Project', 'Delphi and C++Builder projects, packages and groups ' +
+      '(*.dpr;*.dpk;*.bpg;*.bpr)|*.dpr;*.dpk;*.bpg;*.bpr|Delphi project (*.dpr)|*.dpr|' +
+      'C++Builder project (*.bpr)|*.bpr|Delphi package (*.dpk)|*.dpk|Project group (*.bpg)|*.bpg',
+      FileName)
+  else
+    Result := BrowseFile('Open Project', 'Delphi and C++Builder projects and packages ' +
+      '(*.dpr;*.dpk;*.bpr)|*.dpr;*.dpk;*.bpr|Delphi project (*.dpr)|*.dpr|C++Builder project (*.bpr)|*.bpr|' +
+      'Delphi package (*.dpk)|*.dpk', FileName);
+{$ELSE}
   if Groups then
     Result := BrowseFile('Open Project', 'Delphi projects, packages and groups (*.dpr;*.dpk;*.bpg)|' +
       '*.dpr;*.dpk;*.bpg|Delphi project (*.dpr)|*.dpr|Delphi package (*.dpk)|*.dpk|Project group (*.bpg)|*.bpg',
       FileName)
   else
     Result := BrowseFile('Open Project', 'Delphi projects and packages (*.dpr;*.dpk)|*.dpr;*.dpk', FileName);
+{$ENDIF}
 end;
 
 { Page under another name; the browse history's places follow it }
@@ -20333,8 +20346,17 @@ var
 begin
   Files := TStringList.Create;
   try
+{$IFDEF RAD6}
+    { C++Builder's sources and projects beside Delphi's }
+    if BrowseFiles('', 'Delphi and C++Builder files (*.pas;*.dpr;*.dpk;*.inc;*.dfm;*.bpr;*.cpp;*.c;*.h;*.hpp;*.rc)|' +
+      '*.pas;*.dpr;*.dpk;*.inc;*.dfm;*.bpr;*.cpp;*.c;*.h;*.hpp;*.rc|' +
+      'Delphi files (*.pas;*.dpr;*.dpk;*.inc;*.dfm)|*.pas;*.dpr;*.dpk;*.inc;*.dfm|' +
+      'C++Builder files (*.bpr;*.cpp;*.c;*.h;*.hpp;*.rc)|*.bpr;*.cpp;*.c;*.h;*.hpp;*.rc|' +
+      'Delphi projects (*.dpr;*.dpk;*.bpg)|*.dpr;*.dpk;*.bpg|Delphi units (*.pas)|*.pas|Any file (*.*)|*.*', Files) then
+{$ELSE}
     if BrowseFiles('', 'Delphi files (*.pas;*.dpr;*.dpk;*.inc;*.dfm)|*.pas;*.dpr;*.dpk;*.inc;*.dfm|' +
       'Delphi projects (*.dpr;*.dpk;*.bpg)|*.dpr;*.dpk;*.bpg|Delphi units (*.pas)|*.pas|Any file (*.*)|*.*', Files) then
+{$ENDIF}
       for I := 0 to Files.Count - 1 do OpenAny(Files[I]);
   finally
     Files.Free;
@@ -23523,9 +23545,34 @@ end;
 procedure TAppBuilder.ViewProjectSource(P: TSdProject);
 var
   Page: TEditorPage;
+  Main: string;
+{$IFDEF RAD6}
+  I: Integer;
+{$ENDIF}
 begin
   if P = nil then Exit;
-  Page := OpenFile(P.FileName, True);
+  Main := P.FileName;
+{$IFDEF RAD6}
+  { a C++Builder project: Project | View Source shows its main source, the .cpp the .bpr's
+    MAINSOURCE names (the .bpr itself is XML), else its first C++ source }
+  if P.IsCpp then
+  begin
+    Main := P.CppMacro('MAINSOURCE');
+    if Main <> '' then Main := ExpandFileName(ExtractFilePath(P.FileName) + Main);
+    if (Main = '') or not FileExistsU(Main) then
+    begin
+      Main := '';
+      for I := 0 to P.UnitCount - 1 do
+        if IsCppSource(P.Units[I].FileName) then
+        begin
+          Main := P.Units[I].FileName;
+          Break;
+        end;
+    end;
+    if Main = '' then Main := P.FileName;
+  end;
+{$ENDIF}
+  Page := OpenFile(Main, True);
   if Page <> nil then Page.ShowDesign(False);
 end;
 

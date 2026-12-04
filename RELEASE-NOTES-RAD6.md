@@ -14,8 +14,20 @@ name carries.
 - The start-up picture is the new RAD Studio image: the title over the white and blue panels, the 6 in the
   blue grid.
 - The version resource and *Help | About* now report **1.6.4.1**.
-- The IDE is rebuilt for the new picture; the modernized RTL/VCL, the BCB6 packages and the C++Builder 6
+- The IDE is rebuilt for the new picture and the fixes below; the modernized RTL/VCL, the BCB6 packages and the C++Builder 6
   patch are the same as 1.6.4.0.
+
+### Fixed
+
+- *File | New | Other*: the icons of the New items page are shown again. The 32 x 32 icon strip
+  (`icons32.bmp`) had not grown with the three icons 1.6.4.0 added, so the dialog showed none of
+  the items' icons.
+- *File | Open*: the dialog lists C++Builder's files - `.bpr`, `.cpp`, `.c`, `.h`, `.hpp` and `.rc` -
+  beside Delphi's.
+- *File | Open Project*: the dialog lists C++Builder projects (`.bpr`) beside Delphi's projects,
+  packages and groups.
+- *Project | View Source*: a C++Builder project opens its main C++ source (the `.bpr`'s
+  `MAINSOURCE`, such as `Project1.cpp`), as C++Builder 6 does, instead of the `.bpr`'s XML.
 
 ## [1.6.4.0] - 2026-12-04
 

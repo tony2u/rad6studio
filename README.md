@@ -15,7 +15,7 @@ Delphi/C++Builder IDE.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-1.6.4.1-setup.exe`
+`RADStudio-1.6.5.1-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -132,6 +132,21 @@ The modernized RTL/VCL and the BCB6 packages did not change in 1.6.4, so only th
 The C++ project model, the `bpr2mak` + `make` build, the C++ form designer and the TD32 debugger are
 unchanged.
 
+### What 1.6.5 adds
+
+RAD Studio now carries **d6studio 1.6.5.1** (d7studio 1.6.5.1)'s IDE changes as well: *Search | Find
+in Forms* finds the components of forms by their class (with *Descendants*), name and property values -
+as text, as the whole value or as a regular expression - in the active project, the project group, the
+open forms or a folder, and lists them in Search Results; a double click opens the form with the
+component selected. *Search | Replace in Forms* sets or removes a property, replaces the class of
+components or renames them by a pattern, the changes previewed in the Refactorings view. *Search |
+Structural Search* and *Structural Replace* find Pascal code by its structure, with placeholders for
+expressions, names and statements, saved patterns (.d6patterns files) and each pattern as an editor
+inspection. The code of the views and dialogs moved to units of their own; no feature changed with it.
+
+The modernized RTL/VCL and the BCB6 packages did not change in 1.6.5, so only the IDE was rebuilt.
+The C++ project model, the pr2mak + make build, the C++ form designer and the TD32 debugger are
+unchanged.
 ## What you get
 
 - **C++Builder 6 projects** - open and manage `.bpr` projects, add or remove C++ sources and
@@ -143,8 +158,8 @@ unchanged.
 - **C++ debugging** - breakpoints, stepping, Local Variables, Call Stack and Program Reset, reading
   the TD32 debug information C++Builder 6 writes.
 - **The RAD Studio IDE** - docked and tabbed views, the Scintilla code editor with code insight,
-  Error Insight, quick fixes, refactorings, history, code metrics, diagrams, light and dark themes,
-  and the familiar Delphi 6/C++Builder layout.
+  Error Insight, quick fixes, refactorings, Find and Replace in Forms, Structural Search and Replace,
+  history, code metrics, diagrams, light and dark themes, and the familiar Delphi 6/C++Builder layout.
 - **Profiler and diagnostics** - *Run | Profile*, the Profiler view with its call tree and flame
   graph, *View | Debug Windows | Diagnostic Tools* with process memory and CPU graphs, the
   Memory Leaks view and coverage.
@@ -200,7 +215,7 @@ Build the C++Builder 6 patch payload and the setup:
 
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` and compiles
-`installer\RAD6Studio.iss`, producing `dist\RADStudio-1.6.4.1-setup.exe`.
+`installer\RAD6Studio.iss`, producing `dist\RADStudio-1.6.5.1-setup.exe`.
 
 ## This repository
 

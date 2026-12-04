@@ -7,6 +7,27 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.6.5.1] - 2026-12-04
+
+RAD Studio is rebased onto **d6studio 1.6.5.1** (d7studio 1.6.5.1); [RELEASE-NOTES.md](RELEASE-NOTES.md)
+lists the shared changes: *Search | Find in Forms* and *Replace in Forms*, *Structural Search* and
+*Structural Replace* with saved patterns, the Search menu regrouped by reach, and the code of the views
+and dialogs in units of their own. Find in Forms and Structural Search read Pascal sources only
+(`.pas`, `.dfm`, `.dpr`, `.dpk`) so far; C++ forms and units are not searched yet.
+
+### Changed
+
+- The version resource and *Help | About* now report **1.6.5.1**; the repository and the setup carry
+  the same number.
+- The IDE is rebuilt for d6studio 1.6.5.1 with RAD Studio's `{$IFDEF RAD6}` changes kept; the
+  modernized RTL/VCL, the BCB6 packages and the C++Builder 6 patch are the same as 1.6.4.0.
+- The setup's payload and its documentation follow d6studio 1.6.5.1.
+
+### Fixed
+
+- *Tools | Import C++Builder 6 Settings*: the imported editor font and colours were put back to
+  D6 Studio's defaults when the IDE closed after the import.
+
 ## [1.6.4.1] - 2026-12-04
 
 ### Changed

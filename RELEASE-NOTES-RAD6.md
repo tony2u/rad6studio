@@ -7,6 +7,16 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.6.4.1] - 2026-12-04
+
+### Changed
+
+- The start-up picture is the new RAD Studio image: the title over the white and blue panels, the 6 in the
+  blue grid.
+- The version resource and *Help | About* now report **1.6.4.1**.
+- The IDE is rebuilt for the new picture; the modernized RTL/VCL, the BCB6 packages and the C++Builder 6
+  patch are the same as 1.6.4.0.
+
 ## [1.6.4.0] - 2026-12-04
 
 RAD Studio is rebased onto **d6studio 1.6.4.0** (d7studio 1.6.4.0); [RELEASE-NOTES.md](RELEASE-NOTES.md)

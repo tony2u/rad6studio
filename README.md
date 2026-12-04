@@ -15,7 +15,7 @@ Delphi/C++Builder IDE.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-1.6.4.0-setup.exe`
+`RADStudio-1.6.4.1-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -200,7 +200,7 @@ Build the C++Builder 6 patch payload and the setup:
 
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` and compiles
-`installer\RAD6Studio.iss`, producing `dist\RADStudio-1.6.4.0-setup.exe`.
+`installer\RAD6Studio.iss`, producing `dist\RADStudio-1.6.4.1-setup.exe`.
 
 ## This repository
 

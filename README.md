@@ -15,7 +15,7 @@ Delphi/C++Builder IDE.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-1.6.3.0-setup.exe`
+`RADStudio-1.6.4.0-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -114,6 +114,24 @@ not installed by this setup.
 The modernized RTL/VCL did not change in 1.6.3, so only the IDE was rebuilt. The C++ project model,
 the `bpr2mak` + `make` build, the C++ form designer and the TD32 debugger are unchanged.
 
+### What 1.6.4 adds
+
+RAD Studio now carries **d6studio 1.6.4.0** (d7studio 1.6.4.0)'s IDE changes as well: a Data
+Explorer that shows the project's database connections - the saved ones and those of its forms, ADO,
+dbExpress, InterBase Express and the BDE - with their tables, fields and procedures; SQL files that
+run on a connection, with a question before a statement that changes data, and completion of the
+connection's tables and their fields; the rows a query returns in a Query Results view, a page at a
+time, sorted by a column, copied or exported; and a table, field, procedure or connection dragged
+onto a form with its components. Every dialog now opens centred on the main window, also one opened
+from a floating view. The image editor has its drawing tools in a second tool bar with *Tool Options*
+at its end, its list of an icon's images at the left edge, and its colours as high as the palette. A
+designed form's title bar is the one the running program shows. Enter in a view's tree or list no
+longer beeps; the optional experts are in the shared sources but are not installed by this setup.
+
+The modernized RTL/VCL and the BCB6 packages did not change in 1.6.4, so only the IDE was rebuilt.
+The C++ project model, the `bpr2mak` + `make` build, the C++ form designer and the TD32 debugger are
+unchanged.
+
 ## What you get
 
 - **C++Builder 6 projects** - open and manage `.bpr` projects, add or remove C++ sources and
@@ -182,7 +200,7 @@ Build the C++Builder 6 patch payload and the setup:
 
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` and compiles
-`installer\RAD6Studio.iss`, producing `dist\RADStudio-1.6.3.0-setup.exe`.
+`installer\RAD6Studio.iss`, producing `dist\RADStudio-1.6.4.0-setup.exe`.
 
 ## This repository
 

@@ -7,6 +7,22 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.6.4.0] - 2026-12-04
+
+RAD Studio is rebased onto **d6studio 1.6.4.0** (d7studio 1.6.4.0); [RELEASE-NOTES.md](RELEASE-NOTES.md)
+lists the shared changes: the Data Explorer over ADO, dbExpress, InterBase Express and the BDE with
+its tables, fields, procedures and SQL files, the Query Results view, drag and drop onto a form,
+dialogs centred on the main window, the image editor's second tool bar and the designed form's
+program title bar.
+
+### Changed
+
+- The version resource and *Help | About* now report **1.6.4.0**.
+- The start-up picture is the new RAD Studio one, a single 450 x 300 image.
+- The IDE is rebuilt from the 1.6.4 sources. The modernized RTL/VCL and the BCB6 packages did not
+  change; the C++ project model, the `bpr2mak` + `make` build, the C++ form designer and the TD32
+  debugger are unchanged.
+
 ## [1.6.3.0] - 2026-12-04
 
 RAD Studio is rebased onto **d6studio 1.6.3.0** (d7studio 1.6.3.0); [RELEASE-NOTES.md](RELEASE-NOTES.md)

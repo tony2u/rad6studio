@@ -7,6 +7,18 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.6.3.0] - 2026-12-04
+
+RAD Studio is rebased onto **d6studio 1.6.3.0** (d7studio 1.6.3.0); [RELEASE-NOTES.md](RELEASE-NOTES.md)
+lists the shared changes: the Diagram tab's pointer zoom, floating views centred on their first
+float, the OTA key-binding hand-off and unnamed creators named after their unit.
+
+### Changed
+
+- The version resource and *Help | About* now report **1.6.3.0**.
+- The IDE is rebuilt from the 1.6.3 sources. The C++ project model, the `bpr2mak` + `make` build,
+  the C++ form designer and the TD32 debugger are unchanged.
+
 ## [1.6.2.0] - 2026-12-03
 
 RAD Studio is rebased onto **d6studio 1.6.1.1 → d7studio 1.6.2.0**; [RELEASE-NOTES.md](RELEASE-NOTES.md)

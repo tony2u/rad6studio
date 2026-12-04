@@ -15,7 +15,7 @@ Delphi/C++Builder IDE.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-1.6.2.0-setup.exe`
+`RADStudio-1.6.3.0-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -100,6 +100,20 @@ TW11SearchBox and a sample control; the AI assistant follows the project's `AGEN
 
 The modernized RTL/VCL did not change in 1.6.2; the IDE, the two experts and the Windows 11
 components were rebuilt. C++ projects keep the `bpr2mak` + `make` build and the gaps listed above.
+
+### What 1.6.3 adds
+
+RAD Studio now carries **d6studio 1.6.3.0** (d7studio 1.6.3.0)'s IDE changes as well: the Diagram
+tab's mouse pointer zooms with the diagram, a view that floats for the first time opens centred on
+the main window, an expert's key binding that hands a key on lets the IDE's own command run, and a
+data module, frame or form a creator makes without a name is named after its unit. The shared AI
+assistant gained saved chats, a review of its changes, slash commands and `@file`, Ask mode, its
+commands in the editors' menus and pictures; the optional experts are in the shared sources but are
+not installed by this setup.
+
+The modernized RTL/VCL did not change in 1.6.3, so only the IDE was rebuilt. The C++ project model,
+the `bpr2mak` + `make` build, the C++ form designer and the TD32 debugger are unchanged.
+
 ## What you get
 
 - **C++Builder 6 projects** - open and manage `.bpr` projects, add or remove C++ sources and
@@ -168,7 +182,7 @@ Build the C++Builder 6 patch payload and the setup:
 
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` and compiles
-`installer\RAD6Studio.iss`, producing `dist\RADStudio-1.6.2.0-setup.exe`.
+`installer\RAD6Studio.iss`, producing `dist\RADStudio-1.6.3.0-setup.exe`.
 
 ## This repository
 

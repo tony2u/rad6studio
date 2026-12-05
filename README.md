@@ -15,7 +15,7 @@ Delphi/C++Builder IDE.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-1.6.6.2-setup.exe`
+`RADStudio-1.6.6.3-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -167,6 +167,18 @@ packages, the patch and the headers were rebuilt from it. The IDE and the two ex
 The modernized RTL/VCL patch of the BCB6 setup carries the 1.6.5.1 changes and the `DropDownCount`
 fix. The optional experts remain in the shared sources but are not installed by this setup.
 
+### What 1.6.6.3 adds
+
+*File | New | Other* now has a **C++Builder** page beside Delphi's: C++Builder Application,
+C++ Console Application, C++ Dynamic-link Library, C++ Form, C++ Data Module and C++ Unit, each
+written as C++Builder 6's own templates (`.bpr`, `.cpp`, `.h`, `.dfm`); the Delphi page keeps the
+Pascal items. *New ... - Save Project As* defaults to the kind chosen - `C++Builder project (*.bpr)`
+for a C++ project, `Delphi project (*.dpr)` for a Delphi one - so a C++ project is not saved as a
+`.dpr` by mistake.
+
+The IDE's executable is now **`RAD6Studio.exe`** (with `RAD6Studio.map`), not `D6Studio.exe`, so it
+no longer shares its name with D6 Studio's.
+
 ### What 1.6.6.2 adds
 
 RAD Studio now carries **d6studio 1.6.6.2** (d7studio 1.6.6.2)'s IDE changes as well: a project's
@@ -258,7 +270,7 @@ Build the C++Builder 6 patch payload and the setup:
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` (the IDE from `work\p2\ide`
 and `cb6build.exe` from `work\cb6build`) and compiles `installer\RAD6Studio.iss`, producing
-`dist\RADStudio-1.6.6.2-setup.exe`.
+`dist\RADStudio-1.6.6.3-setup.exe`.
 
 ## This repository
 

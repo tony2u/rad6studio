@@ -7,6 +7,26 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.6.6.3] - 2026-12-05
+
+### Added
+
+- **C++Builder's New Items** - *File | New | Other* has a **C++Builder** page before Delphi's, with
+  C++Builder Application, C++ Console Application, C++ Dynamic-link Library, C++ Form, C++ Data
+  Module and C++ Unit. They write C++Builder 6's own templates (`.bpr`, `.cpp`, `.h`, `.dfm`); the
+  Delphi page keeps the Pascal items.
+
+### Changed
+
+- **Save Project As** defaults to the kind of project chosen: `C++Builder project (*.bpr)` and a
+  `Project1.bpr` name for a C++Builder project, `Delphi project (*.dpr)` and `Project1.dpr` for a
+  Delphi one (a package stays `*.dpk`), so a C++ project is not saved as a `.dpr` by mistake.
+- The IDE's executable is **`RAD6Studio.exe`** (with `RAD6Studio.map`), not `D6Studio.exe`, so it no
+  longer shares its name with D6 Studio's.
+- The version resource and *Help | About* now report **1.6.6.3**; the repository and the setup carry
+  the same number. The IDE and `cb6build.exe` were rebuilt; the modernized RTL/VCL and the BCB6
+  packages are the same as 1.6.6.2.
+
 ## [1.6.6.2] - 2026-12-05
 
 RAD Studio is rebased onto **d6studio 1.6.6.2** (d7studio 1.6.6.2); [RELEASE-NOTES.md](RELEASE-NOTES.md)

@@ -168,15 +168,29 @@ foreach ($u in $units) {
     # Build-RtlPackages.ps1 compiles it
     $stage = Join-Path $OutDir '_scratch\system'
     if (-not (Test-Path -LiteralPath $stage)) { New-Item -ItemType Directory -Path $stage -Force | Out-Null }
+    # System uses SysInit: it must be compiled from source with this System, not
+    # Borland's precompiled SysInit.dcu (Lib\Obj is on dcc32's own path)
+    Copy-Item -LiteralPath (Join-Path $SourceRoot 'SysInit.pas') -Destination $stage -Force
     # twice: -JPHNE writes System.hpp (it is in no .dpk, so nothing else makes
     # it) but its .obj carries the extra C++ records that make the library too
     # large for TLIB; -JPN writes the .obj Borland's library has, with the
     # System:: prefix on the symbols (-JP alone leaves it off when compiling
     # with -Y, and then every other object in rtl.lib is unresolved)
     foreach ($j in @('-JPHNE', '-JPN')) {
+      # the second compile must not see the SysInit.dcu of the first: it was
+      # compiled against that System interface (the two -J modes differ), and
+      # the release SysInit in _system is no better. Compile System without
+      # _system on the path, so dcc32 makes SysInit with this System.
+      Get-ChildItem -LiteralPath $stage -File -Filter '*.dcu' -ErrorAction SilentlyContinue |
+        Remove-Item -Force
+      # sources only: a precompiled SysInit (Borland's in Lib\Obj, the release
+      # one in _system) was compiled against another System.@RunError
+      $sysUnitDirs = @($SourceRoot, $stage) + @(Get-ChildItem -LiteralPath $SourceRoot -Recurse -Directory |
+        Select-Object -ExpandProperty FullName)
+      $sysUnitPath = $sysUnitDirs -join ';'
       Push-Location $stage
       try {
-        $argv = @('-B', '-Q', '-Y', ('-N' + $stage), ('-U' + $unitPath), ('-I' + $unitPath),
+        $argv = @('-B', '-Q', '-Y', ('-N' + $stage), ('-U' + $sysUnitPath), ('-I' + $sysUnitPath),
           ('-R' + $resPath)) + $flags + @($j, $pas)
         $r = Invoke-Dcc $argv
       }

@@ -15,7 +15,7 @@ Delphi/C++Builder IDE.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-1.6.6.3-setup.exe`
+`RADStudio-1.7.0.0-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -191,6 +191,25 @@ The IDE and the two experts were rebuilt; the modernized RTL/VCL patch (with the
 `DropDownCount` fix) is that of 1.6.6.1 in this build. The optional experts remain in the shared
 sources but are not installed by this setup.
 
+### What 1.7 adds
+
+RAD Studio now carries **d6studio 1.7.0.0** (d7studio 1.7.0.0)'s IDE changes as well: build events
+(*Project | Options | Build Events* runs pre-build and post-build commands with macros, their output
+in Messages, and a command that fails fails the compile; `cb6build` runs them for Delphi 6 projects);
+heap snapshots (*View | Analysis Windows | Heap Snapshots* takes a snapshot of what the program has
+allocated - by class, strings and other memory, and in FullDebugMode by the line that allocated it -,
+compares each one with the one before, and saves, opens and compares again); the file pages' Design tab
+comes before Code; compiling an installed package takes the forms that use it out of the designer and
+brings them back with the new build, unsaved changes kept, and uninstalling or switching off such a
+package offers to close those forms instead of refusing. Animations jump to their end when Windows'
+animation effects are off.
+
+The IDE, `cb6build` and the two experts were rebuilt against the new RTL/VCL. The modernized RTL/VCL now
+carries `System.HeapSnapshotProc`, which the memory manager - and `FastMM4` in FullDebugMode - uses to
+list its allocated blocks for the debugger; the BCB6 packages, the static libraries, the C++Builder 6
+patch (`Update4`) and the Delphi 6 patch (`Update2`) were rebuilt from the new sources. The optional
+experts remain in the shared sources but are not installed by this setup.
+
 ## What you get
 
 - **C++Builder 6 projects** - open and manage `.bpr` projects, add or remove C++ sources and
@@ -270,7 +289,7 @@ Build the C++Builder 6 patch payload and the setup:
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` (the IDE from `work\p2\ide`
 and `cb6build.exe` from `work\cb6build`) and compiles `installer\RAD6Studio.iss`, producing
-`dist\RADStudio-1.6.6.3-setup.exe`.
+`dist\RADStudio-1.7.0.0-setup.exe`.
 
 ## This repository
 

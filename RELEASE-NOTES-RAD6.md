@@ -7,6 +7,24 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.7.0.0] - 2026-12-05
+
+RAD Studio is rebased onto **d6studio 1.7.0.0** (d7studio 1.7.0.0); [RELEASE-NOTES.md](RELEASE-NOTES.md)
+lists the shared changes: build events, heap snapshots, the Design tab before Code, and the form
+designer taking packages' forms out and back when a package is compiled.
+
+### Changed
+
+- The version resource and *Help | About* now report **1.7.0.0**; the repository and the setup carry
+  the same number.
+- The IDE and `cb6build` were rebuilt for d6studio 1.7.0.0 with RAD Studio's `{$IFDEF RAD6}` changes
+  kept; the two experts are rebuilt from the shared sources.
+- The modernized RTL/VCL now carries `System.HeapSnapshotProc`, which the memory manager - and
+  `FastMM4` in FullDebugMode - uses to list its allocated blocks for the debugger. The BCB6 run-time
+  packages, compiled units, static libraries and C++ headers, the C++Builder 6 payload (`Update4`)
+  and the Delphi 6 patch (`Update2`) were rebuilt from the new sources; heap snapshots work for
+  programs built with either.
+
 ## [1.6.6.3] - 2026-12-05
 
 ### Added

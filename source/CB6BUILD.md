@@ -88,7 +88,7 @@ are `.bpr`, `.bpk` or Delphi `.dpr`/`.dpk` projects.
 | Code | Meaning |
 |---|---|
 | 0 | Every project was built and every test passed. |
-| 1 | A build failed (or a project or its configuration could not be read). |
+| 1 | A build failed - also a build event's command (or a project or its configuration could not be read). |
 | 2 | Every build succeeded, but a test failed, raised an exception or could not run. |
 | 3 | The command line is wrong, a file is missing, or no C++Builder 6 was found. |
 
@@ -139,6 +139,9 @@ Code Coverage Results), GitLab (`artifacts:reports`) and GitHub's test-report an
 - A C++Builder 6 project: the `.mak`, the object files, the `.res` files of its resource scripts and
   the program or package, where the project puts them.
 - The version's build number is never raised (*Auto-increment build number* is for the IDE only).
+- A Delphi 6 project's build events: `cb6build` runs its pre-build and post-build commands (*Project |
+  Options | Build Events*) as the IDE does, in the project's folder, their output in the log and their
+  errors as messages. A command that fails fails the build.
 - The test hosts, in RAD Studio's data folder; Run's debug information, beside RAD Studio's settings.
 
 ## Examples

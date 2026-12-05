@@ -962,8 +962,10 @@ begin
   OldVars := TStringList.Create;
   Keys := TStringList.Create;
   try
-    HasSource := not P.IsDefaults;
-    if HasSource then FTitle := 'Project Options for ' + ExtractFileName(P.ExeName)
+    { a C++Builder project's source is XML: the Forms and Application pages edit no source there }
+    HasSource := not P.IsDefaults and not P.IsCpp;
+    { a C++Builder project is not the default options even though its .bpr is no Pascal source }
+    if not P.IsDefaults then FTitle := 'Project Options for ' + ExtractFileName(P.ExeName)
     else FTitle := 'Default Project Options';
     { the Compiler, Compiler Messages, Linker, Directories/Conditionals and Build Events pages are the
       active build configuration's }
@@ -1182,7 +1184,9 @@ begin
     except
       on E: Exception do MessageBox(GetParentForm(Self).Handle, PChar('The icon cannot be used: ' + E.Message), PChar(FTitle), MB_OK or MB_ICONERROR);
     end;
-  { the project source: the forms it creates, the title and help file of the application }
+  { the project source: the forms it creates, the title and help file of the application (a
+    C++Builder project's .bpr is XML and stays as it is) }
+  if P.IsCpp then Exit;
   Src := DprSource;
   OldClasses := TStringList.Create;
   OldVars := TStringList.Create;

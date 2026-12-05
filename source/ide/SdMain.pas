@@ -2297,8 +2297,12 @@ type
     procedure RemoveProjectUnitOf(P: TSdProject; U: TProjectUnit);
     procedure ShowProjectOptionsOf(P: TSdProject; Page: Integer);
 {$IFDEF RAD6}
-    { Project | Options of a C++Builder project: the .bpr's macros }
-    procedure ShowCppOptions(P: TSdProject);
+    { Project | Options of a C++Builder project: the same dialog as a Delphi project's, with the
+      Directories/Conditionals and Packages pages' values taken from the .bpr's macros and written
+      back to them }
+    procedure SeedCppOptions(P: TSdProject);
+    procedure SyncCppOptions(P: TSdProject);
+    procedure SyncCppDefine(P: TSdProject; const Name: string; Add: Boolean);
 {$ENDIF}
     procedure ViewProjectSource(P: TSdProject);
     procedure OpenProjectUnit(U: TProjectUnit);
@@ -12257,6 +12261,8 @@ begin
   P := ActivePage;
   if (P <> nil) and P.CodeView then
     Result := P.Editor
+  else if (P <> nil) and P.HeaderView then
+    Result := P.HeaderEditor
   else
     Result := nil;
 end;
@@ -21860,14 +21866,13 @@ end;
 procedure TAppBuilder.ShowProjectOptionsOf(P: TSdProject; Page: Integer);
 var
   Src, Old, OldVersion: string;
+  Cpp: Boolean;
 begin
+  Cpp := (P <> nil) and P.IsCpp;
 {$IFDEF RAD6}
-  { a C++Builder project: its options are the .bpr's macros }
-  if (P <> nil) and P.IsCpp then
-  begin
-    ShowCppOptions(P);
-    Exit;
-  end;
+  { a C++Builder project shows the same pages as a Delphi one; its options that the .bpr keeps as
+    macros are put into the in-memory options first and taken back after OK }
+  if Cpp then SeedCppOptions(P);
 {$ENDIF}
   { Version Info shows the version resource the program gets (an expert may have changed it), and
     a change made there goes into the .res at once - a compile keeps the one the .res has }
@@ -21878,7 +21883,10 @@ begin
       on EInOutError do;
     end;
   OldVersion := VersionOptionsText(P);
-  if P <> nil then
+  { a C++Builder project's source is XML: the Forms and Application pages do not edit it }
+  if Cpp then
+    Src := ''
+  else if P <> nil then
     Src := SourceOf(P.FileName)
   else
     Src := '';
@@ -21894,8 +21902,14 @@ begin
   begin
     if VersionOptionsText(P) <> OldVersion then
       UpdateVersionInfo(P, False);
+    if Cpp then
+    begin
+{$IFDEF RAD6}
+      SyncCppOptions(P);
+{$ENDIF}
+    end
     { the Forms page edits the Application.CreateForm lines of the project source }
-    if Src <> Old then
+    else if Src <> Old then
       SetProjectSourceOf(P, Src);
     ConfigureCodeInsight;
     RefreshProjectTree; // the target platform is shown at the project
@@ -21904,71 +21918,62 @@ begin
 end;
 
 {$IFDEF RAD6}
-{ Project | Options of a C++Builder project: the .bpr macros that most decide a
-  build are edited here - the include and library paths, the defines (each
-  passed to bcc32) and the run-time packages. OK writes the .bpr. }
-procedure TAppBuilder.ShowCppOptions(P: TSdProject);
-const
-  MacroName: array[0..3] of string = ('INCLUDEPATH', 'LIBPATH', 'USERDEFINES', 'PACKAGES');
-  MacroCaption: array[0..3] of string =
-    ('Include path:', 'Library path:', 'Defines (;)', 'Packages (.bpi)');
-var
-  D: TForm;
-  E: array[0..3] of TEdit;
-  L: TLabel;
-  B: TButton;
-  I, Y: Integer;
+{ the values the .bpr keeps as macros, into the in-memory options the dialog shows }
+procedure TAppBuilder.SeedCppOptions(P: TSdProject);
 begin
-  D := TForm.CreateNew(Self);
-  try
-    D.Font.Assign(Font);
-    D.Caption := 'C++Builder Project Options - ' + ExtractFileName(P.FileName);
-    D.BorderStyle := bsDialog;
-    D.Position := poScreenCenter;
-    D.ClientWidth := 640;
-    D.ClientHeight := 54 + 4 * 30;
-    Y := 14;
-    for I := 0 to 3 do
-    begin
-      L := TLabel.Create(D);
-      L.Parent := D;
-      L.Left := 12;
-      L.Top := Y + 4;
-      L.Caption := MacroCaption[I];
-      E[I] := TEdit.Create(D);
-      E[I].Parent := D;
-      E[I].Left := 120;
-      E[I].Top := Y;
-      E[I].Width := D.ClientWidth - 134;
-      E[I].Text := P.CppMacro(MacroName[I]);
-      Inc(Y, 30);
-    end;
-    B := TButton.Create(D);
-    B.Parent := D;
-    B.Caption := 'OK';
-    B.ModalResult := mrOk;
-    B.Default := True;
-    B.Width := 84;
-    B.Left := D.ClientWidth - 196;
-    B.Top := Y + 10;
-    B := TButton.Create(D);
-    B.Parent := D;
-    B.Caption := 'Cancel';
-    B.ModalResult := mrCancel;
-    B.Cancel := True;
-    B.Width := 84;
-    B.Left := D.ClientWidth - 104;
-    B.Top := Y + 10;
-    if D.ShowModal = mrOk then
-    begin
-      for I := 0 to 3 do
-        if E[I].Text <> P.CppMacro(MacroName[I]) then
-          P.SetCppMacro(MacroName[I], E[I].Text);
-      RefreshProjectTree;
-    end;
-  finally
-    D.Free;
+  P.SetOptStr('Directories', 'IncludePath', P.CppMacro('INCLUDEPATH'));
+  P.SetOptStr('Directories', 'LibraryPath', P.CppMacro('LIBPATH'));
+  P.SetOptStr('Directories', 'Conditionals', P.CppMacro('USERDEFINES'));
+  P.SetOptStr('Directories', 'Packages', P.CppMacro('PACKAGES'));
+  P.SetOptInt('Directories', 'UsePackages', Ord(Trim(P.CppMacro('PACKAGES')) <> ''));
+end;
+
+{ ... and back: the four macros, and the runtime packages' switch - Use runtime
+  packages off clears PACKAGES and the USEPACKAGES/_RTLDLL defines, so the
+  program links the RTL statically, as C++Builder's own Project Options do }
+procedure TAppBuilder.SyncCppOptions(P: TSdProject);
+var
+  S: string;
+  Use: Boolean;
+begin
+  S := P.OptStr('Directories', 'IncludePath', '');
+  if S <> P.CppMacro('INCLUDEPATH') then P.SetCppMacro('INCLUDEPATH', S);
+  S := P.OptStr('Directories', 'LibraryPath', '');
+  if S <> P.CppMacro('LIBPATH') then P.SetCppMacro('LIBPATH', S);
+  S := P.OptStr('Directories', 'Conditionals', '');
+  if S <> P.CppMacro('USERDEFINES') then P.SetCppMacro('USERDEFINES', S);
+  Use := P.OptInt('Directories', 'UsePackages', 0) <> 0;
+  S := Trim(P.OptStr('Directories', 'Packages', ''));
+  if not Use then S := '';
+  if S <> P.CppMacro('PACKAGES') then P.SetCppMacro('PACKAGES', S);
+  SyncCppDefine(P, 'USEPACKAGES', Use);
+  SyncCppDefine(P, '_RTLDLL', Use);
+end;
+
+{ the ;-separated SYSDEFINES of the .bpr, with Name added or taken out }
+procedure TAppBuilder.SyncCppDefine(P: TSdProject; const Name: string; Add: Boolean);
+var
+  Defs, S, Item: string;
+  I, J: Integer;
+  Found: Boolean;
+begin
+  Defs := P.CppMacro('SYSDEFINES');
+  S := '';
+  Found := False;
+  I := 1;
+  while I <= Length(Defs) do
+  begin
+    while (I <= Length(Defs)) and (Defs[I] = ';') do Inc(I);
+    J := I;
+    while (J <= Length(Defs)) and (Defs[J] <> ';') do Inc(J);
+    Item := Trim(Copy(Defs, I, J - I));
+    if SameText(Item, Name) then Found := True
+    else if Item <> '' then S := S + Item + ';';
+    I := J;
   end;
+  if Add and not Found then S := S + Name + ';';
+  if (S <> '') and (S[Length(S)] = ';') then SetLength(S, Length(S) - 1);
+  if S <> Defs then P.SetCppMacro('SYSDEFINES', S);
 end;
 {$ENDIF}
 

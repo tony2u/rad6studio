@@ -234,7 +234,7 @@ type
   end;
 
   { the views of a page, under its tabs in this order }
-  TPageViewKind = (pvCode, pvDesign, pvDiagram, pvPreview, pvHistory);
+  TPageViewKind = (pvCode, pvHeader, pvDesign, pvDiagram, pvPreview, pvHistory);
 
   { what entering a view did: it is to be shown; the code is to be shown in its place (the designer
     could not be made); nothing is to change (the form shows on another page) }
@@ -308,6 +308,8 @@ type
     FPageBar: TSdPageBar;            // the page's tool bar (SdPageBar)
     FCodeArea: TWinControl;          // the code view: the slot
     FSlot: TSciSlot;                 // where the editor is shown
+    FHeaderEditor: TSciEdit;         // a C++Builder source's header, shown in the code's slot
+    FHeaderLoaded: Boolean;          // the header was read (the tab may have been shown)
     FViewTabs: TSdTabStrip;          // the tabs of the views (themed tabs, as the dock's)
     FViews: array[TPageViewKind] of TPageView;
     FView: TPageViewKind;            // the view shown
@@ -415,6 +417,19 @@ type
     function GetBookmarkName(N: Integer): string;
     procedure SetBookmarkName(N: Integer; const Value: string);
     procedure UpdateViewTabs;
+    procedure AddViewTabs(Tabs: TStrings);
+    { a C++Builder source's header: read when its tab is first shown, saved with the page }
+    function GetHeaderFile: string;
+    procedure EnsureHeaderLoaded;
+    procedure ResetHeader;
+    procedure SaveHeader;
+    function HeaderText: string;
+    procedure SetHeaderText(const S: string);
+    function HeaderModified: Boolean;
+    function GetHeaderView: Boolean;
+    procedure HeaderEditorModified(Sender: TObject; ModType, Position, Len, LinesAdded: Integer);
+    procedure HeaderEditorSavePoint(Sender: TObject);
+    procedure HeaderEditorUpdateUI(Sender: TObject; Updated: Integer);
     procedure ShowView(TakeFocus: Boolean);
     { the form has changes not saved (its text, the designer's) }
     function FormChanged: Boolean;
@@ -835,6 +850,10 @@ type
     property Untitled: Boolean read FUntitled;
     property Editor: TSciEdit read FEditor;
     property Slot: TSciSlot read FSlot;
+    { a C++Builder source's header (.h) and the view that shows it }
+    property HeaderEditor: TSciEdit read FHeaderEditor;
+    property HeaderFile: string read GetHeaderFile;
+    property HeaderView: Boolean read GetHeaderView;
     property Designer: TFormDesigner read FDesigner;
     property HasForm: Boolean read FHasForm;
     property View: TPageViewKind read FView;
@@ -980,6 +999,18 @@ type
     procedure ArrangeBar; override;
   end;
 
+  { a C++Builder source's header (.h), beside the source under its own tab }
+  THeaderPageView = class(TPageView)
+  public
+    function Tab: string; override;
+    function Available: Boolean; override;
+    function Control: TControl; override;
+    procedure Activate(TakeFocus, Active: Boolean); override;
+    procedure TextReplaced(FromDisk: Boolean); override;
+    procedure Renamed; override;
+    procedure OptionsChanged; override;
+  end;
+
   TDesignPageView = class(TPageView)
   public
     function Tab: string; override;
@@ -1047,11 +1078,8 @@ type
   end;
 
 const
-  PageViewClasses: array[TPageViewKind] of TPageViewClass = (TCodePageView, TDesignPageView,
+  PageViewClasses: array[TPageViewKind] of TPageViewClass = (TCodePageView, THeaderPageView, TDesignPageView,
     TDiagramPageView, TPreviewPageView, THistoryPageView);
-  { the tabs below the page from left to right: the designed form first }
-  PageViewTabOrder: array[0 .. Ord(High(TPageViewKind))] of TPageViewKind = (pvDesign, pvCode, pvDiagram, pvPreview,
-    pvHistory);
 procedure TViewFrame.CreateParams(var Params: TCreateParams);
 begin
   inherited CreateParams(Params);
@@ -1399,6 +1427,12 @@ var
   Bytes: string;
   E: TSdEncoding;
 begin
+  { the header tab's text, with its unsaved changes, when it is open }
+  if FPage.FHeaderLoaded then
+  begin
+    Result := FPage.FHeaderEditor.GetText;
+    Exit;
+  end;
   Result := '';
   if not FileExistsU(CppHeaderFile) then Exit;
   Bytes := ReadFileU(CppHeaderFile);
@@ -1407,7 +1441,9 @@ begin
 end;
 
 { the header written again, in the encoding it had (a BOM or another code page
-  stays); the IDE's text is UTF-8, the file's bytes as its encoding makes them }
+  stays); the IDE's text is UTF-8, the file's bytes as its encoding makes them.
+  While the header tab is open the change goes into its editor and is saved with
+  the page. }
 procedure TPageBridge.SetCppHeaderText(const S: string);
 var
   Raw, Data: string;
@@ -1415,6 +1451,11 @@ var
   Lost: Boolean;
   FS: TFileStream;
 begin
+  if FPage.FHeaderLoaded then
+  begin
+    FPage.SetHeaderText(S);
+    Exit;
+  end;
   if (S = '') or not FileExistsU(CppHeaderFile) then Exit;
   Raw := ReadFileU(CppHeaderFile);
   E := FileEncoding(CppHeaderFile, Raw);
@@ -1935,6 +1976,11 @@ begin
   FSlot.Parent := FCodeArea;
   FSlot.Align := alClient;
   FSlot.Edit := FEditor;
+  { the header of a C++Builder source: its own editor, shown in the code's slot under its tab }
+  FHeaderEditor := TSciEdit.Create(Self);
+  FHeaderEditor.OnModified := HeaderEditorModified;
+  FHeaderEditor.OnSavePointChange := HeaderEditorSavePoint;
+  FHeaderEditor.OnUpdateUI := HeaderEditorUpdateUI;
   FEditor.OnCharAdded := EditorCharAdded;
   FEditor.OnUpdateUI := EditorUpdateUI;
   FEditor.OnViewApplied := EditorViewApplied;
@@ -2391,6 +2437,7 @@ var
   Dfm, N, C: string;
   E: TSdEncoding;
 begin
+  ResetHeader;
   FFileName := ExpandPathU(AFileName);
   FUntitled := False;
   FFileSystem := '';
@@ -2494,6 +2541,7 @@ end;
 procedure TEditorPage.TakeText(const AFileName, AFileSystem, Text: string; E: TSdEncoding;
   RO: Boolean; Age: Integer; Binary: Boolean);
 begin
+  ResetHeader;
   FFileName := AFileName;
   FUntitled := False;
   FFileSystem := AFileSystem;
@@ -2522,6 +2570,7 @@ var
   FS: TSdPageFileSystem;
   RO: Boolean;
 begin
+  ResetHeader;
   if AFileSystem <> '' then
   begin
     FS := NeedPageFileSystem(AFileSystem);
@@ -2700,6 +2749,7 @@ procedure TEditorPage.NewFile(const AFileName, Source, DfmText: string; Named: B
 var
   N, C: string;
 begin
+  ResetHeader;
   FFileName := AFileName;
   FUntitled := not Named;
   if Named then
@@ -2736,7 +2786,7 @@ end;
 
 function TEditorPage.SourceModified: Boolean;
 begin
-  Result := FEditor.Modified or FEncodingChanged or FUntitled or FMarked;
+  Result := FEditor.Modified or FEncodingChanged or FUntitled or FMarked or HeaderModified;
 end;
 
 procedure TEditorPage.MarkModified;
@@ -3236,6 +3286,7 @@ begin
       FKeptVersion := FTextVersion;
     end;
     FEditor.SaveDone;
+    SaveHeader;
     if FFileSystem = '' then FFileStamp := FileStampU(FFileName);
     FFormModified := False;
     FFormNew := False;
@@ -3674,12 +3725,10 @@ end;
 procedure TEditorPage.UpdateViewTabs;
 var
   Tabs: TStringList;
-  I: Integer;
 begin
   Tabs := TStringList.Create;
   try
-    for I := Low(PageViewTabOrder) to High(PageViewTabOrder) do
-      if FViews[PageViewTabOrder[I]].Available then Tabs.Add(FViews[PageViewTabOrder[I]].Tab);
+    AddViewTabs(Tabs);
     if not Tabs.Equals(FViewTabs.Tabs) then
     begin
       FViewTabs.Tabs.Assign(Tabs);
@@ -3691,6 +3740,35 @@ begin
     Tabs.Free;
   end;
   ApplyNavigationBar;
+end;
+
+{ the tabs below the page: a C++Builder source shows its .cpp, its .h and then Design; a
+  Pascal unit Design first, as in Delphi }
+procedure TEditorPage.AddViewTabs(Tabs: TStrings);
+
+  procedure Add(Kind: TPageViewKind);
+  begin
+    if FViews[Kind].Available then Tabs.Add(FViews[Kind].Tab);
+  end;
+
+begin
+  if IsCpp then
+  begin
+    Add(pvCode);
+    Add(pvHeader);
+    Add(pvDesign);
+    Add(pvDiagram);
+    Add(pvPreview);
+    Add(pvHistory);
+  end
+  else
+  begin
+    Add(pvDesign);
+    Add(pvCode);
+    Add(pvDiagram);
+    Add(pvPreview);
+    Add(pvHistory);
+  end;
 end;
 
 procedure TEditorPage.ViewTabsChanged;
@@ -6272,7 +6350,9 @@ end;
 
 function TCodePageView.Tab: string;
 begin
-  Result := CodeTab;
+  { a C++Builder source's tab names its file (Unit1.cpp), as C++Builder does }
+  if FPage.IsCpp then Result := ExtractFileName(FPage.FFileName)
+  else Result := CodeTab;
 end;
 
 function TCodePageView.Available: Boolean;
@@ -6288,6 +6368,8 @@ end;
 { the editor takes the keyboard whenever the page's form is active }
 procedure TCodePageView.Activate(TakeFocus, Active: Boolean);
 begin
+  { the code's slot: the source, not a header that was shown before }
+  if FPage.FSlot.Edit <> FPage.FEditor then FPage.FSlot.Edit := FPage.FEditor;
   if FPage.FEditor.CanFocus and Active then FPage.FEditor.SetFocus;
 end;
 
@@ -6299,6 +6381,140 @@ begin
   else if FPage.IsSql then Nav := IDE.SqlBar
   else Nav := nil;
   FPage.FPageBar.Arrange([IDE.ZoomBar, IDE.UndoBar, IDE.CodeBar, Nav, IDE.MinimapBar], Nav);
+end;
+
+{ a C++Builder source's header: the file name under the tab, the editor in its own slot }
+
+function THeaderPageView.Tab: string;
+begin
+  Result := ExtractFileName(FPage.HeaderFile);
+  if Result = '' then Result := 'Header';
+end;
+
+function THeaderPageView.Available: Boolean;
+begin
+  Result := FPage.IsCpp and FileExistsU(FPage.HeaderFile);
+end;
+
+function THeaderPageView.Control: TControl;
+begin
+  { the header shows in the code's slot, under the same area }
+  Result := FPage.FCodeArea;
+end;
+
+procedure THeaderPageView.Activate(TakeFocus, Active: Boolean);
+begin
+  FPage.EnsureHeaderLoaded;
+  if FPage.FHeaderLoaded then FPage.FSlot.Edit := FPage.FHeaderEditor;
+  if FPage.FHeaderEditor.CanFocus and Active then FPage.FHeaderEditor.SetFocus;
+end;
+
+procedure THeaderPageView.TextReplaced(FromDisk: Boolean);
+begin
+  if FromDisk then FPage.ResetHeader;
+end;
+
+procedure THeaderPageView.Renamed;
+begin
+  FPage.ResetHeader;
+end;
+
+procedure THeaderPageView.OptionsChanged;
+begin
+  if not Available then
+  begin
+    if IsShown then FPage.ShowPageView(pvCode, False);
+    Exit;
+  end;
+  if FPage.FHeaderLoaded then FPage.FHeaderEditor.ApplyOptions;
+end;
+
+{ ---------------------------------------------------------------- the header }
+
+function TEditorPage.GetHeaderFile: string;
+begin
+  Result := ChangeFileExt(FFileName, '.h');
+end;
+
+function TEditorPage.GetHeaderView: Boolean;
+begin
+  Result := FView = pvHeader;
+end;
+
+procedure TEditorPage.EnsureHeaderLoaded;
+var
+  H: string;
+begin
+  if FHeaderLoaded then Exit;
+  H := HeaderFile;
+  if not FileExistsU(H) then Exit;
+  FHeaderEditor.SetLanguageFromFile(H);
+  FHeaderEditor.ApplyOptions;
+  FHeaderEditor.LoadFromFile(H);
+  FHeaderLoaded := True;
+  FHeaderEditor.Sci(SCI_SETSAVEPOINT);
+end;
+
+procedure TEditorPage.ResetHeader;
+begin
+  if FHeaderEditor = nil then Exit;
+  FHeaderLoaded := False;
+  FHeaderEditor.LoadFromString('');
+  { the slot was showing it: the source comes back }
+  if FView = pvHeader then
+  begin
+    FSlot.Edit := FEditor;
+    ShowPageView(pvCode, False);
+  end;
+end;
+
+function TEditorPage.HeaderText: string;
+begin
+  if FHeaderLoaded then Result := FHeaderEditor.GetText else Result := '';
+end;
+
+procedure TEditorPage.SetHeaderText(const S: string);
+begin
+  EnsureHeaderLoaded;
+  if not FHeaderLoaded then Exit;
+  if FHeaderEditor.GetText <> S then
+  begin
+    FHeaderEditor.SetText(S);
+    if IDE <> nil then IDE.PageChanged(Self);
+  end;
+end;
+
+function TEditorPage.HeaderModified: Boolean;
+begin
+  Result := FHeaderLoaded and FHeaderEditor.Modified;
+end;
+
+procedure TEditorPage.SaveHeader;
+var
+  Bytes: string;
+begin
+  if not HeaderModified then Exit;
+  if FFileSystem <> '' then Exit;
+  HistoryBeforeWrite(HeaderFile, FHeaderEditor.Encoding);
+  Bytes := FHeaderEditor.SaveToFile(HeaderFile);
+  HistoryWritten(HeaderFile, Bytes, FHeaderEditor.Encoding, hkSaved);
+  FHeaderEditor.SaveDone;
+  FHeaderEditor.Sci(SCI_SETSAVEPOINT);
+end;
+
+procedure TEditorPage.HeaderEditorModified(Sender: TObject; ModType, Position, Len, LinesAdded: Integer);
+begin
+  if IDE <> nil then IDE.PageChanged(Self);
+end;
+
+procedure TEditorPage.HeaderEditorSavePoint(Sender: TObject);
+begin
+  if IDE <> nil then IDE.PageChanged(Self);
+end;
+
+procedure TEditorPage.HeaderEditorUpdateUI(Sender: TObject; Updated: Integer);
+begin
+  if IDE <> nil then IDE.PageChanged(Self);
 end;
 
 { the form designer of a unit with a form; the form shown as text on another page is shown there }

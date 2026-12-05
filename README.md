@@ -15,7 +15,7 @@ Delphi/C++Builder IDE.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-1.7.0.0-setup.exe`
+`RADStudio-1.7.0.1-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -210,6 +210,18 @@ list its allocated blocks for the debugger; the BCB6 packages, the static librar
 patch (`Update4`) and the Delphi 6 patch (`Update2`) were rebuilt from the new sources. The optional
 experts remain in the shared sources but are not installed by this setup.
 
+### What 1.7.0.1 adds
+
+- **Project options for C++Builder projects** - *Project | Options* now shows the same pages as a
+  Delphi project's dialog (Forms, Application, Compiler, Compiler Messages, Linker,
+  Directories/Conditionals, Build Events, Version Info, Packages) instead of the small four-field
+  window. The Directories/Conditionals page's include and library paths and its defines, and the
+  Packages page's run-time packages, are read from and written back to the `.bpr`'s macros;
+  *Use runtime packages* off clears `PACKAGES` and the `USEPACKAGES`/`_RTLDLL` defines, so the
+  program links the RTL statically.
+- **The header beside a C++ unit** - a C++ source's view tabs now name its file (`Unit1.cpp`), with
+  `Unit1.h` between it and *Design*; the header is shown, edited and saved in the same window.
+
 ## What you get
 
 - **C++Builder 6 projects** - open and manage `.bpr` projects, add or remove C++ sources and
@@ -289,7 +301,7 @@ Build the C++Builder 6 patch payload and the setup:
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` (the IDE from `work\p2\ide`
 and `cb6build.exe` from `work\cb6build`) and compiles `installer\RAD6Studio.iss`, producing
-`dist\RADStudio-1.7.0.0-setup.exe`.
+`dist\RADStudio-1.7.0.1-setup.exe`.
 
 ## This repository
 

@@ -7,6 +7,19 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.7.0.1] - 2026-12-05
+
+### Fixed
+
+- **Project | Options of a C++Builder project** - the window is the same as a Delphi project's
+  (Forms, Application, Compiler, Compiler Messages, Linker, Directories/Conditionals, Build Events,
+  Version Info, Packages), not the small four-field dialog. The include and library paths, the
+  defines and the run-time packages are read from and written to the `.bpr`'s macros; *Use runtime
+  packages* off clears `PACKAGES` and the `USEPACKAGES`/`_RTLDLL` defines, so the program links the
+  RTL statically.
+- **A C++ unit's header tab** - the view tabs name the source (`Unit1.cpp`) and show `Unit1.h`
+  between it and *Design*; the header's text is shown, edited and saved in the same window.
+
 ## [1.7.0.0] - 2026-12-05
 
 RAD Studio is rebased onto **d6studio 1.7.0.0** (d7studio 1.7.0.0); [RELEASE-NOTES.md](RELEASE-NOTES.md)

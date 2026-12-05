@@ -3,7 +3,7 @@ object ImportDelphiDlg: TImportDelphiDlg
   Top = 120
   BorderIcons = [biSystemMenu]
   BorderStyle = bsDialog
-  Caption = 'Import Delphi 6 Settings'
+  Caption = 'Import C++Builder 6 Settings'
   ClientHeight = 531
   ClientWidth = 560
   Color = clWindow
@@ -25,9 +25,9 @@ object ImportDelphiDlg: TImportDelphiDlg
     Height = 30
     AutoSize = False
     Caption =
-      'Delphi 6'#39's values replace RAD Studio'#39's; tools and history lists a' +
+      'C++Builder 6'#39's values replace RAD Studio'#39's; tools and history lists a' +
       're merged. Packages, experts, library, palette and templates are ' +
-      'shared with Delphi 6.'
+      'shared with C++Builder 6.'
     WordWrap = True
   end
   object gbParts: TGroupBox

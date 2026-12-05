@@ -7,6 +7,14 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.7.0.2] - 2026-12-05
+
+### Fixed
+
+- **Import settings** - the dialog offered at the first start, the *Tools | Import C++Builder 6
+  Settings* command and the dialog's note name C++Builder 6 and RAD Studio, not Delphi 6 and
+  D6 Studio.
+
 ## [1.7.0.1] - 2026-12-05
 
 ### Fixed

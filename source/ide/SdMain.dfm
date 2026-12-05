@@ -14966,8 +14966,8 @@ object AppBuilder: TAppBuilder
     end
     object aImportDelphiSettings: TAction
       Category = 'Tools'
-      Caption = '&Import Delphi 7 Settings...'
-      Hint = 'Import the settings of Delphi 7 that RAD Studio keeps apart'
+      Caption = '&Import C++Builder 6 Settings...'
+      Hint = 'Import the settings of C++Builder 6 that RAD Studio keeps apart'
       ImageIndex = 257
       OnExecute = ActTools
     end

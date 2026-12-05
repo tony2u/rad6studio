@@ -2330,7 +2330,7 @@ var
 implementation
 
 uses
-  ShlObj, WindowsEx, SdDbgTD32, SdCompInfoDlg, SdNewItemsDlg, SdNewThreadDlg, SdCppNew,
+  ShlObj, WindowsEx, SdDbgTD32, SdCompInfoDlg, SdNewItemsDlg, SdNewThreadDlg, SdCppNew, SdTarget,
   SdPrintDlg, SdPasLex, SdDfmText, SdWatchEditDlg, TypInfo, FileCtrl, CommCtrl, PropertyCategories,
   SdFormatter, SdFormatterOptions, ToolsAPI, SdOtaModules, SdOtaServices,
   SdOtaDesktop, SdOtaCodeInsight, SdOtaEditWindow, SdDesignMenus, SdHints, Dialogs, SdUpdateDlg,
@@ -6568,7 +6568,8 @@ begin
   LoadOptionsState;
   FTodo.Load(Settings);
   if Imported then
-    OfferRestart('Delphi 6''s settings are imported: D6 Studio uses them when it starts again. Restart now?');
+    OfferRestart(DelphiProductName + '''s settings are imported: ' + StudioProductName +
+      ' uses them when it starts again. Restart now?');
 end;
 
 procedure TAppBuilder.OfferImportAtFirstStart;
@@ -6582,9 +6583,10 @@ begin
   SaveSettings;
   { the test instance is never asked: its settings are the tests' }
   if GetEnvironmentVariable('D6S_HOME') <> '' then Exit;
-  if MessageBox(Handle, 'Import the settings of Delphi 6 that D6 Studio keeps apart - its options, colours, ' +
-    'key mapping, Tools menu and history?'#13#10#13#10'Tools | Import Delphi 6 Settings does it later too.',
-    AppTitle, MB_YESNO or MB_ICONQUESTION) = IDYES then
+  if MessageBox(Handle, PChar('Import the settings of ' + DelphiProductName + ' that ' + StudioProductName +
+    ' keeps apart - its options, colours, key mapping, Tools menu and history?'#13#10#13#10'Tools | Import ' +
+    DelphiProductName + ' Settings does it later too.'),
+    PChar(AppTitle), MB_YESNO or MB_ICONQUESTION) = IDYES then
     ImportDelphiSettings;
 end;
 

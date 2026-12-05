@@ -1335,6 +1335,9 @@ type
     procedure ActNewApp(Sender: TObject);
 {$IFDEF RAD6}
     procedure ActNewCppApp(Sender: TObject);
+    { the New Items C++Builder page's console application and DLL }
+    procedure ActNewCppConsole(Sender: TObject);
+    procedure ActNewCppDll(Sender: TObject);
     { the File | New item of the C++Builder application: made here, so that the
       Delphi 6 build's .dfm stays as it is }
     procedure AddCppNewItem;
@@ -18029,6 +18032,36 @@ begin
     NewCppApplication(FileName);
 end;
 
+{ a console application of C++Builder 6's Console Wizard: the .bpr (no VCL)
+  and the project's .cpp, then the project open }
+procedure TAppBuilder.ActNewCppConsole(Sender: TObject);
+var
+  FileName, ProjName, Dir: string;
+begin
+  if AskNewProject('C++ Console Application', 'bpr', FileName, ProjName) then
+  begin
+    Dir := ExtractFilePath(FileName);
+    WriteCppConsoleApplication(Dir, ProjName);
+    NewCppProjectRes(Dir + ProjName + '.bpr');
+    OpenProject(Dir + ProjName + '.bpr', FNewProjectMode);
+  end;
+end;
+
+{ a DLL of C++Builder 6's DLL Wizard: the .bpr and the project's .cpp (with
+  DllEntryPoint), then the project open }
+procedure TAppBuilder.ActNewCppDll(Sender: TObject);
+var
+  FileName, ProjName, Dir: string;
+begin
+  if AskNewProject('C++ Dynamic-link Library', 'bpr', FileName, ProjName) then
+  begin
+    Dir := ExtractFilePath(FileName);
+    WriteCppDllApplication(Dir, ProjName);
+    NewCppProjectRes(Dir + ProjName + '.bpr');
+    OpenProject(Dir + ProjName + '.bpr', FNewProjectMode);
+  end;
+end;
+
 procedure TAppBuilder.AddCppNewItem;
 var
   A: TAction;
@@ -18292,9 +18325,32 @@ begin
         MB_OK or MB_ICONINFORMATION);
       Exit;
     end;
+{$IFDEF RAD6}
+    if (It.Kind in [nkCppForm, nkCppDataModule, nkCppUnit]) and
+      ((FProject = nil) or not FProject.IsCpp) then
+    begin
+      MessageBox(Handle, PChar(It.Name + ' needs an open C++Builder project: open or create one first.'),
+        'New Items', MB_OK or MB_ICONINFORMATION);
+      Exit;
+    end;
+{$ENDIF}
     case It.Kind of
       nkWizard:
         OtaExecuteWizard(It.Wizard); // an expert's repository wizard
+{$IFDEF RAD6}
+      nkCppApplication:
+        ActNewCppApp(nil);
+      nkCppConsole:
+        ActNewCppConsole(nil);
+      nkCppDll:
+        ActNewCppDll(nil);
+      nkCppForm:
+        ActNewForm(FileNewVclFormCommand);
+      nkCppDataModule:
+        ActNewForm(FileNewVclDataModuleCommand);
+      nkCppUnit:
+        ActNewUnit(nil);
+{$ENDIF}
       nkApplication:
         ActNewApp(FileNewVclApplicationCommand);
       nkConsole:
@@ -18755,25 +18811,35 @@ begin
 end;
 
 {$IFDEF RAD6}
-{ File | New | Form of an open C++Builder project: the unit's .h/.cpp/.dfm from
-  the C++ templates, its line in the .bpr, then the unit open in the editor }
+{ File | New | Form or Data Module of an open C++Builder project: the unit's
+  .h/.cpp/.dfm from the C++ templates, its line in the .bpr, then the unit open
+  in the editor }
 procedure TAppBuilder.NewCppForm(Sender: TObject);
 var
   Dir, UnitName, FormName, ClassName: string;
   U: TProjectUnit;
 begin
-  if Sender <> FileNewVclFormCommand then
+  if (Sender <> FileNewVclFormCommand) and (Sender <> FileNewVclDataModuleCommand) then
   begin
-    { the data module and the frame of a C++ project have no template yet }
-    MessageBox(Handle, PChar('A C++Builder project has forms only so far.'), AppTitle,
+    { the frame of a C++ project has no template yet }
+    MessageBox(Handle, PChar('A C++Builder project has forms and data modules so far.'), AppTitle,
       MB_OK or MB_ICONINFORMATION);
     Exit;
   end;
   Dir := FProject.OutputDir;
   UnitName := UniqueUnitName('Unit');
-  FormName := UniqueRootName('Form');
-  ClassName := 'T' + FormName;
-  WriteCppFormUnit(Dir, UnitName, FormName, ClassName);
+  if Sender = FileNewVclDataModuleCommand then
+  begin
+    FormName := UniqueRootName('DataModule');
+    ClassName := 'T' + FormName;
+    WriteCppDataModuleUnit(Dir, UnitName, FormName, ClassName);
+  end
+  else
+  begin
+    FormName := UniqueRootName('Form');
+    ClassName := 'T' + FormName;
+    WriteCppFormUnit(Dir, UnitName, FormName, ClassName);
+  end;
   FProject.AddCppUnit(UnitName, FormName);
   RefreshProjectTree;
   U := FProject.FindUnit(Dir + UnitName + '.cpp');

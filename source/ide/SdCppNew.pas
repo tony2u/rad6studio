@@ -10,14 +10,15 @@
 unit SdCppNew;
 
 { RAD Studio - the files of a new C++Builder application: the .bpr, the
-  project's .cpp (WinMain), and one VCL form unit (.h, .cpp, .dfm).
+  project's .cpp (WinMain), and one VCL form unit (.h, .cpp, .dfm); a console
+  application and a DLL (their .bpr and main .cpp), and a data module unit.
 
   The templates are the ones C++Builder 6 writes for File | New | Application,
   with the project and unit names replaced. They are plain ASCII: bcc32 5.6
   reads the system code page unless the source has a BOM or a #pragma.
 
-  WriteCppApplication is the whole writer, so the IDE and the tests make the
-  same files. }
+  The writers are the whole writers, so the IDE and the tests make the same
+  files. }
 
 interface
 
@@ -36,6 +37,20 @@ procedure WriteCppFormUnit(const Dir, UnitName, FormName, ClassName: string);
 procedure WriteCppPlainUnit(const Dir, UnitName: string);
 function CppPlainHeader(const UnitName: string): string;
 function CppPlainSource(const UnitName: string): string;
+
+{ writes <Dir><ProjName>.bpr and <ProjName>.cpp: a console application (no
+  VCL), as C++Builder 6's Console Wizard makes it }
+procedure WriteCppConsoleApplication(const Dir, ProjName: string);
+{ writes <Dir><ProjName>.bpr and <ProjName>.cpp: a DLL, as C++Builder 6's DLL
+  Wizard makes it }
+procedure WriteCppDllApplication(const Dir, ProjName: string);
+
+{ writes <Dir><UnitName>.h/.cpp/.dfm: a data module of an open project (the
+  .bpr is added to by TSdProject.AddCppUnit) }
+procedure WriteCppDataModuleUnit(const Dir, UnitName, ModuleName, ClassName: string);
+function CppDataModuleHeader(const UnitName, ModuleName, ClassName: string): string;
+function CppDataModuleSource(const UnitName, ModuleName, ClassName: string): string;
+function CppDataModuleDfm(const ModuleName, ClassName: string): string;
 
 (* the texts, for the tests and for later code generation *)
 function CppProjectBpr(const ProjName, UnitName: string): string;
@@ -245,6 +260,214 @@ begin
     'end'#13#10;
 end;
 
+{ a console application: no VCL, no packages, c0x32.obj and the static RTL }
+function CppConsoleBpr(const ProjName: string): string;
+begin
+  Result :=
+    '<?xml version=''1.0'' encoding=''utf-8'' ?>'#13#10 +
+    '<!-- C++Builder XML Project - made by RAD Studio -->'#13#10 +
+    '<PROJECT>'#13#10 +
+    '  <MACROS>'#13#10 +
+    '    <VERSION value="BCB.06.00"/>'#13#10 +
+    '    <PROJECT value="' + ProjName + '.exe"/>'#13#10 +
+    '    <OBJFILES value="' + ProjName + '.obj"/>'#13#10 +
+    '    <RESFILES value="' + ProjName + '.res"/>'#13#10 +
+    '    <IDLFILES value=""/>'#13#10 +
+    '    <IDLGENFILES value=""/>'#13#10 +
+    '    <DEFFILE value=""/>'#13#10 +
+    '    <RESDEPEN value="$(RESFILES)"/>'#13#10 +
+    '    <LIBFILES value=""/>'#13#10 +
+    '    <LIBRARIES value=""/>'#13#10 +
+    '    <SPARELIBS value=""/>'#13#10 +
+    '    <PACKAGES value=""/>'#13#10 +
+    '    <PATHCPP value=".;"/>'#13#10 +
+    '    <PATHPAS value=".;"/>'#13#10 +
+    '    <PATHRC value=".;"/>'#13#10 +
+    '    <PATHASM value=".;"/>'#13#10 +
+    '    <DEBUGLIBPATH value="$(BCB)\lib\debug"/>'#13#10 +
+    '    <RELEASELIBPATH value="$(BCB)\lib\release"/>'#13#10 +
+    '    <LINKER value="ilink32"/>'#13#10 +
+    '    <USERDEFINES value=""/>'#13#10 +
+    '    <SYSDEFINES value="NO_STRICT;_NO_VCL"/>'#13#10 +
+    '    <MAINSOURCE value="' + ProjName + '.cpp"/>'#13#10 +
+    '    <INCLUDEPATH value="$(BCB)\include"/>'#13#10 +
+    '    <LIBPATH value="$(BCB)\lib\obj;$(BCB)\lib\release"/>'#13#10 +
+    '    <WARNINGS value=""/>'#13#10 +
+    '    <OTHERFILES value=""/>'#13#10 +
+    '  </MACROS>'#13#10 +
+    '  <OPTIONS>'#13#10 +
+    '    <IDLCFLAGS value="-src_suffix cpp -I$(BCB)\include"/>'#13#10 +
+    '    <CFLAG1 value="-Od -Hc -Vx -Ve -X- -r- -a8 -b- -k -y -v -vi- -c -tWC -tWM"/>'#13#10 +
+    '    <PFLAGS value="-$YD -v -JPHNE -M"/>'#13#10 +
+    '    <RFLAGS value=""/>'#13#10 +
+    '    <AFLAGS value="/mx /w2 /zd"/>'#13#10 +
+    '    <LFLAGS value="-D&quot;&quot; -aa -Tpe -x -Gn -v"/>'#13#10 +
+    '    <OTHERFILES value=""/>'#13#10 +
+    '  </OPTIONS>'#13#10 +
+    '  <LINKER>'#13#10 +
+    '    <ALLOBJ value="c0x32.obj $(OBJFILES)"/>'#13#10 +
+    '    <ALLRES value="$(RESFILES)"/>'#13#10 +
+    '    <ALLLIB value="$(LIBFILES) $(LIBRARIES) import32.lib cw32mti.lib"/>'#13#10 +
+    '    <OTHERFILES value=""/>'#13#10 +
+    '  </LINKER>'#13#10 +
+    '  <FILELIST>'#13#10 +
+    '      <FILE FILENAME="' + ProjName + '.cpp" FORMNAME="" UNITNAME="' + ProjName +
+      '" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>'#13#10 +
+    '  </FILELIST>'#13#10 +
+    '  <BUILDTOOLS>'#13#10 +
+    '  </BUILDTOOLS>'#13#10 +
+    '</PROJECT>'#13#10;
+end;
+
+function CppConsoleMain: string;
+begin
+  Result :=
+    '//---------------------------------------------------------------------------'#13#10 +
+    ''#13#10 +
+    '#pragma hdrstop'#13#10 +
+    '//---------------------------------------------------------------------------'#13#10 +
+    ''#13#10 +
+    '#pragma argsused'#13#10 +
+    'int main(int argc, char* argv[])'#13#10 +
+    '{'#13#10 +
+    '  return 0;'#13#10 +
+    '}'#13#10 +
+    '//---------------------------------------------------------------------------'#13#10;
+end;
+
+{ a DLL: c0d32.obj, the VCL packages and the DLL target }
+function CppDllBpr(const ProjName: string): string;
+begin
+  Result :=
+    '<?xml version=''1.0'' encoding=''utf-8'' ?>'#13#10 +
+    '<!-- C++Builder XML Project - made by RAD Studio -->'#13#10 +
+    '<PROJECT>'#13#10 +
+    '  <MACROS>'#13#10 +
+    '    <VERSION value="BCB.06.00"/>'#13#10 +
+    '    <PROJECT value="' + ProjName + '.dll"/>'#13#10 +
+    '    <OBJFILES value="' + ProjName + '.obj"/>'#13#10 +
+    '    <RESFILES value="' + ProjName + '.res"/>'#13#10 +
+    '    <IDLFILES value=""/>'#13#10 +
+    '    <IDLGENFILES value=""/>'#13#10 +
+    '    <DEFFILE value=""/>'#13#10 +
+    '    <RESDEPEN value="$(RESFILES)"/>'#13#10 +
+    '    <LIBFILES value=""/>'#13#10 +
+    '    <LIBRARIES value=""/>'#13#10 +
+    '    <SPARELIBS value="vcl.lib rtl.lib"/>'#13#10 +
+    '    <PACKAGES value="vcl.bpi rtl.bpi"/>'#13#10 +
+    '    <PATHCPP value=".;"/>'#13#10 +
+    '    <PATHPAS value=".;"/>'#13#10 +
+    '    <PATHRC value=".;"/>'#13#10 +
+    '    <PATHASM value=".;"/>'#13#10 +
+    '    <DEBUGLIBPATH value="$(BCB)\lib\debug"/>'#13#10 +
+    '    <RELEASELIBPATH value="$(BCB)\lib\release"/>'#13#10 +
+    '    <LINKER value="ilink32"/>'#13#10 +
+    '    <USERDEFINES value="_DEBUG"/>'#13#10 +
+    '    <SYSDEFINES value="_RTLDLL;NO_STRICT;USEPACKAGES"/>'#13#10 +
+    '    <MAINSOURCE value="' + ProjName + '.cpp"/>'#13#10 +
+    '    <INCLUDEPATH value="$(BCB)\include;$(BCB)\include\vcl"/>'#13#10 +
+    '    <LIBPATH value="$(BCB)\lib\obj;$(BCB)\lib\release"/>'#13#10 +
+    '    <WARNINGS value="-w-par"/>'#13#10 +
+    '    <OTHERFILES value=""/>'#13#10 +
+    '  </MACROS>'#13#10 +
+    '  <OPTIONS>'#13#10 +
+    '    <IDLCFLAGS value="-src_suffix cpp -I$(BCB)\include -I$(BCB)\include\vcl -boa"/>'#13#10 +
+    '    <CFLAG1 value="-WD -Od -Hc -Vx -Ve -X- -r- -a8 -b- -k -y -v -vi- -c -tWM"/>'#13#10 +
+    '    <PFLAGS value="-$YD -$W -$O- -$A8 -v -JPHNE -M"/>'#13#10 +
+    '    <RFLAGS value=""/>'#13#10 +
+    '    <AFLAGS value="/mx /w2 /zd"/>'#13#10 +
+    '    <LFLAGS value="-D&quot;&quot; -aa -Tpd -x -Gn -v"/>'#13#10 +
+    '    <OTHERFILES value=""/>'#13#10 +
+    '  </OPTIONS>'#13#10 +
+    '  <LINKER>'#13#10 +
+    '    <ALLOBJ value="c0d32.obj $(PACKAGES) Memmgr.Lib sysinit.obj $(OBJFILES)"/>'#13#10 +
+    '    <ALLRES value="$(RESFILES)"/>'#13#10 +
+    '    <ALLLIB value="$(LIBFILES) $(LIBRARIES) import32.lib cp32mti.lib"/>'#13#10 +
+    '    <OTHERFILES value=""/>'#13#10 +
+    '  </LINKER>'#13#10 +
+    '  <FILELIST>'#13#10 +
+    '      <FILE FILENAME="' + ProjName + '.cpp" FORMNAME="" UNITNAME="' + ProjName +
+      '" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>'#13#10 +
+    '  </FILELIST>'#13#10 +
+    '  <BUILDTOOLS>'#13#10 +
+    '  </BUILDTOOLS>'#13#10 +
+    '</PROJECT>'#13#10;
+end;
+
+function CppDllMain: string;
+begin
+  Result :=
+    '//---------------------------------------------------------------------------'#13#10 +
+    ''#13#10 +
+    '#include <vcl.h>'#13#10 +
+    '#pragma hdrstop'#13#10 +
+    '//---------------------------------------------------------------------------'#13#10 +
+    ''#13#10 +
+    '#pragma argsused'#13#10 +
+    'int WINAPI DllEntryPoint(HINSTANCE hinst, unsigned long reason, void* lpReserved)'#13#10 +
+    '{'#13#10 +
+    '  return 1;'#13#10 +
+    '}'#13#10 +
+    '//---------------------------------------------------------------------------'#13#10;
+end;
+
+function CppDataModuleHeader(const UnitName, ModuleName, ClassName: string): string;
+begin
+  Result :=
+    '//---------------------------------------------------------------------------'#13#10 +
+    ''#13#10 +
+    '#ifndef ' + UnitName + 'H'#13#10 +
+    '#define ' + UnitName + 'H'#13#10 +
+    '//---------------------------------------------------------------------------'#13#10 +
+    '#include <Classes.hpp>'#13#10 +
+    '#include <Controls.hpp>'#13#10 +
+    '#include <StdCtrls.hpp>'#13#10 +
+    '#include <Forms.hpp>'#13#10 +
+    '//---------------------------------------------------------------------------'#13#10 +
+    'class ' + ClassName + ' : public TDataModule'#13#10 +
+    '{'#13#10 +
+    '__published:'#9'// IDE-managed Components'#13#10 +
+    'private:'#9'// User declarations'#13#10 +
+    'public:'#9#9'// User declarations'#13#10 +
+    '  __fastcall ' + ClassName + '(TComponent* Owner);'#13#10 +
+    '};'#13#10 +
+    '//---------------------------------------------------------------------------'#13#10 +
+    'extern PACKAGE ' + ClassName + ' *' + ModuleName + ';'#13#10 +
+    '//---------------------------------------------------------------------------'#13#10 +
+    '#endif'#13#10;
+end;
+
+function CppDataModuleSource(const UnitName, ModuleName, ClassName: string): string;
+begin
+  Result :=
+    '//---------------------------------------------------------------------------'#13#10 +
+    ''#13#10 +
+    '#include <vcl.h>'#13#10 +
+    '#pragma hdrstop'#13#10 +
+    ''#13#10 +
+    '#include "' + UnitName + '.h"'#13#10 +
+    '//---------------------------------------------------------------------------'#13#10 +
+    '#pragma package(smart_init)'#13#10 +
+    '#pragma resource "*.dfm"'#13#10 +
+    ClassName + ' *' + ModuleName + ';'#13#10 +
+    '//---------------------------------------------------------------------------'#13#10 +
+    '__fastcall ' + ClassName + '::' + ClassName + '(TComponent* Owner)'#13#10 +
+    '  : TDataModule(Owner)'#13#10 +
+    '{'#13#10 +
+    '}'#13#10 +
+    '//---------------------------------------------------------------------------'#13#10;
+end;
+
+function CppDataModuleDfm(const ModuleName, ClassName: string): string;
+begin
+  Result :=
+    'object ' + ModuleName + ': ' + ClassName + #13#10 +
+    '  OldCreateOrder = False'#13#10 +
+    '  Height = 150'#13#10 +
+    '  Width = 250'#13#10 +
+    'end'#13#10;
+end;
+
 procedure WriteText(const FileName, Text: string);
 var
   L: TStringList;
@@ -290,6 +513,37 @@ begin
   ForceDirectories(D);
   WriteText(D + UnitName + '.h', CppPlainHeader(UnitName));
   WriteText(D + UnitName + '.cpp', CppPlainSource(UnitName));
+end;
+
+procedure WriteCppConsoleApplication(const Dir, ProjName: string);
+var
+  D: string;
+begin
+  D := IncludeTrailingPathDelimiter(Dir);
+  ForceDirectories(D);
+  WriteText(D + ProjName + '.bpr', CppConsoleBpr(ProjName));
+  WriteText(D + ProjName + '.cpp', CppConsoleMain);
+end;
+
+procedure WriteCppDllApplication(const Dir, ProjName: string);
+var
+  D: string;
+begin
+  D := IncludeTrailingPathDelimiter(Dir);
+  ForceDirectories(D);
+  WriteText(D + ProjName + '.bpr', CppDllBpr(ProjName));
+  WriteText(D + ProjName + '.cpp', CppDllMain);
+end;
+
+procedure WriteCppDataModuleUnit(const Dir, UnitName, ModuleName, ClassName: string);
+var
+  D: string;
+begin
+  D := IncludeTrailingPathDelimiter(Dir);
+  ForceDirectories(D);
+  WriteText(D + UnitName + '.h', CppDataModuleHeader(UnitName, ModuleName, ClassName));
+  WriteText(D + UnitName + '.cpp', CppDataModuleSource(UnitName, ModuleName, ClassName));
+  WriteText(D + UnitName + '.dfm', CppDataModuleDfm(ModuleName, ClassName));
 end;
 
 { the .bpr text with Item added to the macro Name's value (space-separated), once }

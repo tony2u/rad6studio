@@ -14,7 +14,11 @@ unit SdNewItemsDlg;
   dialogs, projects, data modules); and the
   page of the open project with its forms; Copy / Inherit / Use for a form of the repository,
   Inherit for a form of the project (visual form inheritance). The main window does what the
-  item stands for. }
+  item stands for.
+
+  RAD Studio - the New page is Delphi's and a C++Builder page comes before it, with what
+  C++Builder 6's wizards make: a C++Builder application, a console application, a DLL, a form,
+  a data module and a unit (.bpr, .cpp, .h and .dfm). }
 
 interface
 
@@ -25,7 +29,9 @@ uses
 type
   TNewItemKind = (nkApplication, nkBatchFile, nkComponent, nkConsole, nkDataModule, nkDll, nkForm,
     nkFrame, nkPackage, nkText, nkThread, nkUnit, nkFormTemplate, nkProjectTemplate, nkProjectForm,
-    nkWizard, nkTestProject, nkTestCase);
+    nkWizard, nkTestProject, nkTestCase
+    {$IFDEF RAD6}, nkCppApplication, nkCppConsole, nkCppDll, nkCppForm, nkCppDataModule,
+    nkCppUnit{$ENDIF});
   { a form of the repository is copied into the project, inherited from, or used as it is }
   TNewItemMode = (nmCopy, nmInherit, nmUse);
 
@@ -87,7 +93,14 @@ uses
 {$R *.dfm}
 
 const
+{$IFDEF RAD6}
+  { the two kinds of items, as C++Builder 6's New Items has them: C++Builder's first, Delphi's
+    after }
+  NewPage = 'Delphi';
+  CppPage = 'C++Builder';
+{$ELSE}
   NewPage = 'New';
+{$ENDIF}
   WizardsPage = 'Wizards';
   NewItems: array[0..13] of record N: string; K: TNewItemKind; I: TSdIcon end = (
     (N: 'Application'; K: nkApplication; I: iiProject),
@@ -104,6 +117,16 @@ const
     (N: 'Text'; K: nkText; I: iiTextFile),
     (N: 'Thread Object'; K: nkThread; I: iiThread),
     (N: 'Unit'; K: nkUnit; I: iiUnit));
+{$IFDEF RAD6}
+  { the C++Builder page: what RAD Studio writes as C++Builder 6's templates }
+  CppItems: array[0..5] of record N: string; K: TNewItemKind; I: TSdIcon end = (
+    (N: 'C++Builder Application'; K: nkCppApplication; I: iiProject),
+    (N: 'C++ Console Application'; K: nkCppConsole; I: iiConsole),
+    (N: 'C++ Data Module'; K: nkCppDataModule; I: iiDataModule),
+    (N: 'C++ Dynamic-link Library'; K: nkCppDll; I: iiLibrary),
+    (N: 'C++ Form'; K: nkCppForm; I: iiForm),
+    (N: 'C++ Unit'; K: nkCppUnit; I: iiUnit));
+{$ENDIF}
 
   { the wizards of Delphi 7's own packages, by name: D6 Studio's icon in place of the package's glyph
     (any other: iiWizard) }
@@ -129,7 +152,7 @@ begin
     if SameText(Name, DelphiWizards[I].N) then Icon := DelphiWizards[I].I;
 end;
 
-{ the items: New, then the pages of the repository (owned by the list) }
+{ the items: the New pages, then the pages of the repository (owned by the list) }
 procedure LoadNewItems(Items: TList);
 var
   I, J, AtNew: Integer;
@@ -140,6 +163,18 @@ var
   Wizards: TInterfaceList;
   W: IOTARepositoryWizard;
 begin
+{$IFDEF RAD6}
+  { C++Builder's items first: the page the IDE opens on }
+  for I := Low(CppItems) to High(CppItems) do
+  begin
+    It := TNewItem.Create;
+    It.Kind := CppItems[I].K;
+    It.Name := CppItems[I].N;
+    It.Page := CppPage;
+    It.Icon := CppItems[I].I;
+    Items.Add(It);
+  end;
+{$ENDIF}
   for I := Low(NewItems) to High(NewItems) do
   begin
     It := TNewItem.Create;
@@ -185,7 +220,10 @@ begin
     { the experts' repository wizards (Delphi 1-3's form and project experts among them): on
       their page - none: Wizards, as in Delphi 7; New: after Delphi's items there -, without an
       icon of their own the form's; those of Delphi 7's own packages with D6 Studio's icons }
-    AtNew := High(NewItems) + 1;
+    AtNew := 0;
+    while (AtNew < Items.Count) and
+      ((TNewItem(Items[AtNew]).Page = NewPage)
+       {$IFDEF RAD6} or (TNewItem(Items[AtNew]).Page = CppPage){$ENDIF}) do Inc(AtNew);
     Wizards := TInterfaceList.Create;
     try
       OtaRepositoryWizards(Wizards);
@@ -321,7 +359,11 @@ begin
   for I := 0 to FItems.Count - 1 do
     if (TNewItem(FItems[I]).Page = Page) and (TNewItem(FItems[I]).Kind in [nkFormTemplate, nkProjectTemplate,
       nkProjectForm]) then Templates := True;
+{$IFDEF RAD6}
+  xPanel1.Visible := (Page <> NewPage) and (Page <> CppPage) and Templates;
+{$ELSE}
   xPanel1.Visible := (Page <> NewPage) and Templates;
+{$ENDIF}
 end;
 
 procedure TNewItemsDlg.ItemSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
@@ -367,9 +409,12 @@ begin
   D := TNewItemsDlg.Create(AOwner);
   try
     LoadNewItems(D.FItems);
-    { the project's page after New (Delphi's items and the wizards there) }
+    { the project's page after the two New pages (C++Builder's and Delphi's, where the wizards
+      are) }
     ProjectAt := 0;
-    while (ProjectAt < D.FItems.Count) and (TNewItem(D.FItems[ProjectAt]).Page = NewPage) do Inc(ProjectAt);
+    while (ProjectAt < D.FItems.Count) and
+      ((TNewItem(D.FItems[ProjectAt]).Page = NewPage)
+       {$IFDEF RAD6} or (TNewItem(D.FItems[ProjectAt]).Page = CppPage){$ENDIF}) do Inc(ProjectAt);
     { the project's page after New, as Delphi has it: its forms to inherit from }
     if (ProjectName <> '') and (ProjectForms <> nil) then
       for I := 0 to ProjectForms.Count - 1 do
@@ -388,6 +433,13 @@ begin
         D.FItems.Insert(ProjectAt + I, It);
       end;
     D.TabControl.Tabs.Clear;
+{$IFDEF RAD6}
+    { C++Builder's page first, Delphi's after it: the wizard pages come after both }
+    D.TabControl.Tabs.Add(CppPage);
+    D.TabControl.Tabs.Add(NewPage);
+{$ELSE}
+    D.TabControl.Tabs.Add(NewPage);
+{$ENDIF}
     for I := 0 to D.FItems.Count - 1 do
       if D.TabControl.Tabs.IndexOf(TNewItem(D.FItems[I]).Page) < 0 then
         D.TabControl.Tabs.Add(TNewItem(D.FItems[I]).Page);

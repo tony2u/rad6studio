@@ -58,15 +58,16 @@ system folder), the units and static libraries under `Lib`, the C++ headers unde
 the VCL sources under `Source`.
 
 `tools\release\Make-InstallerBCB6.ps1` assembles `payload-bcb6\` (the IDE from
-`work\p2\ide`, built by `tools\port\Build-IdeBCB6.ps1`) and `payload-files-bcb6.iss`, then runs
-Inno Setup 6's `ISCC.exe`:
+`work\p2\ide`, built by `tools\port\Build-IdeBCB6.ps1`, and `cb6build.exe` from `work\cb6build`,
+built by `tools\port\Build-CB6Build.ps1`) and `payload-files-bcb6.iss`, then runs Inno Setup 6's
+`ISCC.exe`:
 
 ```powershell
 .\tools\release\Make-InstallerBCB6.ps1 -Compile
 ```
 
 The resulting Setup is `dist\RADStudio-<version>-setup.exe` (currently
-`RADStudio-1.6.5.1-setup.exe`). It finds C++Builder 6 through
+`RADStudio-1.6.6.1-setup.exe`). It finds C++Builder 6 through
 `RootDir` of `HKEY_CURRENT_USER` or `HKEY_LOCAL_MACHINE\Software\Borland\C++Builder\6.0`; for a
 test on a copy it takes `/BcbRoot=<folder>` and `/SystemFolder=<folder>` (the 32-bit system
 folder whose packages are patched). The patch's applier and payload stay in

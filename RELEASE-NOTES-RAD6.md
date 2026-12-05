@@ -7,6 +7,34 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.6.6.1] - 2026-12-05
+
+RAD Studio is rebased onto **d6studio 1.6.6.1** (d7studio 1.6.6.1); [RELEASE-NOTES.md](RELEASE-NOTES.md)
+lists the shared changes: the Components view's category drop-down, a dialog's Help button and white
+body, the shorter *Help | About*, and the AI Assistant's file links.
+
+### Added
+
+- **Command-line build** - `cb6build.exe` in C++Builder 6's `Bin`, beside `RAD6Studio.exe`: it builds
+  a Delphi 6 project or project group as the IDE does - build configurations, UTF-8 sources, manifests,
+  resource scripts, exception reports, the DUnit tests with their coverage and JUnit/Cobertura reports
+  - and a C++Builder 6 project (`.bpr`, `.bpk`) or a project group (`.bpg`) through `bpr2mak` and
+  `make`, with the tools' messages in Delphi's, MSBuild's or GitHub Actions' format.
+  [CB6BUILD.md](source/CB6BUILD.md) tells how.
+- **C++Builder 6 packages in a project group** - `.bpk` package projects open and build like `.bpr`
+  projects, and a `.bpg` builds its `.bpk`, `.bpr` and Delphi projects in its own order.
+
+### Changed
+
+- The version resource and *Help | About* now report **1.6.6.1**; the repository and the setup carry
+  the same number.
+- The modernized RTL/VCL gained the combo boxes' `DropDownCount` fix for visual styles; the five BCB6
+  run-time packages, the static libraries, the C++ headers and the patch payload are rebuilt from it.
+- The IDE is rebuilt for d6studio 1.6.6.1 with RAD Studio's `{$IFDEF RAD6}` changes kept; the two
+  experts are rebuilt from the shared sources.
+- The setup's payload and its documentation follow d6studio 1.6.6.1 and install `cb6build.exe` and
+  `CB6BUILD.md` into `Bin`.
+
 ## [1.6.5.1] - 2026-12-04
 
 RAD Studio is rebased onto **d6studio 1.6.5.1** (d7studio 1.6.5.1); [RELEASE-NOTES.md](RELEASE-NOTES.md)

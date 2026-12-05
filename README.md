@@ -15,7 +15,7 @@ Delphi/C++Builder IDE.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-1.6.5.1-setup.exe`
+`RADStudio-1.6.6.1-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -145,8 +145,28 @@ expressions, names and statements, saved patterns (.d6patterns files) and each p
 inspection. The code of the views and dialogs moved to units of their own; no feature changed with it.
 
 The modernized RTL/VCL and the BCB6 packages did not change in 1.6.5, so only the IDE was rebuilt.
-The C++ project model, the pr2mak + make build, the C++ form designer and the TD32 debugger are
+The C++ project model, the `bpr2mak` + `make` build, the C++ form designer and the TD32 debugger are
 unchanged.
+
+### What 1.6.6 adds
+
+RAD Studio now carries **d6studio 1.6.6.1** (d7studio 1.6.6.1)'s IDE changes as well: `cb6build.exe`
+builds a Delphi 6 project or project group from the command line as the IDE does - build
+configurations, sources in UTF-8, manifests, resource scripts and exception reports -, runs the DUnit
+tests with their coverage and writes JUnit and Cobertura reports, its messages in Delphi's, MSBuild's
+or GitHub Actions' format. It builds C++Builder 6 projects too - `.bpr`, `.bpk` and the project groups
+`.bpg` - through `bpr2mak` and `make`, with the same messages and exit codes
+([source/CB6BUILD.md](source/CB6BUILD.md)). The Components view's category list is a drop-down that
+scrolls with the wheel; a dialog's Help button shows the help of the place the keyboard was in, and
+every dialog has a white body (the *Dialog background* option is gone); *Help | About* no longer
+carries the lines of Windows' version, Delphi's folder and the code pages. The AI Assistant opens the
+files its conversation names.
+
+The modernized RTL/VCL gained the combo boxes' `DropDownCount` fix for visual styles; the BCB6
+packages, the patch and the headers were rebuilt from it. The IDE and the two experts were rebuilt.
+The modernized RTL/VCL patch of the BCB6 setup carries the 1.6.5.1 changes and the `DropDownCount`
+fix. The optional experts remain in the shared sources but are not installed by this setup.
+
 ## What you get
 
 - **C++Builder 6 projects** - open and manage `.bpr` projects, add or remove C++ sources and
@@ -206,6 +226,15 @@ Build the IDE:
 This writes `work\p2\ide\D6Studio.exe` (the source program keeps D6 Studio's internal name) with the
 run-time BPLs, design packages, Scintilla/Lexilla and `borlndmm.dll` beside it.
 
+Build the command-line build:
+
+```powershell
+.\tools\port\Build-CB6Build.ps1 -CompiledDir work\p1\build -ExtraDir work\p1\extra
+```
+
+This writes `work\cb6build\cb6build.exe` - it links the rebuilt packages and the units no package
+holds, as the IDE does.
+
 Build the C++Builder 6 patch payload and the setup:
 
 ```powershell
@@ -214,8 +243,9 @@ Build the C++Builder 6 patch payload and the setup:
 ```
 
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
-committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` and compiles
-`installer\RAD6Studio.iss`, producing `dist\RADStudio-1.6.5.1-setup.exe`.
+committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` (the IDE from `work\p2\ide`
+and `cb6build.exe` from `work\cb6build`) and compiles `installer\RAD6Studio.iss`, producing
+`dist\RADStudio-1.6.6.1-setup.exe`.
 
 ## This repository
 
@@ -227,8 +257,8 @@ committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` and compi
 - `tools\merge\` - merges the Delphi 7/Delphi 6 RTL and VCL sources used by the modernization.
 - `tools\pkg\` - builds the modernized packages, units, headers, patch payload and the patch
   applier (`Apply-PatchBCB6.ps1`).
-- `tools\port\` - builds the IDE with C++Builder 6 (`Build-IdeBCB6.ps1`) and the RAD6 icon
-  resource.
+- `tools\port\` - builds the IDE with C++Builder 6 (`Build-IdeBCB6.ps1`), the command-line build
+  (`Build-CB6Build.ps1`) and the RAD6 icon resource.
 - `tools\release\` - assembles the RAD Studio setup (`Make-InstallerBCB6.ps1`); the Delphi 6
   setup scripts of D6 Studio are beside it.
 - `installer\RAD6Studio.iss` - the RAD Studio Inno Setup script; `installer\README.md` has its
@@ -245,6 +275,7 @@ committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` and compi
 |---|---|
 | [installer/README.md](installer/README.md) | RAD Studio's Setup: building it, `/BcbRoot=`/`/SystemFolder=` tests, install and uninstall |
 | [RELEASE-NOTES-RAD6.md](RELEASE-NOTES-RAD6.md) | What changed in each RAD Studio version |
+| [source/CB6BUILD.md](source/CB6BUILD.md) | cb6build, the command-line build for build servers: its options, C++Builder 6 projects, tests and reports, with pipeline examples |
 | [source/FEATURES.md](source/FEATURES.md) | The shared IDE's features, area by area (D6 Studio origin) |
 | [patch/MODERNIZATION.md](patch/MODERNIZATION.md) | The modernized RTL/VCL and what a developer should know |
 | [LICENSE.txt](LICENSE.txt) | RAD Studio's MIT license (D6 Studio and RAD Studio's port) |

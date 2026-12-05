@@ -2482,9 +2482,9 @@ begin
   FRenamedFrom := '';
   FreeAndNil(FDof);
 {$IFDEF RAD6}
-  if SameText(ExtractFileExt(FFileName), '.bpr') then
+  if SameText(ExtractFileExt(FFileName), '.bpr') or SameText(ExtractFileExt(FFileName), '.bpk') then
   begin
-    { a C++Builder project: the .bpr is XML and its options are the macros; the
+    { a C++Builder project (.bpr, .bpk): the project is XML and its options are the macros; the
       project has no .dof. An empty in-memory one stands for the options the
       Pascal side of the IDE asks for (OutputDir ...), which stay at their
       defaults. }
@@ -3110,7 +3110,7 @@ function IsProjectFile(const FileName: string): Boolean;
 begin
   Result := SameText(ExtractFileExt(FileName), '.dpr') or IsPackageFile(FileName)
 {$IFDEF RAD6}
-    or SameText(ExtractFileExt(FileName), '.bpr')
+    or SameText(ExtractFileExt(FileName), '.bpr') or SameText(ExtractFileExt(FileName), '.bpk')
 {$ENDIF};
 end;
 
@@ -5658,4 +5658,7 @@ begin
     end;
 end;
 
+initialization
+  { the debugger, the test runs and the crash log find Run's debug information where MoveDebugInfo keeps it }
+  TD32SideFile := DebugInfoFile;
 end.

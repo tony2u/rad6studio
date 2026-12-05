@@ -1,26 +1,26 @@
 <#
-  Packs a release of D6 Studio, as its Releases page carries it:
+  Packs a release of RAD Studio, as its Releases page carries it:
 
-    dist\D6Studio-<version>-setup.exe        Setup, built by Make-Installer.ps1 -Compile
-    dist\D6Studio-<version>-setup.exe.sha256 its SHA-256
-    dist\D6Studio-<version>.zip              the repository at HEAD, below d6studio-<version>\
-    dist\D6Studio-<version>.zip.sha256       its SHA-256
+    dist\RADStudio-<version>-setup.exe        Setup, built by Make-InstallerBCB6.ps1 -Compile
+    dist\RADStudio-<version>-setup.exe.sha256 its SHA-256
+    dist\RADStudio-<version>.zip              the repository at HEAD, below rad6studio-<version>\
+    dist\RADStudio-<version>.zip.sha256       its SHA-256
 
   The tree is git's, so commit before packing: the zip holds the committed sources, not
   uncommitted changes.
 
-  Usage:  .\Make-Release.ps1 [-Version 1.6.5.1] [-SkipSetup]
+  Usage:  .\Make-Release.ps1 [-Version 1.6.6.1] [-SkipSetup]
 #>
 param(
-  [string]$Version = '1.6.5.1',
+  [string]$Version = '1.6.6.1',
   [switch]$SkipSetup
 )
 $ErrorActionPreference = 'Stop'
 
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $dist = Join-Path $repo 'dist'
-$setup = Join-Path $dist "D6Studio-$Version-setup.exe"
-$zip = Join-Path $dist "D6Studio-$Version.zip"
+$setup = Join-Path $dist "RADStudio-$Version-setup.exe"
+$zip = Join-Path $dist "RADStudio-$Version.zip"
 
 if (Test-Path -LiteralPath (Join-Path $repo '.git')) {
   $dirty = @(git -C $repo status --porcelain)
@@ -30,7 +30,7 @@ if (Test-Path -LiteralPath (Join-Path $repo '.git')) {
 }
 
 if (-not $SkipSetup) {
-  & (Join-Path $PSScriptRoot 'Make-Installer.ps1') -Compile
+  & (Join-Path $PSScriptRoot 'Make-InstallerBCB6.ps1') -Compile
 }
 if (-not (Test-Path -LiteralPath $setup)) { throw "no Setup: $setup" }
 
@@ -43,7 +43,7 @@ function Write-Sha([string]$Path) {
 
 "setup: " + (Write-Sha $setup)
 
-git -C $repo archive --format=zip "--prefix=d6studio-$Version/" -o $zip HEAD
+git -C $repo archive --format=zip "--prefix=rad6studio-$Version/" -o $zip HEAD
 "zip:   " + (Write-Sha $zip)
 
-Get-ChildItem -LiteralPath $dist -Filter "D6Studio-$Version*" | Select-Object Name, Length
+Get-ChildItem -LiteralPath $dist -Filter "RADStudio-$Version*" | Select-Object Name, Length

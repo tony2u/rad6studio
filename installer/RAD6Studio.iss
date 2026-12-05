@@ -19,16 +19,16 @@
 
 [Setup]
 AppName=RAD Studio
-AppVerName=RAD Studio 1.6.5.1
+AppVerName=RAD Studio 1.6.6.1
 AppId={{3DD5CDA0-651E-436C-8E93-9EFD39F13E7E}
-AppVersion=1.6.5.1
+AppVersion=1.6.6.1
 AppPublisher=rad6studio
 AppPublisherURL=https://github.com/tony2u/rad6studio
 AppSupportURL=https://github.com/tony2u/rad6studio/issues
 AppUpdatesURL=https://github.com/tony2u/rad6studio/releases
 DefaultDirName={code:BcbDir}
 DefaultGroupName=RAD Studio
-OutputBaseFilename=RADStudio-1.6.5.1-setup
+OutputBaseFilename=RADStudio-1.6.6.1-setup
 OutputDir=..\dist
 UninstallDisplayIcon={app}\Bin\RAD6Studio.exe
 UninstallDisplayName=RAD Studio
@@ -63,6 +63,8 @@ Filename: "{app}\Bin\RAD6Studio.exe"; Description: "{cm:LaunchProgram,RAD Studio
 [Icons]
 ; a shortcut on the desktop, as asked for at the end of the installation
 Name: "{autodesktop}\RAD Studio"; Filename: "{app}\Bin\RAD6Studio.exe"; WorkingDir: "{app}\Bin"; Comment: "RAD Studio for Delphi 6 and C++Builder 6"; IconFilename: "{app}\Bin\RAD6Studio.exe"
+; the command-line build's document, in the Start menu
+Name: "{group}\RAD Studio Command-Line Build"; Filename: "{app}\Bin\CB6BUILD.md"
 
 [UninstallDelete]
 ; the files RAD Studio writes beside itself: its settings, a crash log and its report

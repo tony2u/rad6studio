@@ -2,7 +2,7 @@ object ProjOptionsFrame: TProjOptionsFrame
   Left = 0
   Top = 0
   Width = 638
-  Height = 414
+  Height = 474
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
   Font.Height = -12
@@ -17,7 +17,7 @@ object ProjOptionsFrame: TProjOptionsFrame
     Left = 0
     Top = 0
     Width = 638
-    Height = 386
+    Height = 446
     ActivePage = tsForms
     Anchors = [akLeft, akTop, akRight, akBottom]
     TabOrder = 0
@@ -702,6 +702,30 @@ object ProjOptionsFrame: TProjOptionsFrame
           Height = 19
           Caption = 'Report unhand&led exceptions'
           TabOrder = 4
+        end
+      end
+      object lkGroupLinking: TGroupBox
+        Left = 9
+        Top = 284
+        Width = 303
+        Height = 60
+        Caption = ' Linking '
+        TabOrder = 4
+        object cbDynamicRTL: TCheckBox
+          Left = 9
+          Top = 16
+          Width = 287
+          Height = 19
+          Caption = 'Use &dynamic RTL'
+          TabOrder = 0
+        end
+        object cbDebugLibraries: TCheckBox
+          Left = 9
+          Top = 36
+          Width = 287
+          Height = 19
+          Caption = 'Use d&ebug libraries'
+          TabOrder = 1
         end
       end
       object lkGroupBox7: TGroupBox
@@ -1465,7 +1489,7 @@ object ProjOptionsFrame: TProjOptionsFrame
   end
   object Footer: TPanel
     Left = 0
-    Top = 386
+    Top = 446
     Width = 638
     Height = 28
     Anchors = [akLeft, akRight, akBottom]

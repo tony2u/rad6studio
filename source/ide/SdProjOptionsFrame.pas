@@ -111,6 +111,9 @@ type
     cbRemoteDebug: TCheckBox;
     chkModernHeader: TCheckBox;
     chkExceptReports: TCheckBox;
+    lkGroupLinking: TGroupBox;
+    cbDynamicRTL: TCheckBox;
+    cbDebugLibraries: TCheckBox;
     lkGroupBox7: TGroupBox;
     rbGenerateBPUs: TRadioButton;
     rbGenerateCObjs: TRadioButton;
@@ -1041,6 +1044,16 @@ begin
       rbGenerateBPUs.Checked := True;
     end;
     cbConsoleApp.Checked := P.OptInt('Linker', 'ConsoleApp', 1) = 0;
+    { Linking: C++Builder's Use dynamic RTL and Use debug libraries (a Delphi project
+      has these in its .dof; the group takes the room, Description under it) }
+    lkGroupLinking.Visible := P.IsCpp;
+    lkGroupLinking.Enabled := P.IsCpp;
+    { the frame may have been scaled for the UI font: Description follows the group
+      in the scaled coordinates, not by a .dfm's number }
+    if P.IsCpp then
+      lkGroupBox14.Top := lkGroupLinking.Top + lkGroupLinking.Height + 8;
+    cbDynamicRTL.Checked := P.OptInt('Linker', 'UseDynamicRTL', 1) <> 0;
+    cbDebugLibraries.Checked := P.OptInt('Linker', 'UseDebugLibraries', 0) <> 0;
     ecStackSize.Text := IntToStr(P.OptInt('Linker', 'MinStackSize', 16384));
     ecMaxStackSize.Text := IntToStr(P.OptInt('Linker', 'MaxStackSize', 1048576));
     ecImageBase.Text := '$' + IntToHex(P.OptInt('Linker', 'ImageBase', $400000), 8);
@@ -1130,6 +1143,11 @@ begin
   if rbGenerateCObjs.Checked then Objs := 1 else if rbGenerateCPPObjs.Checked then Objs := 2 else Objs := 0;
   P.SetOptInt('Linker', 'OutputObjs', Objs);
   P.SetOptInt('Linker', 'ConsoleApp', Ord(not cbConsoleApp.Checked));
+  if P.IsCpp then
+  begin
+    P.SetOptInt('Linker', 'UseDynamicRTL', Ord(cbDynamicRTL.Checked));
+    P.SetOptInt('Linker', 'UseDebugLibraries', Ord(cbDebugLibraries.Checked));
+  end;
   P.SetOptInt('Linker', 'MinStackSize', StrToIntDef(Trim(ecStackSize.Text), 16384));
   P.SetOptInt('Linker', 'MaxStackSize', StrToIntDef(Trim(ecMaxStackSize.Text), 1048576));
   P.SetOptInt('Linker', 'ImageBase', StrToIntDef(Trim(ecImageBase.Text), $400000));

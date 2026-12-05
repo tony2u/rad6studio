@@ -7,6 +7,23 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.7.0.3] - 2026-12-05
+
+### Added
+
+- **Linking options for C++Builder projects** - the Linker page of *Project | Options* has a
+  **Linking** group with **Use dynamic RTL** and **Use debug libraries**, as C++Builder 6's own
+  Project Options has them. *Use dynamic RTL* off switches the C++ RTL from `cp32mti.lib` (the
+  `cc3260mt.dll` import library) to the static `cp32mt.lib` and drops `_RTLDLL` and `Memmgr.Lib`.
+  *Use debug libraries* makes the linker search `$(BCB)\lib\debug` instead of `$(BCB)\lib\release`.
+
+### Fixed
+
+- **Static linking** - with *Use dynamic RTL* and *Build with runtime packages* both off, the
+  `.bpr` now links the C++Builder RTL and the VCL statically: `ALLLIB` names `$(SPARELIBS)` (which
+  holds `rtl.lib` and `vcl.lib`), so the build no longer stops with
+  `Fatal: Unable to open file 'SYSTEM.OBJ'`.
+
 ## [1.7.0.2] - 2026-12-05
 
 ### Fixed

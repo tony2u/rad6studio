@@ -15,7 +15,7 @@ Delphi/C++Builder IDE.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-1.7.0.2-setup.exe`
+`RADStudio-1.7.0.3-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -227,6 +227,16 @@ experts remain in the shared sources but are not installed by this setup.
 - **Import settings** - the dialog offered at the first start, *Tools | Import C++Builder 6
   Settings* and its note name **C++Builder 6** and **RAD Studio**, not Delphi 6 and D6 Studio.
 
+### What 1.7.0.3 adds
+
+- **Static linking** - the Linker page of *Project | Options* has a **Linking** group with
+  **Use dynamic RTL** and **Use debug libraries**. With *Use dynamic RTL* and *Build with runtime
+  packages* both off, the `.bpr` now links `rtl.lib` and `vcl.lib` statically (it uses
+  `cp32mt.lib` instead of `cp32mti.lib`, drops `Memmgr.Lib` and `_RTLDLL`, and adds `$(SPARELIBS)`
+  to `ALLLIB`), so the build no longer stops with `Fatal: Unable to open file 'SYSTEM.OBJ'`.
+- **Debug libraries** - *Use debug libraries* switches the linker's library path between
+  `$(BCB)\lib\release` and `$(BCB)\lib\debug`.
+
 ## What you get
 
 - **C++Builder 6 projects** - open and manage `.bpr` projects, add or remove C++ sources and
@@ -306,7 +316,7 @@ Build the C++Builder 6 patch payload and the setup:
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` (the IDE from `work\p2\ide`
 and `cb6build.exe` from `work\cb6build`) and compiles `installer\RAD6Studio.iss`, producing
-`dist\RADStudio-1.7.0.2-setup.exe`.
+`dist\RADStudio-1.7.0.3-setup.exe`.
 
 ## This repository
 

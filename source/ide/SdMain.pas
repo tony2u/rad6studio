@@ -2302,6 +2302,7 @@ type
       back to them }
     procedure SeedCppOptions(P: TSdProject);
     procedure SyncCppOptions(P: TSdProject);
+    procedure SyncCppLinking(P: TSdProject; Dynamic, Packages, Debug: Boolean);
     procedure SyncCppDefine(P: TSdProject; const Name: string; Add: Boolean);
 {$ENDIF}
     procedure ViewProjectSource(P: TSdProject);
@@ -21920,6 +21921,68 @@ begin
 end;
 
 {$IFDEF RAD6}
+{ S with every Old replaced by New, ignoring case }
+function CppReplaceTextCI(const S, Old, New: string): string;
+var
+  I, N: Integer;
+begin
+  if Old = '' then
+  begin
+    Result := S;
+    Exit;
+  end;
+  Result := '';
+  I := 1;
+  N := Length(S) - Length(Old) + 1;
+  while I <= N do
+    if SameText(Copy(S, I, Length(Old)), Old) then
+    begin
+      Result := Result + New;
+      Inc(I, Length(Old));
+    end
+    else
+    begin
+      Result := Result + S[I];
+      Inc(I);
+    end;
+  if I <= Length(S) then Result := Result + Copy(S, I, Length(S) - I + 1);
+end;
+
+{ the SPARELIBS macro with Lib added when it does not name it yet }
+function CppSpareLibsWith(const Libs, Lib: string): string;
+begin
+  Result := Libs;
+  if Pos(UpperCase(Lib), UpperCase(Result)) = 0 then
+  begin
+    if Trim(Result) <> '' then Result := Trim(Result) + ' ';
+    Result := Result + Lib;
+  end;
+end;
+
+{ whether the .bpr links the C++ RTL as a DLL (cc3260mt.dll through cp32mti.lib,
+  or for a console program cc3260.dll through cw32mti.lib) }
+function CppHasDynamicRtl(P: TSdProject): Boolean;
+var
+  Libs, Defs: string;
+begin
+  Libs := UpperCase(P.CppMacro('ALLLIB'));
+  Defs := UpperCase(P.CppMacro('SYSDEFINES'));
+  Result := (Pos('CP32MTI.LIB', Libs) > 0) or (Pos('CW32MTI.LIB', Libs) > 0) or
+    (Pos('_RTLDLL', Defs) > 0);
+  { a .bpr that keeps neither: C++Builder's default is the dynamic RTL }
+  if (Libs = '') and (Defs = '') then Result := True;
+end;
+
+{ whether the linker searches the debug libraries ($(BCB)\lib\debug, or the root's own) }
+function CppHasDebugLibraries(P: TSdProject; const Root: string): Boolean;
+var
+  S: string;
+begin
+  S := UpperCase(P.CppMacro('LIBPATH'));
+  Result := (Pos('$(BCB)\LIB\DEBUG', S) > 0) or
+    ((Root <> '') and (Pos(UpperCase(Root + 'lib\debug'), S) > 0));
+end;
+
 { the values the .bpr keeps as macros, into the in-memory options the dialog shows }
 procedure TAppBuilder.SeedCppOptions(P: TSdProject);
 begin
@@ -21928,15 +21991,134 @@ begin
   P.SetOptStr('Directories', 'Conditionals', P.CppMacro('USERDEFINES'));
   P.SetOptStr('Directories', 'Packages', P.CppMacro('PACKAGES'));
   P.SetOptInt('Directories', 'UsePackages', Ord(Trim(P.CppMacro('PACKAGES')) <> ''));
+  P.SetOptInt('Linker', 'UseDynamicRTL', Ord(CppHasDynamicRtl(P)));
+  P.SetOptInt('Linker', 'UseDebugLibraries', Ord(CppHasDebugLibraries(P, DelphiRoot)));
 end;
 
-{ ... and back: the four macros, and the runtime packages' switch - Use runtime
-  packages off clears PACKAGES and the USEPACKAGES/_RTLDLL defines, so the
-  program links the RTL statically, as C++Builder's own Project Options do }
+{ the runtime packages' and Linking switches into the .bpr: PACKAGES and
+  USEPACKAGES, _RTLDLL, cp32mti.lib against cp32mt.lib, Memmgr.Lib,
+  SPARELIBS (rtl.lib and vcl.lib when no packages), and the debug library
+  path - so Use dynamic RTL off and Build with runtime packages off links
+  the RTL and the VCL statically, as C++Builder's own Project Options do }
+procedure TAppBuilder.SyncCppLinking(P: TSdProject; Dynamic, Packages, Debug: Boolean);
+var
+  Libs, Obj, Spare, U: string;
+  VclProgram, Changed: Boolean;
+begin
+  { the program's kind: c0w32.obj (VCL EXE) or c0d32.obj (VCL DLL) }
+  Obj := P.CppMacro('ALLOBJ');
+  VclProgram := (Pos('C0W32.OBJ', UpperCase(Obj)) > 0) or
+    (Pos('C0D32.OBJ', UpperCase(Obj)) > 0);
+  { without runtime packages bpr2mak links SPARELIBS only when ALLLIB names it:
+    rtl.lib is what brings SYSTEM.OBJ, vcl.lib the VCL }
+  if VclProgram and not Packages then
+  begin
+    Spare := P.CppMacro('SPARELIBS');
+    Spare := CppSpareLibsWith(Spare, 'rtl.lib');
+    Spare := CppSpareLibsWith(Spare, 'vcl.lib');
+    if Spare <> P.CppMacro('SPARELIBS') then P.SetCppMacro('SPARELIBS', Spare);
+  end;
+  { cp32mti.lib imports cc3260mt.dll; cp32mt.lib is the static C++ RTL (a console
+    program's cw32mti.lib and cw32mt.lib likewise) }
+  Libs := P.CppMacro('ALLLIB');
+  if Dynamic then
+  begin
+    Libs := CppReplaceTextCI(Libs, 'cp32mt.lib', 'cp32mti.lib');
+    Libs := CppReplaceTextCI(Libs, 'cw32mt.lib', 'cw32mti.lib');
+  end
+  else
+  begin
+    Libs := CppReplaceTextCI(Libs, 'cp32mti.lib', 'cp32mt.lib');
+    Libs := CppReplaceTextCI(Libs, 'cw32mti.lib', 'cw32mt.lib');
+  end;
+  if VclProgram and not Packages then
+  begin
+    if Pos('$(SPARELIBS)', UpperCase(Libs)) = 0 then
+      if Pos('IMPORT32.LIB', UpperCase(Libs)) > 0 then
+        Libs := CppReplaceTextCI(Libs, 'import32.lib', '$(SPARELIBS) import32.lib')
+      else
+        Libs := Trim(Libs + ' $(SPARELIBS)');
+  end
+  else if Pos('$(SPARELIBS)', UpperCase(Libs)) > 0 then
+  begin
+    Libs := CppReplaceTextCI(Libs, '$(SPARELIBS) ', '');
+    Libs := CppReplaceTextCI(Libs, ' $(SPARELIBS)', '');
+    while Pos('  ', Libs) > 0 do Libs := CppReplaceTextCI(Libs, '  ', ' ');
+    Libs := Trim(Libs);
+  end;
+  if Libs <> P.CppMacro('ALLLIB') then P.SetCppMacro('ALLLIB', Libs);
+  { Memmgr.Lib is the dynamic RTL's memory manager; the static RTL has its own }
+  if VclProgram then
+  begin
+    if Dynamic then
+    begin
+      if Pos('MEMMGR.LIB', UpperCase(Obj)) = 0 then
+      begin
+        if Pos('$(PACKAGES)', Obj) > 0 then
+          Obj := CppReplaceTextCI(Obj, '$(PACKAGES)', '$(PACKAGES) Memmgr.Lib')
+        else if Pos('SYSINIT.OBJ', UpperCase(Obj)) > 0 then
+          Obj := CppReplaceTextCI(Obj, 'sysinit.obj', 'Memmgr.Lib sysinit.obj')
+        else
+          Obj := CppReplaceTextCI(Obj, '$(OBJFILES)', 'Memmgr.Lib $(OBJFILES)');
+      end;
+    end
+    else if Pos('MEMMGR.LIB', UpperCase(Obj)) > 0 then
+    begin
+      Obj := CppReplaceTextCI(Obj, 'Memmgr.Lib ', '');
+      Obj := CppReplaceTextCI(Obj, ' Memmgr.Lib', '');
+      while Pos('  ', Obj) > 0 do Obj := CppReplaceTextCI(Obj, '  ', ' ');
+      Obj := Trim(Obj);
+    end;
+    if Obj <> P.CppMacro('ALLOBJ') then P.SetCppMacro('ALLOBJ', Obj);
+  end;
+  { Use debug libraries: the linker searches $(BCB)\lib\debug, not \release }
+  Libs := P.CppMacro('LIBPATH');
+  U := UpperCase(Libs);
+  if Debug then
+  begin
+    Changed := False;
+    if Pos('$(BCB)\LIB\RELEASE', U) > 0 then
+    begin
+      Libs := CppReplaceTextCI(Libs, '$(BCB)\lib\release', '$(BCB)\lib\debug');
+      Changed := True;
+    end;
+    if (DelphiRoot <> '') and (Pos(UpperCase(DelphiRoot + 'lib\release'), U) > 0) then
+    begin
+      Libs := CppReplaceTextCI(Libs, DelphiRoot + 'lib\release', DelphiRoot + 'lib\debug');
+      Changed := True;
+    end;
+    if not Changed and (Pos('$(BCB)\LIB\DEBUG', U) = 0) and
+      ((DelphiRoot = '') or (Pos(UpperCase(DelphiRoot + 'lib\debug'), U) = 0)) then
+      Libs := '$(BCB)\lib\debug;' + Libs;
+  end
+  else
+  begin
+    Changed := False;
+    if Pos('$(BCB)\LIB\DEBUG', U) > 0 then
+    begin
+      Libs := CppReplaceTextCI(Libs, '$(BCB)\lib\debug', '$(BCB)\lib\release');
+      Changed := True;
+    end;
+    if (DelphiRoot <> '') and (Pos(UpperCase(DelphiRoot + 'lib\debug'), U) > 0) then
+    begin
+      Libs := CppReplaceTextCI(Libs, DelphiRoot + 'lib\debug', DelphiRoot + 'lib\release');
+      Changed := True;
+    end;
+    if not Changed and (Libs = '') then
+      Libs := '$(BCB)\lib\obj;$(BCB)\lib\release'
+    else if not Changed and (Pos('$(BCB)\LIB\RELEASE', U) = 0) and
+      ((DelphiRoot = '') or (Pos(UpperCase(DelphiRoot + 'lib\release'), U) = 0)) and
+      (Pos('$(BCB)\LIB\OBJ', U) > 0) then
+      Libs := Libs + ';$(BCB)\lib\release';
+  end;
+  if Libs <> P.CppMacro('LIBPATH') then P.SetCppMacro('LIBPATH', Libs);
+end;
+
+{ ... and back: the four macros, the Linking switches and the runtime packages' switch }
 procedure TAppBuilder.SyncCppOptions(P: TSdProject);
 var
   S: string;
-  Use: Boolean;
+  Use, Dynamic, DebugLibs: Boolean;
 begin
   S := P.OptStr('Directories', 'IncludePath', '');
   if S <> P.CppMacro('INCLUDEPATH') then P.SetCppMacro('INCLUDEPATH', S);
@@ -21945,11 +22127,14 @@ begin
   S := P.OptStr('Directories', 'Conditionals', '');
   if S <> P.CppMacro('USERDEFINES') then P.SetCppMacro('USERDEFINES', S);
   Use := P.OptInt('Directories', 'UsePackages', 0) <> 0;
+  Dynamic := P.OptInt('Linker', 'UseDynamicRTL', 1) <> 0;
+  DebugLibs := P.OptInt('Linker', 'UseDebugLibraries', 0) <> 0;
   S := Trim(P.OptStr('Directories', 'Packages', ''));
   if not Use then S := '';
   if S <> P.CppMacro('PACKAGES') then P.SetCppMacro('PACKAGES', S);
   SyncCppDefine(P, 'USEPACKAGES', Use);
-  SyncCppDefine(P, '_RTLDLL', Use);
+  SyncCppDefine(P, '_RTLDLL', Dynamic);
+  SyncCppLinking(P, Dynamic, Use, DebugLibs);
 end;
 
 { the ;-separated SYSDEFINES of the .bpr, with Name added or taken out }

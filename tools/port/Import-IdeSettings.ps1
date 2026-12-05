@@ -18,7 +18,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$exe = Join-Path $Dir 'D6Studio.exe'
+$exe = Join-Path $Dir 'RAD6Studio.exe'
+if (-not (Test-Path -LiteralPath $exe)) { $exe = Join-Path $Dir 'D6Studio.exe' }
 if (-not (Test-Path -LiteralPath $exe)) { throw "Missing: $exe" }
 $ini = Join-Path $Dir 'D6Studio.ini'
 if ((Test-Path -LiteralPath $ini) -and ((Get-Content -LiteralPath $ini -Raw) -match 'ImportOffered=1')) {

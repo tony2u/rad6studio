@@ -48,9 +48,13 @@ $patch = Join-Path $payload 'patch'
 foreach ($d in $bin, $patch) { New-Item -ItemType Directory $d -Force | Out-Null }
 
 # the IDE, with RAD Studio's name
-$exe = Need (Join-Path $IdeDir 'D6Studio.exe') 'D6Studio.exe'
+$exePath = Join-Path $IdeDir 'RAD6Studio.exe'
+if (-not (Test-Path -LiteralPath $exePath)) { $exePath = Join-Path $IdeDir 'D6Studio.exe' }
+$exe = Need $exePath 'RAD6Studio.exe'
 CopyTo $exe.FullName $bin 'RAD6Studio.exe'
-if (Test-Path (Join-Path $IdeDir 'D6Studio.map')) { CopyTo (Join-Path $IdeDir 'D6Studio.map') $bin 'RAD6Studio.map' }
+$mapPath = Join-Path $IdeDir 'RAD6Studio.map'
+if (-not (Test-Path -LiteralPath $mapPath)) { $mapPath = Join-Path $IdeDir 'D6Studio.map' }
+if (Test-Path -LiteralPath $mapPath) { CopyTo $mapPath $bin 'RAD6Studio.map' }
 
 # the command-line build, beside the IDE (it links the patched packages too)
 $cb6 = Need $Cb6BuildExe 'cb6build.exe'

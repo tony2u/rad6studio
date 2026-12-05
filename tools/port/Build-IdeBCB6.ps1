@@ -127,10 +127,18 @@ try {
 finally { Pop-Location; Remove-Item -LiteralPath $cfg -Force -ErrorAction SilentlyContinue }
 
 $errors = @($log | Select-String -Pattern 'Fatal:|Error:' | ForEach-Object { $_.Line })
-$exe = Join-Path $OutDir ([IO.Path]::GetFileNameWithoutExtension($Project) + '.exe')
-if ($code -ne 0 -or $errors.Count -gt 0 -or -not (Test-Path -LiteralPath $exe)) {
+$built = Join-Path $OutDir ([IO.Path]::GetFileNameWithoutExtension($Project) + '.exe')
+if ($code -ne 0 -or $errors.Count -gt 0 -or -not (Test-Path -LiteralPath $built)) {
   $errors | Select-Object -First 25 | ForEach-Object { Write-Output $_ }
   throw ("IDE build failed (exit {0}, {1} errors)" -f $code, $errors.Count)
+}
+
+# the IDE's own name, distinct from D6 Studio's D6Studio.exe (which it shares the source with)
+$exe = Join-Path $OutDir 'RAD6Studio.exe'
+Move-Item -LiteralPath $built -Destination $exe -Force
+$builtMap = Join-Path $OutDir ([IO.Path]::GetFileNameWithoutExtension($Project) + '.map')
+if (Test-Path -LiteralPath $builtMap) {
+  Move-Item -LiteralPath $builtMap -Destination (Join-Path $OutDir 'RAD6Studio.map') -Force
 }
 
 Write-Output ("IDE built: {0} ({1:N0} bytes)" -f $exe, (Get-Item -LiteralPath $exe).Length)

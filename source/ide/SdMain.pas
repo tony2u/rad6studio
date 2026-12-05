@@ -2396,11 +2396,13 @@ const
   ViewBarSection = 'ViewBarCaptions'; // Show Captions of each view's bar: <view>=0/1 (UIViewBarKey)
   UnitFilter = 'Delphi unit (*.pas)|*.pas|Any file (*.*)|*.*'; // Save / Save As of a page
 
-{ the file dialog filter of a project file: a package (.dpk) or a program/library (.dpr) }
-function ProjectFilter(Package: Boolean): string;
+{ the file dialog filter of a project file: a package (.dpk), a Delphi program/library (.dpr) or a
+  C++Builder project (.bpr); Cpp puts C++Builder's first, so that it is the dialog's default }
+function ProjectFilter(Package: Boolean; Cpp: Boolean = False): string;
 begin
   if Package then Result := 'Delphi package (*.dpk)|*.dpk'
 {$IFDEF RAD6}
+  else if Cpp then Result := 'C++Builder project (*.bpr)|*.bpr|Delphi project (*.dpr)|*.dpr'
   else Result := 'Delphi project (*.dpr)|*.dpr|C++Builder project (*.bpr)|*.bpr';
 {$ELSE}
   else Result := 'Delphi project (*.dpr)|*.dpr';
@@ -11798,7 +11800,8 @@ begin
   if NewName = '' then
   begin
     NewName := OldName;
-    if not AskSaveName('Save ' + P.Name + ' As', ProjectFilter(P.IsPackage), Copy(Ext, 2, MaxInt), NewName) then
+    if not AskSaveName('Save ' + P.Name + ' As', ProjectFilter(P.IsPackage
+      {$IFDEF RAD6}, P.IsCpp{$ENDIF}), Copy(Ext, 2, MaxInt), NewName) then
       Exit;
   end;
   NewName := ChangeFileExt(ExpandPathU(NewName), Ext);
@@ -17988,9 +17991,11 @@ begin
   Result := False;
   if Ext = 'dpk' then
     FileName := 'Package1.dpk'
+  else if Ext = 'bpr' then
+    FileName := 'Project1.bpr'
   else
     FileName := 'Project1.dpr';
-  if not AskSaveName('New ' + Kind + ' - Save Project As', ProjectFilter(Ext = 'dpk'), Ext, FileName) then
+  if not AskSaveName('New ' + Kind + ' - Save Project As', ProjectFilter(Ext = 'dpk', Ext = 'bpr'), Ext, FileName) then
     Exit;
   ProjName := ChangeFileExt(ExtractFileName(FileName), '');
   if IsUnicodePath(FileName) then

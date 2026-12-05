@@ -235,8 +235,9 @@ Build the IDE:
 .\tools\port\Build-IdeBCB6.ps1
 ```
 
-This writes `work\p2\ide\D6Studio.exe` (the source program keeps D6 Studio's internal name) with the
-run-time BPLs, design packages, Scintilla/Lexilla and `borlndmm.dll` beside it.
+This writes `work\p2\ide\RAD6Studio.exe` (the source program keeps D6 Studio's internal name, the
+executable has RAD Studio's) with the run-time BPLs, design packages, Scintilla/Lexilla and
+`borlndmm.dll` beside it.
 
 Build the command-line build:
 

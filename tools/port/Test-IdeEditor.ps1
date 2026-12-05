@@ -17,7 +17,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$exe = Join-Path $Dir 'D6Studio.exe'
+$exe = Join-Path $Dir 'RAD6Studio.exe'
+if (-not (Test-Path -LiteralPath $exe)) { $exe = Join-Path $Dir 'D6Studio.exe' }
 if (-not (Test-Path -LiteralPath $exe)) { throw "Missing: $exe" }
 
 if (-not ('SdEditor' -as [type])) {

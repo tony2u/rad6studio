@@ -19,16 +19,17 @@
 
 [Setup]
 AppName=RAD Studio
-AppVerName=RAD Studio 1.6.6.1
+AppVerName=RAD Studio 1.6.6.2
 AppId={{3DD5CDA0-651E-436C-8E93-9EFD39F13E7E}
-AppVersion=1.6.6.1
+AppVersion=1.6.6.2
 AppPublisher=rad6studio
+SetupIconFile=..\source\RAD_Logo.ico
 AppPublisherURL=https://github.com/tony2u/rad6studio
 AppSupportURL=https://github.com/tony2u/rad6studio/issues
 AppUpdatesURL=https://github.com/tony2u/rad6studio/releases
 DefaultDirName={code:BcbDir}
 DefaultGroupName=RAD Studio
-OutputBaseFilename=RADStudio-1.6.6.1-setup
+OutputBaseFilename=RADStudio-1.6.6.2-setup
 OutputDir=..\dist
 UninstallDisplayIcon={app}\Bin\RAD6Studio.exe
 UninstallDisplayName=RAD Studio

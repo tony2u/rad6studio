@@ -7,6 +7,22 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.6.6.2] - 2026-12-05
+
+RAD Studio is rebased onto **d6studio 1.6.6.2** (d7studio 1.6.6.2); [RELEASE-NOTES.md](RELEASE-NOTES.md)
+lists the shared changes: a project's desktop file keeps the arrangement of the views, indentation
+guides follow Pascal's blocks, names by kind and parameter names colour the whole unit, and a view
+docked at the editor's top lies above the file tabs.
+
+### Changed
+
+- The version resource and *Help | About* now report **1.6.6.2**; the repository and the setup carry
+  the same number.
+- The IDE is rebuilt for d6studio 1.6.6.2 with RAD Studio's `{$IFDEF RAD6}` changes kept; the two
+  experts are rebuilt from the shared sources. The modernized RTL/VCL, the BCB6 packages and the
+  C++Builder 6 patch are the same as 1.6.6.1.
+- The Setup carries RAD Studio's `RAD_Logo.ico` as its own icon, not Inno Setup's default.
+
 ## [1.6.6.1] - 2026-12-05
 
 RAD Studio is rebased onto **d6studio 1.6.6.1** (d7studio 1.6.6.1); [RELEASE-NOTES.md](RELEASE-NOTES.md)

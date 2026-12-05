@@ -15,7 +15,7 @@ Delphi/C++Builder IDE.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-1.6.6.1-setup.exe`
+`RADStudio-1.6.6.2-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -167,6 +167,18 @@ packages, the patch and the headers were rebuilt from it. The IDE and the two ex
 The modernized RTL/VCL patch of the BCB6 setup carries the 1.6.5.1 changes and the `DropDownCount`
 fix. The optional experts remain in the shared sources but are not installed by this setup.
 
+### What 1.6.6.2 adds
+
+RAD Studio now carries **d6studio 1.6.6.2** (d7studio 1.6.6.2)'s IDE changes as well: a project's
+desktop file also keeps the arrangement of the views, which opening the project or project group
+brings back; indentation guides in Pascal code follow the blocks (from each `begin`, `try`, `case` or
+`repeat` to its `end`); names coloured by kind and parameter names cover the whole unit when it opens
+and after an edit; a view docked at the top of the editor area lies above the file tabs.
+
+The IDE and the two experts were rebuilt; the modernized RTL/VCL patch (with the combo boxes'
+`DropDownCount` fix) is that of 1.6.6.1 in this build. The optional experts remain in the shared
+sources but are not installed by this setup.
+
 ## What you get
 
 - **C++Builder 6 projects** - open and manage `.bpr` projects, add or remove C++ sources and
@@ -245,7 +257,7 @@ Build the C++Builder 6 patch payload and the setup:
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` (the IDE from `work\p2\ide`
 and `cb6build.exe` from `work\cb6build`) and compiles `installer\RAD6Studio.iss`, producing
-`dist\RADStudio-1.6.6.1-setup.exe`.
+`dist\RADStudio-1.6.6.2-setup.exe`.
 
 ## This repository
 

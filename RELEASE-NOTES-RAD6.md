@@ -7,6 +7,36 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.7.1.0] - 2026-12-06
+
+### Added
+
+- **Palette bar** - the Design view has a second bar above the form with a category's components: drag one onto
+  the form, click it and then the form, or double-click it into the selected container; the arrows and the wheel
+  scroll it. It shares the Components view's favourites and usage; its right-click menu adds the component, makes
+  it a favourite, switches the category, hides the bar or opens its options. *Tools | Environment Options |
+  Designer | Show palette bar* shows or hides it.
+
+### Changed
+
+- **Default Layout** - the Components view is a tab beside the Object Inspector; the Project Manager's group (with
+  the Resources view) is hidden at the right edge as tabs and slides out when chosen; the Object Inspector gets
+  more of the left area. New installations and *Reset Layout* get it; saved desktops keep theirs.
+- **Desktops** - the box on the title bar is always there, the one place of the desktops besides *View |
+  Desktops*; it looks and works like the window's caption buttons. The Desktops button at the end of the tool bar
+  row and *Show desktops on the title bar* are gone.
+- **Docking** - an edge strip leaves a gap between the tabs of two hidden groups.
+
+### Fixed
+
+- **IDE** - the main window reopens on the monitor it was closed on; the desktops box on the title bar has the
+  right place and size on a display scaled to 125 % or more.
+- **Debugger** - the code editor's *Debug | Inspect...* (Alt+F5) opens *Run | Inspect*'s dialog with the
+  expression at the caret, then the Debug Inspector.
+
+The C++Builder 6 support of RAD Studio 1.7.0.1-1.7.0.3 is kept: the full Project Options dialog, the header tab
+beside a C++ unit, the import-settings wording, and the static-linking **Linking** group on the Linker page.
+
 ## [1.7.0.3] - 2026-12-05
 
 ### Added

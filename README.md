@@ -15,7 +15,7 @@ Delphi/C++Builder IDE.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-1.7.0.3-setup.exe`
+`RADStudio-1.7.1.0-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -237,6 +237,19 @@ experts remain in the shared sources but are not installed by this setup.
 - **Debug libraries** - *Use debug libraries* switches the linker's library path between
   `$(BCB)\lib\release` and `$(BCB)\lib\debug`.
 
+### What 1.7.1.0 adds
+
+- **Palette bar** - the Design view has a second bar above the form with a category's components: drag
+  one onto the form, click it and then the form, or double-click it into the selected container, with
+  the Components view's favourites and usage. *Tools | Environment Options | Designer | Show palette
+  bar* shows or hides it.
+- **Default Layout** - the Components view is a tab beside the Object Inspector, the Project Manager's
+  group is hidden at the right edge, and the Object Inspector gets more of the left area.
+- **Desktops** - the box on the title bar is always there and works like the window's caption buttons;
+  the Desktops button on the tool bar row is gone.
+- **Fixes** - the main window reopens on the monitor it was closed on, and *Debug | Inspect...* (Alt+F5)
+  opens the Inspect dialog again.
+
 ## What you get
 
 - **C++Builder 6 projects** - open and manage `.bpr` projects, add or remove C++ sources and
@@ -316,7 +329,7 @@ Build the C++Builder 6 patch payload and the setup:
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` (the IDE from `work\p2\ide`
 and `cb6build.exe` from `work\cb6build`) and compiles `installer\RAD6Studio.iss`, producing
-`dist\RADStudio-1.7.0.3-setup.exe`.
+`dist\RADStudio-1.7.1.0-setup.exe`.
 
 ## This repository
 

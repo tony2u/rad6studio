@@ -7,6 +7,17 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.7.1.1] - 2026-12-06
+
+### Changed
+
+- **New C++ projects match C++Builder 6** - the templates now write C++Builder 6's own `WinMain`
+  (with its `catch (...)` handler) and its single 32 x 32 application icon; the project's `.res`
+  no longer carries the whole icon group of `bcb.exe`. A new project built with the same options is
+  now exactly the size of the one C++Builder 6 builds.
+
+The 1.7.1.0 changes are kept.
+
 ## [1.7.1.0] - 2026-12-06
 
 ### Added

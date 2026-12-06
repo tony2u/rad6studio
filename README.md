@@ -15,7 +15,7 @@ Delphi/C++Builder IDE.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-1.7.1.0-setup.exe`
+`RADStudio-1.7.1.1-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -237,6 +237,13 @@ experts remain in the shared sources but are not installed by this setup.
 - **Debug libraries** - *Use debug libraries* switches the linker's library path between
   `$(BCB)\lib\release` and `$(BCB)\lib\debug`.
 
+### What 1.7.1.1 adds
+
+- **New C++ projects match C++Builder 6** - the new-project templates write C++Builder 6's own
+  `WinMain` (its `catch (...)` handler included) and its single 32 x 32 application icon; the
+  project's `.res` no longer carries the whole icon group of `bcb.exe`. Built with the same
+  options, a new project's program is now exactly the size of the one C++Builder 6 builds.
+
 ### What 1.7.1.0 adds
 
 - **Palette bar** - the Design view has a second bar above the form with a category's components: drag
@@ -329,7 +336,7 @@ Build the C++Builder 6 patch payload and the setup:
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` (the IDE from `work\p2\ide`
 and `cb6build.exe` from `work\cb6build`) and compiles `installer\RAD6Studio.iss`, producing
-`dist\RADStudio-1.7.1.0-setup.exe`.
+`dist\RADStudio-1.7.1.1-setup.exe`.
 
 ## This repository
 

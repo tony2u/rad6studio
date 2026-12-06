@@ -163,6 +163,19 @@ begin
     '  {'#13#10 +
     '    Application->ShowException(&exception);'#13#10 +
     '  }'#13#10 +
+    { C++Builder 6's template catches the rest too and shows it as an Exception - a program built
+      from this template is otherwise 512 bytes smaller than the one C++Builder 6 builds }
+    '  catch (...)'#13#10 +
+    '  {'#13#10 +
+    '    try'#13#10 +
+    '    {'#13#10 +
+    '      throw Exception("");'#13#10 +
+    '    }'#13#10 +
+    '    catch (Exception &exception)'#13#10 +
+    '    {'#13#10 +
+    '      Application->ShowException(&exception);'#13#10 +
+    '    }'#13#10 +
+    '  }'#13#10 +
     '  return 0;'#13#10 +
     '}'#13#10;
 end;

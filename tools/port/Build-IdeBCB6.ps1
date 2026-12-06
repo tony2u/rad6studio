@@ -77,9 +77,11 @@ foreach ($u in $ExtraUnits) {
   Copy-Item -LiteralPath $dcu -Destination $unitDir
 }
 
-# 1b. RAD Studio's own program icon: D6Studio.res (version information) with
-# RAD_Logo.ico as MAINICON; D6Studio.dpr links it under RAD6
-$iconRes = Join-Path $OutDir 'RAD6Studio.res'
+# 1b. RAD Studio's own program icon and version information: D6Studio.res with
+# RAD_Logo.ico as MAINICON; D6Studio.dpr links it under RAD6. It goes to the
+# project's folder, where dcc32's {$R RAD6Studio.res} finds it before the -R
+# folders (a stale copy there would otherwise hide the one built here).
+$iconRes = Join-Path $SourceDir 'RAD6Studio.res'
 & (Join-Path $PSScriptRoot 'New-Rad6IconRes.ps1') `
   -SourceRes (Join-Path $SourceDir 'D6Studio.res') `
   -Icon (Join-Path $SourceDir 'RAD_Logo.ico') `

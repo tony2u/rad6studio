@@ -68,8 +68,10 @@ foreach ($u in $ExtraUnits) {
 }
 
 # 1b. RAD Studio's program icon and version information: D6Studio.res with
-# RAD_Logo.ico as MAINICON, linked under RAD6
-$iconRes = Join-Path $OutDir 'RAD6Studio.res'
+# RAD_Logo.ico as MAINICON, linked under RAD6. It goes to the project's folder,
+# where dcc32's {$R RAD6Studio.res} finds it before the -R folders (a stale
+# copy there would otherwise hide the one built here).
+$iconRes = Join-Path $SourceDir 'RAD6Studio.res'
 & (Join-Path $PSScriptRoot 'New-Rad6IconRes.ps1') `
   -SourceRes (Join-Path $SourceDir 'D6Studio.res') `
   -Icon (Join-Path $SourceDir 'RAD_Logo.ico') `

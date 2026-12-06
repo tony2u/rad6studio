@@ -665,8 +665,9 @@ function EnsureProjectRes(const ProjectFile, Source: string; Themes: Boolean; Dp
 { the .res of a new project that links it ($R *.res): the default application icon and the visual
   styles' manifest, as for every new project - its first compile gives the manifest its options }
 procedure NewProjectRes(const ProjectFile: string);
-{ the .res of a new C++Builder project: C++Builder 6's default application icon (the MAINICON of
-  <DelphiRoot>\Bin\bcb.exe), as C++Builder writes Project1.res }
+{ the .res of a new C++Builder project: C++Builder 6's default application icon (the 32 x 32,
+  16-colour image of the MAINICON of <DelphiRoot>\Bin\bcb.exe), as C++Builder writes Project1.res -
+  that one image, not the whole icon group }
 procedure NewCppProjectRes(const ProjectFile: string);
 { the default icon of a C++Builder form at design time (its .dfm has no Icon); 0 when C++Builder's
   bcb.exe has none }
@@ -2039,6 +2040,44 @@ begin
   end;
 end;
 
+{ An .ico stream kept as the image C++Builder 6's Project1.res holds: its 32 x 32, 16-colour
+  image - else a 32 x 32 one with the fewest colours, else the one with the fewest. C++Builder 6
+  gives a new project that one image, not the whole MAINICON group of bcb.exe (which adds the
+  16 x 16 and 256-colour images, about 4 KB, that its own project resources never carry); a
+  stream that is no icon is left as it is. }
+procedure KeepCppProjectIconImage(Ico: TMemoryStream);
+var
+  Entries, One: TSdIconEntries;
+  Cursor: Boolean;
+  Best, I: Integer;
+  Data: string;
+begin
+  if not ReadIconFile(StreamBytes(Ico), Cursor, Entries) or Cursor or (Length(Entries) = 0) then Exit;
+  Best := -1;
+  for I := 0 to High(Entries) do
+    if (Entries[I].Width = 32) and (Entries[I].Height = 32) and (Entries[I].BitCount = 4) then
+    begin
+      Best := I;
+      Break;
+    end;
+  if Best < 0 then
+    for I := 0 to High(Entries) do
+      if (Entries[I].Width = 32) and (Entries[I].Height = 32) and
+         ((Best < 0) or (Entries[I].BitCount < Entries[Best].BitCount)) then
+        Best := I;
+  if Best < 0 then
+    for I := 0 to High(Entries) do
+      if (Best < 0) or (Entries[I].BitCount < Entries[Best].BitCount) then Best := I;
+  if Best < 0 then Exit;
+  SetLength(One, 1);
+  One[0] := Entries[Best];
+  Data := WriteIconFile(One, False);
+  if Data = '' then Exit;
+  Ico.Clear;
+  Ico.WriteBuffer(Data[1], Length(Data));
+  Ico.Position := 0;
+end;
+
 procedure NewCppProjectRes(const ProjectFile: string);
 var
   ResFile: string;
@@ -2059,7 +2098,9 @@ begin
       finally
         RS.Free;
       end;
-    end;
+    end
+    else
+      KeepCppProjectIconImage(Ico);
     if Ico.Size > 0 then
     begin
       Ico.Position := 0;

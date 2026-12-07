@@ -7,6 +7,38 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.8.0.1] - 2026-12-07
+
+### Fixed
+
+- **A C++ project links the packages of its components** - a component whose class comes from a
+  run-time package other than `vcl`/`rtl` - `TChart` in `tee.bpi`, `TDBGrid` in `vcldb.bpi`,
+  `TQuickRep` in `qrpt.bpi` ... - did not put that package into the project: the form's
+  `#include <Chart.hpp>` came from the designer, but `PACKAGES` kept `vcl.bpi rtl.bpi`, and the
+  link stopped at `Unresolved external 'Chart::TChart::'`. Saving or building the project now adds
+  the package's `.bpi` to `PACKAGES` and its `.lib` to `SPARELIBS`, as C++Builder 6's own IDE does
+  when the component is put on a form; an existing project gets them at its next save or build, and
+  a project built without run-time packages gets the static `.lib`.
+- **An event handler's caret goes into its body** - double-clicking a component in the C++ form
+  designer put the caret at the start of the handler's signature in the `.cpp`; it now goes where
+  the first statement goes inside the braces (or before the closing brace of a new, empty handler),
+  as it does in a Delphi form.
+- **C++ headers from folders shared by every project** - a folder of `.hpp` files added to
+  *Environment Options | Library | Browsing path* was not searched by the C++ compiler. The C++
+  folders now have a page of their own (below).
+
+### Added
+
+- **C++ Library page** - *Tools | Environment Options* has *C++ Library* beside *Delphi Library*
+  (the page that was *Library*). It has a *Library path* and, new, an *Include path*: the compiler
+  and the linker append them to every C++Builder project's own paths, so a folder of headers or
+  libraries that all projects share is set once, without changing each project's options. The
+  defaults are C++Builder 6's own (`$(BCB)\include;$(BCB)\include\vcl` and
+  `$(BCB)\lib;$(BCB)\lib\obj;$(BCB)\lib\release;$(BCB)\lib\psdk`), and `cb6build` reads the same
+  settings from `D6Studio.ini`, so a build server compiles the projects as the IDE does.
+
+The 1.8.0.0 changes are kept.
+
 ## [1.8.0.0] - 2026-12-07
 
 ### Added

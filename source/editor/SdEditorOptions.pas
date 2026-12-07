@@ -1103,6 +1103,14 @@ var
 begin
   DefaultColors(C);
   Present := ReadThemeColors(Ini, Section, C);
+  { a theme that says nothing of its text and its ground (every colour in it Default) has no
+    palette: the built-in Light one, so that the text, the comments and the keywords are not all one
+    colour }
+  if IsDefaultColor(C[eePlainText].Fore) and IsDefaultColor(C[eePlainText].Back) then
+  begin
+    BuiltinThemeColors(DefaultThemeName, C);
+    Exit;
+  end;
   for E := eeFlowControl to eeCustomIdent do
     if not (E in Present) then C[E] := LightDark[EditorIsDark(C)][E];
 end;

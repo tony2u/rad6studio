@@ -4428,8 +4428,9 @@ begin
   ExpertFormHook := FExpertViews.Adopt;
   ExpertDropHook := FExpertViews.DropModule;
   PaletteToolHook := PaletteToolClick;
-  { the Components view a tab of the Object Inspector's group, after it, at the left }
-  FCompPanel := FDock.AddTab(FCompBar, 'Components', 'Components', FInspPanel);
+  { the Components view's group at the right, below the Project Manager's - where C++Builder 6 and
+    RAD Studio before 1.7.1.0 had it }
+  FCompPanel := FDock.AddPanel(FCompBar, 'Components', 'Components', FRightArea);
   { a click on their captions focuses the grid and the list (not the first box of the view) }
   FInspPanel.FocusControl := FInspector.Grid;
   FCompPanel.FocusControl := FCompBar.List;

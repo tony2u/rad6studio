@@ -686,7 +686,9 @@ const
   MinPage = 50;           // the least the centre's page (under the file tabs) keeps
   ReorderSlack = 6;       // pixels above and below the strip that still move the tab along it
   EdgeZone = 24;          // pixels at the dock's edge that take a panel into an outer area (EdgeBand)
-  DockVersion = 2;        // of the settings; 1 = the panes of SdPanes (only the area sizes carry over)
+  DockVersion = 3;        // of the settings; 2 = the Components view a tab of the Object Inspector's group
+                          // (Load puts it back at the right); 1 = the panes of SdPanes (only the area sizes
+                          // carry over)
   NoRect: TRect = (Left: 0; Top: 0; Right: 0; Bottom: 0);
   TabSideNames: array[TUITabSide] of string = ('Bottom', 'Top', 'Left', 'Right');
 
@@ -4653,7 +4655,8 @@ end;
 
 procedure TSdDock.Load(Ini: TCustomIniFile; const Section: string);
 var
-  I, K, Act: Integer;
+  I, K, Act, Ver: Integer;
+  WasVisible: Boolean;
   S: string;
   R: TRect;
   Side: TUITabSide;
@@ -4661,7 +4664,7 @@ var
   Placed, Home, Made, Kept, Entries: TList;
   A: TSdDockArea;
   G: TSdDockGroup;
-  P: TSdDockPanel;
+  P, Q: TSdDockPanel;
 
   { the panel an entry names: "name", or "-name" for a hidden one }
   function EntryPanel(const Entry: string): TSdDockPanel;
@@ -4714,7 +4717,8 @@ begin
     Areas[I].FSize := Ini.ReadInteger(Section, SizeKey(Areas[I]), Areas[I].FSize);
     if Areas[I].FSize < MinGroup then Areas[I].FSize := MinGroup;
   end;
-  if Ini.ReadInteger(Section, 'Version', 1) = DockVersion then
+  Ver := Ini.ReadInteger(Section, 'Version', 1);
+  if (Ver = 2) or (Ver = DockVersion) then
   begin
     F := TStringList.Create;
     Placed := TList.Create;
@@ -4828,6 +4832,21 @@ begin
               end;
               Break;
             end;
+      { a layout saved before Version 3 kept the Components view as a tab of the Object Inspector's
+        group, behind it: it goes to the right, where its place is - a group of its own, shown or
+        hidden as the arrangement had it }
+      if Ver < DockVersion then
+      begin
+        P := FindPanel('Components');
+        Q := FindPanel('ObjectInspector');
+        A := FindArea('Right');
+        if (P <> nil) and (Q <> nil) and (A <> nil) and (P.FGroup <> nil) and (P.FGroup = Q.FGroup) then
+        begin
+          WasVisible := P.FVisible;
+          MovePanel(P, A, -1);
+          P.FVisible := WasVisible;
+        end;
+      end;
     finally
       Entries.Free;
       Kept.Free;

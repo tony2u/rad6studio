@@ -237,6 +237,16 @@ experts remain in the shared sources but are not installed by this setup.
 - **Debug libraries** - *Use debug libraries* switches the linker's library path between
   `$(BCB)\lib\release` and `$(BCB)\lib\debug`.
 
+### What 1.8.0.2 fixes
+
+- **The Components view is back at the right** - the 1.8.0.1 default layout had put it behind the
+  Object Inspector at the lower left; it has a group of its own at the right again, below the Project
+  Manager's, as before 1.7.1.0. A layout that 1.8.0.1 saved is corrected at the next start.
+- **Editor colours come back** - a colour theme of the user's that had no colours of its own (its
+  text and ground both *default*) painted every `.cpp`, `.h` and `.pas` character black; such a
+  theme now uses the built-in *Light* palette, so comments, keywords, strings and directives are
+  coloured again.
+
 ### What 1.8.0.1 adds
 
 - **The components' packages are linked** - a component whose class comes from a run-time package

@@ -7,6 +7,20 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.8.0.2] - 2026-12-07
+
+### Fixed
+
+- **The Components view is at the right again** - 1.8.0.1's default layout made it a tab of the
+  Object Inspector's group, behind the Object Inspector at the lower left, so the components seemed
+  gone. It has a group of its own at the right again, below the Project Manager's, where
+  C++Builder 6 and RAD Studio before 1.7.1.0 had it. A layout that 1.8.0.1 saved is put right at the
+  next start, and the Components view keeps the shown or hidden state it had.
+- **A theme that kept no colours shows the Light palette** - a theme of the user's whose plain text
+  and ground are both `default` - every colour in it Default - painted every character of a `.cpp`,
+  `.h` or `.pas` black: no keyword, comment, string or directive colour. Such a theme now gets the
+  built-in Light palette, so the syntax colours are back, and the settings are written with it.
+
 ## [1.8.0.1] - 2026-12-07
 
 ### Fixed

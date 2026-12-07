@@ -1153,7 +1153,8 @@ The pages of Environment Options are those of Delphi 6, and D6 Studio's own opti
 | [[env_designer]] | The grid, snap lines, the form positioner and the new forms. |
 | [[env_objinsp]] | The look of the Object Inspector. |
 | [[env_palette]] | The categories of components and their order. |
-| [[env_library]] | The library path, the browsing path and the folders of packages. |
+| [[env_library]] | The Delphi library path, the browsing path and the folders of packages. |
+| [[env_cpp_library]] | The C++ include path and library path every C++Builder project uses. |
 | [[env_explorer]] | The Code Explorer and the Browser. |
 | [[env_typelib]] | The type library importer. |
 | [[env_envvars]] | Environment variables. |
@@ -1340,14 +1341,14 @@ Use the Palette page of Environment Options to arrange the pages of components a
 The arrangement is Delphi 6's own: what you change here is the palette of Delphi 6 too. Components of packages D6 Studio does not load keep their places.
 
 @topic env_library
-@title Library
+@title Delphi Library
 @where Tools|Environment Options
-@keywords Library page; library path; browsing path; BPL output directory; DCP output directory; Win64, library path; unit scope names; RAD Studio, library path
-@see env_options; prj_directories; path_list_editor
+@keywords Delphi Library page; Library page; library path; browsing path; BPL output directory; DCP output directory; Win64, library path; unit scope names; RAD Studio, library path
+@see env_options; env_cpp_library; prj_directories; path_list_editor
 @link env_options Environment options
 @f1 TEnvOptionsFrame.tsLibrary
 
-Use the Library page of Environment Options to set the folders every project shares: where the compiler finds the units of Delphi and of the installed components, and where packages go.
+Use the Delphi Library page of Environment Options to set the folders every Delphi project shares: where the compiler finds the units of Delphi and of the installed components, and where packages go. The C++ compiler's folders are on the [[env_cpp_library]] page.
 
 # General
 
@@ -1372,6 +1373,23 @@ The group is shown while a RAD Studio with dcc64 is installed, other than a Comm
 | DCP output directory | Where a Win64 package's `.dcp` goes when its project names no folder. By default the DCP output directory above with a subfolder `Win64`. |
 
 Each box shows its default until you change it, and follows the default as long as it holds it: when RAD Studio's library path changes, Win64 builds take the new one. Clear a box to go back to its default. RAD Studio's macros may be used in these folders: `$(BDS)` is RAD Studio's folder here, and `$(BDSLIB)`, `$(BDSBIN)`, `$(BDSINCLUDE)`, `$(BDSUSERDIR)`, `$(BDSCOMMONDIR)` and `$(PLATFORM)` mean what they mean in RAD Studio. When *Use Debug DCUs* is checked, a Win64 build takes RAD Studio's units with debug information first.
+
+@topic env_cpp_library
+@title C++ Library
+@where Tools|Environment Options
+@keywords C++ Library page; include path; C++ library path; headers, folders of
+@see env_options; env_library; prj_directories; path_list_editor
+@link env_options Environment options
+@f1 TEnvOptionsFrame.tsCppLibrary
+
+Use the C++ Library page of Environment Options to set the folders every C++Builder project searches: where the compiler finds the headers a source includes and where it and the linker find the libraries and packages a project names. They follow the project's own paths at each build, so a folder of headers or libraries that all projects share is set here once.
+
+| Option | Description |
+|---|---|
+| Library path | The folders the compiler and the linker search for `.lib` and `.bpi` files, after the project's own library path. |
+| Include path | The folders the compiler searches for the headers a source includes (`.h`, `.hpp`), after the project's own include path: `$(BCB)\include` and `$(BCB)\include\vcl` by default. Add the folder of a library's headers here, such as a component set's. |
+
+The ... buttons open the [[path_list_editor]]. The macro `$(BCB)` - C++Builder 6's folder - and environment variables may be used in these folders. These settings are RAD Studio's own: they are kept in `D6Studio.ini`, and `cb6build` reads them too.
 
 @topic env_explorer
 @title Explorer

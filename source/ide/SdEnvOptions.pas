@@ -70,6 +70,9 @@ type
     OISpeedSetting: Integer;
     { Library: Delphi 7's, shared (its key's Library) }
     LibraryPath, BplOutputDir, DcpOutputDir, BrowsingPath: string;
+    { C++ Library: RAD Studio's own ([Environment]): the C++Builder compiler's and
+      linker's folders, after each C++ project's own paths. '' adds none }
+    CppLibraryPath, CppIncludePath: string;
     { Library | Win64: D6 Studio's own ([Environment], Win64Keys), for the builds through RAD Studio's dcc64; '' = the
       default (Win64Default), which follows RAD Studio. RAD Studio's key is only read }
     Win64Values: array[TWin64Option] of string;
@@ -472,6 +475,7 @@ begin
       OptFlag('OIRefExpand', OIRefExpand),
       OptFlag('OIRefOnEvents', OIRefOnEvents)]);
     for W := Low(TWin64Option) to High(TWin64Option) do AddOptions(Result, [OptStr(Win64Keys[W], Win64Values[W])]);
+    AddOptions(Result, [OptStr('CppLibraryPath', CppLibraryPath), OptStr('CppIncludePath', CppIncludePath)]);
     for C := Low(TOIColor) to High(TOIColor) do
       AddOptions(Result, [OptColor('OIColor' + IntToStr(Ord(C)), OIColors[C])]);
     AddOptions(Result, [
@@ -566,6 +570,9 @@ begin
   DcpOutputDir := '$(DELPHI)\Projects\Bpl';
   BrowsingPath := '$(DELPHI)\Source\Vcl;$(DELPHI)\Source\Rtl\Common;$(DELPHI)\Source\Rtl\Sys;' +
     '$(DELPHI)\Source\Rtl\Win;$(DELPHI)\Source\ToolsAPI;$(DELPHI)\Source\Internet';
+  { the C++ library: C++Builder 6's own folders, as its bcc32.cfg and ilink32.cfg have them }
+  CppLibraryPath := '$(BCB)\lib;$(BCB)\lib\obj;$(BCB)\lib\release;$(BCB)\lib\psdk';
+  CppIncludePath := '$(BCB)\include;$(BCB)\include\vcl';
   for W := Low(TWin64Option) to High(TWin64Option) do Win64Values[W] := '';
   { Explorer: Delphi 7's defaults }
   ExAutoShow := True;

@@ -3,7 +3,7 @@
   D6Studio.hlp's context number, or 0 with Keyword '-': F1 there is the IDE's own command }
 
 const
-  HelpMapCount = 169;
+  HelpMapCount = 170;
   HelpMap: array[0..HelpMapCount - 1] of THelpMapEntry = (
     (Key: 'TAboutDlg'; Context: 9211082; Keyword: ''),
     (Key: 'TAddCodeTemplateDlg'; Context: 8772405; Keyword: ''),
@@ -66,6 +66,7 @@ const
     (Key: 'TEditorOptionsFrame.tsSpelling'; Context: 7844968; Keyword: ''),
     (Key: 'TEditorOptionsFrame.tsTyping'; Context: 5900597; Keyword: ''),
     (Key: 'TEnvOptionsFrame.tsComponents'; Context: 7202006; Keyword: ''),
+    (Key: 'TEnvOptionsFrame.tsCppLibrary'; Context: 1719041; Keyword: ''),
     (Key: 'TEnvOptionsFrame.tsDesigner'; Context: 14644454; Keyword: ''),
     (Key: 'TEnvOptionsFrame.tsEnvVars'; Context: 12887660; Keyword: ''),
     (Key: 'TEnvOptionsFrame.tsExperts'; Context: 7270140; Keyword: ''),

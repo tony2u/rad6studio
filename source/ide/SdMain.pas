@@ -2329,6 +2329,9 @@ type
     procedure SyncCppOptions(P: TSdProject);
     procedure SyncCppLinking(P: TSdProject; Dynamic, Packages, Debug: Boolean);
     procedure SyncCppDefine(P: TSdProject; const Name: string; Add: Boolean);
+    { the run-time packages of the units the project's sources include: their .bpi
+      into PACKAGES, their .lib into SPARELIBS, as C++Builder's IDE does }
+    procedure SyncCppPackages(P: TSdProject);
 {$ENDIF}
     procedure ViewProjectSource(P: TSdProject);
     procedure OpenProjectUnit(U: TProjectUnit);
@@ -2356,7 +2359,8 @@ var
 implementation
 
 uses
-  ShlObj, WindowsEx, SdDbgTD32, SdCompInfoDlg, SdNewItemsDlg, SdNewThreadDlg, SdCppNew, SdTarget,
+  ShlObj, WindowsEx, SdDbgTD32, SdCompInfoDlg, SdNewItemsDlg, SdNewThreadDlg, SdCppNew, SdCppSrc,
+  SdCppPackages, SdTarget,
   SdPrintDlg, SdPasLex, SdDfmText, SdWatchEditDlg, TypInfo, FileCtrl, CommCtrl, PropertyCategories,
   SdFormatter, SdFormatterOptions, ToolsAPI, SdOtaModules, SdOtaServices,
   SdOtaDesktop, SdOtaCodeInsight, SdOtaEditWindow, SdDesignMenus, SdHints, Dialogs, SdUpdateDlg,
@@ -15860,6 +15864,8 @@ begin
   Result := False;
   ClearBuildMessages;
   if EnvOptions.AutosaveEditor then SaveAllPages;
+  { the packages the included headers' classes come from, as C++Builder's IDE adds them }
+  SyncCppPackages(P);
   { the project's resource scripts: their .res beside the .rc, compiled by
     brcc32 first (the linker takes RESFILES) }
   if P.ResScriptCount > 0 then
@@ -15900,8 +15906,9 @@ begin
     Exit;
   end;
 
-  { a source outside the project's folder needs a rule of its own }
-  AddCppMakeRules(P, Mak);
+  { a source outside the project's folder needs a rule of its own, and the C++ Library
+    page's folders follow the project's own in every rule }
+  AddCppMakeRules(P, Mak, EnvOptions.CppIncludePath, EnvOptions.CppLibraryPath);
 
   if Build then MakeArgs := '-B ' else MakeArgs := '';
   MakeArgs := MakeArgs + '-f "' + Mak + '"';
@@ -21713,6 +21720,10 @@ begin
     L.Free;
   end;
   try
+{$IFDEF RAD6}
+    { a C++Builder project: the packages of the components its forms have }
+    if P.IsCpp then SyncCppPackages(P);
+{$ENDIF}
     P.SaveOptions;
   except
     on E: EInOutError do
@@ -22321,6 +22332,76 @@ begin
   if Add and not Found then S := S + Name + ';';
   if (S <> '') and (S[Length(S)] = ';') then SetLength(S, Length(S) - 1);
   if S <> Defs then P.SetCppMacro('SYSDEFINES', S);
+end;
+
+{ The run-time packages of the C++Builder classes the project's sources include: a
+  TChart brings Chart.hpp in, and Chart lives in tee.bpi, so PACKAGES gets tee.bpi and
+  SPARELIBS tee.lib - as C++Builder 6's IDE does when the component is put on a form.
+  Without which the link stops at "Unresolved external 'Chart::TChart::'". Read at
+  every build and save: a project made before gets its packages too. }
+procedure TAppBuilder.SyncCppPackages(P: TSdProject);
+var
+  Names, Files, Map: TStringList;
+  I, K: Integer;
+  Bpi, Libs, NewLibs, Pkgs, NewPkgs: string;
+
+  { the units the file includes - the editor's text when it is open, else the file's }
+  procedure AddIncludesOf(const FileName: string);
+  var
+    L: TStringList;
+    J: Integer;
+  begin
+    if (FileName = '') or not FileExistsU(FileName) then Exit;
+    L := TStringList.Create;
+    try
+      CppIncludedUnits(SourceOf(FileName), L);
+      for J := 0 to L.Count - 1 do
+        if Names.IndexOf(L[J]) < 0 then Names.Add(L[J]);
+    finally
+      L.Free;
+    end;
+  end;
+
+begin
+  if (P = nil) or not P.IsCpp then Exit;
+  Names := TStringList.Create;
+  Files := TStringList.Create;
+  Map := TStringList.Create;
+  try
+    Names.CaseSensitive := False;
+    Files.CaseSensitive := False;
+    for I := 0 to P.UnitCount - 1 do
+    begin
+      if Files.IndexOf(P.Units[I].FileName) >= 0 then Continue;
+      Files.Add(P.Units[I].FileName);
+      AddIncludesOf(P.Units[I].FileName);
+      { the form's or unit's own header, where the designer writes the includes }
+      if FileExistsU(ChangeFileExt(P.Units[I].FileName, '.h')) then
+        AddIncludesOf(ChangeFileExt(P.Units[I].FileName, '.h'));
+      if FileExistsU(ChangeFileExt(P.Units[I].FileName, '.hpp')) then
+        AddIncludesOf(ChangeFileExt(P.Units[I].FileName, '.hpp'));
+    end;
+    if Names.Count = 0 then Exit;
+    CppRuntimePackageUnits(Map);
+    Pkgs := P.CppMacro('PACKAGES');
+    Libs := P.CppMacro('SPARELIBS');
+    NewPkgs := Pkgs;
+    NewLibs := Libs;
+    for I := 0 to Names.Count - 1 do
+    begin
+      K := Map.IndexOfName(Names[I]);
+      if K < 0 then Continue;
+      Bpi := ValueFromIndex(Map, K);
+      NewLibs := CppSpareLibsWith(NewLibs, ChangeFileExt(Bpi, '.lib'));
+      if Trim(Pkgs) <> '' then NewPkgs := CppSpareLibsWith(NewPkgs, Bpi);
+    end;
+    if NewPkgs <> Pkgs then P.SetCppMacro('PACKAGES', NewPkgs);
+    if NewLibs <> Libs then P.SetCppMacro('SPARELIBS', NewLibs);
+  finally
+    Map.Free;
+    Files.Free;
+    Names.Free;
+  end;
 end;
 {$ENDIF}
 

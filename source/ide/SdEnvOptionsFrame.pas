@@ -122,6 +122,14 @@ type
     ToolListBox: TListBox;
     MoveUp: TButton;
     MoveDn: TButton;
+    tsCppLibrary: TTabSheet;
+    gbCppGeneral: TGroupBox;
+    lbCppLibrary: TLabel;
+    lbCppInclude: TLabel;
+    ecCppLibrary: TComboBox;
+    bCppLibrary: TButton;
+    ecCppInclude: TComboBox;
+    bCppInclude: TButton;
     tsLibrary: TTabSheet;
     gbGeneral: TGroupBox;
     lbLabel3: TLabel;
@@ -232,6 +240,8 @@ type
     aMoveDown: TAction;
     aDefaultPages: TAction;
     aListLibrary: TAction;
+    aListCppLibrary: TAction;
+    aListCppInclude: TAction;
     aListBrowsing: TAction;
     aDirBpl: TAction;
     aDirDcp: TAction;
@@ -381,6 +391,8 @@ begin
   PathBox(ecRepositoryDir, True);
   PathBox(ecDLLOutput, True);
   PathBox(ecDCPOutput, True);
+  PathListBox(ecCppLibrary, '');
+  PathListBox(ecCppInclude, '');
   PathListBox(ecLibraryPath, '');
   PathListBox(ecBrowsing, '');
   PathListBox(ecWin64Library, '');
@@ -506,6 +518,11 @@ begin
   ColorListClick(nil);
   { Palette }
   LoadPalette(DesignHost.PaletteLayout);
+  { C++ Library }
+  LoadHistory(Settings, 'hlCppLibraryPath', ecCppLibrary.Items);
+  LoadHistory(Settings, 'hlCppIncludePath', ecCppInclude.Items);
+  ecCppLibrary.Text := E.CppLibraryPath;
+  ecCppInclude.Text := E.CppIncludePath;
   { Library }
   LoadHistory(Settings, 'hlLibraryPath', ecLibraryPath.Items);
   LoadHistory(Settings, 'hlDPLOutput', ecDLLOutput.Items);
@@ -645,6 +662,10 @@ begin
     E.Win64Values[W] := BoxValue(Win64Box(W), FWin64Defaults[W]);
     AddHistory(Settings, Win64Boxes[W][1], E.Win64Values[W]);
   end;
+  E.CppLibraryPath := Trim(ecCppLibrary.Text);
+  E.CppIncludePath := Trim(ecCppInclude.Text);
+  AddHistory(Settings, 'hlCppLibraryPath', E.CppLibraryPath);
+  AddHistory(Settings, 'hlCppIncludePath', E.CppIncludePath);
   E.LibraryPath := Trim(ecLibraryPath.Text);
   E.BplOutputDir := Trim(ecDLLOutput.Text);
   E.DcpOutputDir := Trim(ecDCPOutput.Text);
@@ -811,10 +832,12 @@ begin
   else BrowseFolder(Box, 'Directory', '');
 end;
 
-{ "..." of a path list: Library path, Browsing path }
+{ "..." of a path list: the C++ library's folders, Library path, Browsing path }
 procedure TEnvOptionsFrame.EditListExecute(Sender: TObject);
 begin
-  if Sender = aListLibrary then EditPathListText(ecLibraryPath, 'Directories', True, '')
+  if Sender = aListCppLibrary then EditPathListText(ecCppLibrary, 'Directories', True, '')
+  else if Sender = aListCppInclude then EditPathListText(ecCppInclude, 'Directories', True, '')
+  else if Sender = aListLibrary then EditPathListText(ecLibraryPath, 'Directories', True, '')
   else if Sender = aListWin64Library then EditPathListText(ecWin64Library, 'Directories', True, '', ExpandRadMacros)
   else if Sender = aListWin64Scopes then EditPathListText(ecWin64Scopes, 'Unit scope names', False, '')
   else EditPathListText(ecBrowsing, 'Directories', True, '');

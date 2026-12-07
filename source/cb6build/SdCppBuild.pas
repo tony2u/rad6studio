@@ -31,7 +31,7 @@ function IsCppProjectFile(const FileName: string): Boolean;
 implementation
 
 uses
-  Windows, SysUtils, Classes, SdDelphiDir, SdFileNames;
+  Windows, SysUtils, Classes, SdDelphiDir, SdEnvOptions, SdFileNames;
 
 function IsCppProjectFile(const FileName: string): Boolean;
 begin
@@ -242,8 +242,9 @@ begin
     Exit;
   end;
 
-  { a source outside the project's folder needs a rule of its own }
-  AddCppMakeRules(P, Mak);
+  { a source outside the project's folder needs a rule of its own, and the C++ Library
+    page's folders follow the project's own in every rule }
+  AddCppMakeRules(P, Mak, EnvOptions.CppIncludePath, EnvOptions.CppLibraryPath);
 
   if Build then MakeArgs := '-B ' else MakeArgs := '';
   MakeArgs := MakeArgs + '-f "' + Mak + '"';

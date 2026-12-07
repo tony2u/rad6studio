@@ -49,6 +49,12 @@ function CppRenameClass(const Text, OldClass, NewClass: string): string;
 { the 1-based line of "Class::Name(" in the source, 0 when it is not there }
 function CppMethodLine(const Source, ClassName, Name: string): Integer;
 
+{ where the caret goes in the body of "Class::Name(" in the source: the line and
+  column (1-based) of its first statement, or - an empty body - just inside the
+  braces, as Delphi puts the caret in a new handler's empty body; False when the
+  source has no such method or its body's "{" }
+function CppMethodBodyPos(const Source, ClassName, Name: string; out Line, Col: Integer): Boolean;
+
 { the value of a .bpr macro: <NAME value="..."> }
 function CppMacroValue(const Text, Name: string): string;
 { the .bpr text with the macro's value replaced (the macro is made when it is
@@ -216,6 +222,85 @@ begin
   Result := 1;
   for I := 1 to P - 1 do
     if Source[I] = #10 then Inc(Result);
+end;
+
+{ 1-based line of offset Ofs in Source }
+function CppLineOf(const Source: string; Ofs: Integer): Integer;
+var
+  I: Integer;
+begin
+  Result := 1;
+  for I := 1 to Ofs - 1 do
+    if Source[I] = #10 then Inc(Result);
+end;
+
+{ offset of the first character of the line that holds Ofs }
+function CppLineStart(const Source: string; Ofs: Integer): Integer;
+begin
+  Result := Ofs;
+  while (Result > 1) and (Source[Result - 1] <> #10) do Dec(Result);
+end;
+
+{ offset of the line's end: its #13, #10, or Length(Source) + 1 }
+function CppLineEnd(const Source: string; Ofs: Integer): Integer;
+begin
+  Result := Ofs;
+  while (Result <= Length(Source)) and not (Source[Result] in [#13, #10]) do Inc(Result);
+end;
+
+function CppMethodBodyPos(const Source, ClassName, Name: string; out Line, Col: Integer): Boolean;
+var
+  P, B, E, Q, BraceCol: Integer;
+  Needle: string;
+begin
+  Line := 0;
+  Col := 0;
+  Result := False;
+  Needle := LowerCase(ClassName + '::' + Name + '(');
+  P := Pos(Needle, LowerCase(Source));
+  if P = 0 then Exit;
+  { the body's opening brace, after the signature }
+  B := P;
+  while (B <= Length(Source)) and (Source[B] <> '{') do Inc(B);
+  if B > Length(Source) then Exit;
+  BraceCol := B - CppLineStart(Source, B) + 1;
+  Line := CppLineOf(Source, B);
+  Col := BraceCol;
+  { what follows the brace on its own line }
+  E := CppLineEnd(Source, B);
+  Q := B + 1;
+  while (Q < E) and (Source[Q] in [' ', #9]) do Inc(Q);
+  if Q < E then
+  begin
+    { a body that begins - or is empty - on the brace's line: at its first statement,
+      or just after the opening brace for a pair of braces }
+    if Source[Q] = '}' then Col := BraceCol + 2
+    else Col := Q - CppLineStart(Source, Q) + 1;
+    Result := True;
+    Exit;
+  end;
+  { the body begins on the next line }
+  Q := E;
+  if (Q <= Length(Source)) and (Source[Q] = #13) then Inc(Q);
+  if (Q <= Length(Source)) and (Source[Q] = #10) then Inc(Q);
+  if Q > Length(Source) then
+  begin
+    Col := BraceCol + 2;
+    Result := True;
+    Exit;
+  end;
+  Line := CppLineOf(Source, Q);
+  E := CppLineEnd(Source, Q);
+  P := Q;
+  while (P < E) and (Source[P] in [' ', #9]) do Inc(P);
+  if P >= E then
+    { a blank line after the opening brace: the statement indentation }
+    Col := BraceCol + 2
+  else
+    { the line's indentation, before its first character - the closing brace of an
+      empty body included }
+    Col := P - Q + 1;
+  Result := True;
 end;
 
 function CppMacroValue(const Text, Name: string): string;

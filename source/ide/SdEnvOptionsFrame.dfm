@@ -877,8 +877,72 @@ object EnvOptionsFrame: TEnvOptionsFrame
         TabOrder = 7
       end
     end
+    object tsCppLibrary: TTabSheet
+      Caption = 'C++ Library'
+      TabVisible = False
+      object gbCppGeneral: TGroupBox
+        Left = 9
+        Top = 9
+        Width = 619
+        Height = 83
+        Caption = ' General '
+        TabOrder = 0
+        object lbCppLibrary: TLabel
+          Left = 9
+          Top = 23
+          Width = 115
+          Height = 15
+          AutoSize = False
+          Caption = 'Li&brary path:'
+          FocusControl = ecCppLibrary
+          Transparent = True
+        end
+        object lbCppInclude: TLabel
+          Left = 9
+          Top = 55
+          Width = 115
+          Height = 15
+          AutoSize = False
+          Caption = '&Include path:'
+          FocusControl = ecCppInclude
+          Transparent = True
+        end
+        object ecCppLibrary: TComboBox
+          Left = 131
+          Top = 20
+          Width = 451
+          Height = 23
+          ItemHeight = 0
+          TabOrder = 0
+        end
+        object bCppLibrary: TButton
+          Left = 587
+          Top = 20
+          Width = 24
+          Height = 23
+          Action = aListCppLibrary
+          TabOrder = 1
+        end
+        object ecCppInclude: TComboBox
+          Left = 131
+          Top = 52
+          Width = 451
+          Height = 23
+          ItemHeight = 0
+          TabOrder = 2
+        end
+        object bCppInclude: TButton
+          Left = 587
+          Top = 52
+          Width = 24
+          Height = 23
+          Action = aListCppInclude
+          TabOrder = 3
+        end
+      end
+    end
     object tsLibrary: TTabSheet
-      Caption = 'Library'
+      Caption = 'Delphi Library'
       TabVisible = False
       object gbGeneral: TGroupBox
         Left = 9
@@ -1845,6 +1909,14 @@ object EnvOptionsFrame: TEnvOptionsFrame
         object aDefaultPages: TAction
           Caption = 'De&fault Pages'
           OnExecute = aDefaultPagesExecute
+        end
+        object aListCppLibrary: TAction
+          Caption = '...'
+          OnExecute = EditListExecute
+        end
+        object aListCppInclude: TAction
+          Caption = '...'
+          OnExecute = EditListExecute
         end
         object aListLibrary: TAction
           Caption = '...'

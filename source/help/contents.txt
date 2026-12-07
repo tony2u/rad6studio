@@ -203,7 +203,8 @@
 2 Designer=env_designer
 2 Object Inspector=env_objinsp
 2 Palette=env_palette
-2 Library=env_library
+2 C++ Library=env_cpp_library
+2 Delphi Library=env_library
 2 Explorer=env_explorer
 2 Type Library=env_typelib
 2 Environment Variables=env_envvars

@@ -611,8 +611,10 @@ function IsProjectAddable(const FileName: string): Boolean;
 function IsCppSource(const FileName: string): Boolean;
 { a C++Builder build: the .mak bpr2mak wrote, with explicit compile rules for
   the sources outside the project's folder (make's implicit rules find a source
-  only in its own folder) }
-procedure AddCppMakeRules(P: TSdProject; const Mak: string);
+  only in its own folder), and the folders of the C++ Library page of Environment
+  Options - ExtraInclude, ExtraLib - after the project's own paths in every
+  compile and link rule }
+procedure AddCppMakeRules(P: TSdProject; const Mak, ExtraInclude, ExtraLib: string);
 function IsAbsolutePath(const Path: string): Boolean;     // "C:..." or "\..."
 { a project source that is a library's: its first word, comments skipped, is "library" }
 function SourceIsLibrary(const Source: string): Boolean;
@@ -2955,12 +2957,35 @@ end;
 
 { the .mak bpr2mak wrote gets explicit compile rules for the sources outside the
   project's folder: Borland make's implicit rules (.cpp.obj) find a source only in
-  the folder it runs in, so "..\other\Unit.cpp" would have no rule }
-procedure AddCppMakeRules(P: TSdProject; const Mak: string);
+  the folder it runs in, so "..\other\Unit.cpp" would have no rule. The folders of
+  Environment Options | C++ Library are added to every rule's -I$(INCLUDEPATH) and
+  -L$(LIBPATH) - quoted one by one, as bcc32.cfg and ilink32.cfg write theirs }
+procedure AddCppMakeRules(P: TSdProject; const Mak, ExtraInclude, ExtraLib: string);
 var
   I: Integer;
   U: TProjectUnit;
-  RelSrc, RelObj, Text: string;
+  RelSrc, RelObj, Text, IncludeSwitches, LibSwitches: string;
+  Changed: Boolean;
+
+  { Folders (separated by ';') as make and the tools take them: -I"folder" -I"folder" }
+  function FolderSwitches(const Switch, Folders: string): string;
+  var
+    A, B: Integer;
+    S: string;
+  begin
+    Result := '';
+    S := Trim(Folders);
+    A := 1;
+    while A <= Length(S) do
+    begin
+      while (A <= Length(S)) and (S[A] = ';') do Inc(A);
+      B := A;
+      while (B <= Length(S)) and (S[B] <> ';') do Inc(B);
+      if B > A then Result := Result + ' ' + Switch + '"' + Trim(Copy(S, A, B - A)) + '"';
+      A := B;
+    end;
+  end;
+
 begin
   if (P = nil) or not P.IsCpp or not FileExistsU(Mak) then Exit;
   Text := '';
@@ -2975,12 +3000,22 @@ begin
       '    $(BCB)\BIN\$(BCC32) $(CFLAG1) $(WARNINGS) -I$(INCLUDEPATH) -D$(USERDEFINES);$(SYSDEFINES) -n$(@D) ' +
       RelSrc + #13#10;
   end;
-  if Text <> '' then
+  { the file's own text, the rules after it (a rule later in the file wins) }
+  Changed := Text <> '';
+  if Changed then Text := ReadFileU(Mak) + Text else Text := ReadFileU(Mak);
+  IncludeSwitches := FolderSwitches('-I', ExtraInclude);
+  if IncludeSwitches <> '' then
   begin
-    { the file's own text, the rules after it (a rule later in the file wins) }
-    Text := ReadFileU(Mak) + Text;
-    WriteFileU(Mak, Text);
+    Text := StringReplace(Text, '-I$(INCLUDEPATH)', '-I$(INCLUDEPATH)' + IncludeSwitches, [rfReplaceAll]);
+    Changed := True;
   end;
+  LibSwitches := FolderSwitches('-L', ExtraLib);
+  if LibSwitches <> '' then
+  begin
+    Text := StringReplace(Text, '-L$(LIBPATH)', '-L$(LIBPATH)' + LibSwitches, [rfReplaceAll]);
+    Changed := True;
+  end;
+  if Changed then WriteFileU(Mak, Text);
 end;
 
 function TSdProject.CppMacro(const Name: string): string;

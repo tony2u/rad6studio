@@ -1843,12 +1843,24 @@ begin
 {$IFDEF RAD6}
   if FPage.IsCpp then
   begin
-    L := CppMethodLine(Src, FPage.FFormClass, AName);
-    if L > 0 then
+    { into the body, as in a Delphi form: the first statement's line, or the indent of
+      a new handler's empty body }
+    if CppMethodBodyPos(Src, FPage.FFormClass, AName, L, C) then
     begin
       FPage.ShowDesign(False);
-      FPage.FEditor.GotoLineColVirtual(L - 1, 0);
+      FPage.FEditor.GotoLineColVirtual(L - 1, C - 1);
       if FPage.FEditor.CanFocus then FPage.FEditor.SetFocus;
+    end
+    else
+    begin
+      { no body (a handler declared inline, say): its signature's line }
+      L := CppMethodLine(Src, FPage.FFormClass, AName);
+      if L > 0 then
+      begin
+        FPage.ShowDesign(False);
+        FPage.FEditor.GotoLineColVirtual(L - 1, 0);
+        if FPage.FEditor.CanFocus then FPage.FEditor.SetFocus;
+      end;
     end;
     Exit;
   end;

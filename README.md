@@ -15,7 +15,7 @@ Delphi/C++Builder IDE.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-1.8.0.2-setup.exe`
+`RADStudio-1.8.0.1-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -237,17 +237,6 @@ experts remain in the shared sources but are not installed by this setup.
 - **Debug libraries** - *Use debug libraries* switches the linker's library path between
   `$(BCB)\lib\release` and `$(BCB)\lib\debug`.
 
-### What 1.8.0.2 adds
-
-- **An empty handler's caret gets a line of its own** - double-clicking a component whose handler has
-  nothing between its braces inserts a blank line with a Tab and puts the caret after the Tab, the
-  line a new Delphi handler's empty body has; a handler with code puts the caret on its first line
-  and changes nothing, and a second double click finds the line already there.
-- **C++ Library has Delphi Library's rows** - *Library path* and *Include path*, and the package
-  folders *BPL output directory* and *DCP output directory*, and *Browsing path*: a C++ package's
-  `.bpl` and `.dcp` go to the C++ folders, and the debugger looks for C++ source files on the C++
-  browsing path.
-
 ### What 1.8.0.1 adds
 
 - **The components' packages are linked** - a component whose class comes from a run-time package
@@ -256,15 +245,19 @@ experts remain in the shared sources but are not installed by this setup.
   `SPARELIBS` when the project is saved or built, as C++Builder 6's own IDE does when the component
   is put on a form. The link no longer stops at `Unresolved external 'Chart::TChart::'`; a project
   made before gets the packages at its next build (or save), and static linking gets the `.lib`.
-- **An event handler's caret goes into its body** - double-clicking a component in the C++ form
-  designer put the caret at the start of the handler's signature; it now goes where the first
-  statement goes inside the braces (before the closing brace of a new, empty handler), as it does in
-  a Delphi form.
+- **An event handler's caret goes into its body** - double-clicking a component puts the caret on
+  the first line between the handler's braces. A handler with nothing between them gets a blank line
+  with a Tab and the caret goes after the Tab, the line a new Delphi handler's empty body has; a
+  second double click finds the line already there. The caret is placed by the line's bytes, so a
+  Tab indentation puts it after the Tab.
 - **C++ Library page** - *Tools | Environment Options* has *C++ Library* beside *Delphi Library*
-  (the page that was *Library*): *Library path* and a new *Include path*. The compiler and the
-  linker add them to every C++Builder project's own search paths, so a folder of headers - a
+  (the page that was *Library*): *Library path* and *Include path*, the package folders *BPL output
+  directory* and *DCP output directory*, and *Browsing path*. The compiler and the linker add the
+  two path lists to every C++Builder project's own search paths, so a folder of headers - a
   component set's, a library's - added there is found by every project without changing each
-  project's options. The defaults are C++Builder 6's own, `$(BCB)\include;$(BCB)\include\vcl` and
+  project's options; a C++ package's `.bpl` and `.dcp` default to the C++ package folders, and the
+  debugger looks for C++ sources on the C++ browsing path. The defaults are C++Builder 6's own,
+  `$(BCB)\include;$(BCB)\include\vcl` and
   `$(BCB)\lib;$(BCB)\lib\obj;$(BCB)\lib\release;$(BCB)\lib\psdk`; `cb6build` reads the same settings
   from `D6Studio.ini`.
 
@@ -380,7 +373,7 @@ Build the C++Builder 6 patch payload and the setup:
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` (the IDE from `work\p2\ide`
 and `cb6build.exe` from `work\cb6build`) and compiles `installer\RAD6Studio.iss`, producing
-`dist\RADStudio-1.8.0.2-setup.exe`.
+`dist\RADStudio-1.8.0.1-setup.exe`.
 
 ## This repository
 

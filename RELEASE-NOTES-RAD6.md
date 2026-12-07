@@ -7,27 +7,6 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
-## [1.8.0.2] - 2026-12-07
-
-### Fixed
-
-- **An empty event handler's caret gets a line of its own** - the empty body of a handler
-  (`Button1Click` with nothing between its braces) now gets a blank line with a Tab before the
-  closing brace when a component is double-clicked, and the caret goes after the Tab - the line a
-  new Delphi handler's empty body has - instead of sitting before the closing brace. A handler with
-  code puts the caret on its first line between the braces and leaves the text as it is; a second
-  double click finds the line already there and adds nothing. The caret is placed by the bytes of
-  the line, so a Tab indentation puts it after the Tab.
-
-### Changed
-
-- **The C++ Library page has the Delphi Library page's rows** - besides *Library path* and
-  *Include path* it has *BPL output directory*, *DCP output directory* and *Browsing path*. A C++
-  package project's `.bpl` and `.dcp` go to the C++ folders when its options name no folder, and the
-  debugger looks for the sources of a C++ program on the C++ browsing path.
-
-The 1.8.0.1 changes are kept.
-
 ## [1.8.0.1] - 2026-12-07
 
 ### Fixed
@@ -41,9 +20,11 @@ The 1.8.0.1 changes are kept.
   when the component is put on a form; an existing project gets them at its next save or build, and
   a project built without run-time packages gets the static `.lib`.
 - **An event handler's caret goes into its body** - double-clicking a component in the C++ form
-  designer put the caret at the start of the handler's signature in the `.cpp`; it now goes where
-  the first statement goes inside the braces (or before the closing brace of a new, empty handler),
-  as it does in a Delphi form.
+  designer put the caret at the start of the handler's signature in the `.cpp`; it now goes to the
+  first line between the handler's braces. A handler with nothing between them gets a blank line
+  with a Tab and the caret goes after the Tab - the line a new Delphi handler's empty body has - and
+  a second double click finds the line already there. The caret is placed by the line's bytes, so a
+  Tab indentation puts it after the Tab.
 - **C++ headers from folders shared by every project** - a folder of `.hpp` files added to
   *Environment Options | Library | Browsing path* was not searched by the C++ compiler. The C++
   folders now have a page of their own (below).
@@ -51,10 +32,13 @@ The 1.8.0.1 changes are kept.
 ### Added
 
 - **C++ Library page** - *Tools | Environment Options* has *C++ Library* beside *Delphi Library*
-  (the page that was *Library*). It has a *Library path* and, new, an *Include path*: the compiler
-  and the linker append them to every C++Builder project's own paths, so a folder of headers or
-  libraries that all projects share is set once, without changing each project's options. The
-  defaults are C++Builder 6's own (`$(BCB)\include;$(BCB)\include\vcl` and
+  (the page that was *Library*), with the Delphi Library page's rows: *Library path*, *Include
+  path*, *BPL output directory*, *DCP output directory* and *Browsing path*. The compiler and the
+  linker append the two path lists to every C++Builder project's own paths, so a folder of headers
+  or libraries that all projects share is set once, without changing each project's options; a C++
+  package project's `.bpl` and `.dcp` go to the C++ folders when its options name no folder, and
+  the debugger looks for the sources of a C++ program on the C++ browsing path. The defaults are
+  C++Builder 6's own (`$(BCB)\include;$(BCB)\include\vcl` and
   `$(BCB)\lib;$(BCB)\lib\obj;$(BCB)\lib\release;$(BCB)\lib\psdk`), and `cb6build` reads the same
   settings from `D6Studio.ini`, so a build server compiles the projects as the IDE does.
 

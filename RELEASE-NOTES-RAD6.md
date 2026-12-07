@@ -7,6 +7,27 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.8.0.2] - 2026-12-07
+
+### Fixed
+
+- **An empty event handler's caret gets a line of its own** - the empty body of a handler
+  (`Button1Click` with nothing between its braces) now gets a blank line with a Tab before the
+  closing brace when a component is double-clicked, and the caret goes after the Tab - the line a
+  new Delphi handler's empty body has - instead of sitting before the closing brace. A handler with
+  code puts the caret on its first line between the braces and leaves the text as it is; a second
+  double click finds the line already there and adds nothing. The caret is placed by the bytes of
+  the line, so a Tab indentation puts it after the Tab.
+
+### Changed
+
+- **The C++ Library page has the Delphi Library page's rows** - besides *Library path* and
+  *Include path* it has *BPL output directory*, *DCP output directory* and *Browsing path*. A C++
+  package project's `.bpl` and `.dcp` go to the C++ folders when its options name no folder, and the
+  debugger looks for the sources of a C++ program on the C++ browsing path.
+
+The 1.8.0.1 changes are kept.
+
 ## [1.8.0.1] - 2026-12-07
 
 ### Fixed

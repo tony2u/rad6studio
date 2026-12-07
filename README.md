@@ -15,7 +15,7 @@ Delphi/C++Builder IDE.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-1.8.0.1-setup.exe`
+`RADStudio-1.8.0.2-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -237,6 +237,17 @@ experts remain in the shared sources but are not installed by this setup.
 - **Debug libraries** - *Use debug libraries* switches the linker's library path between
   `$(BCB)\lib\release` and `$(BCB)\lib\debug`.
 
+### What 1.8.0.2 adds
+
+- **An empty handler's caret gets a line of its own** - double-clicking a component whose handler has
+  nothing between its braces inserts a blank line with a Tab and puts the caret after the Tab, the
+  line a new Delphi handler's empty body has; a handler with code puts the caret on its first line
+  and changes nothing, and a second double click finds the line already there.
+- **C++ Library has Delphi Library's rows** - *Library path* and *Include path*, and the package
+  folders *BPL output directory* and *DCP output directory*, and *Browsing path*: a C++ package's
+  `.bpl` and `.dcp` go to the C++ folders, and the debugger looks for C++ source files on the C++
+  browsing path.
+
 ### What 1.8.0.1 adds
 
 - **The components' packages are linked** - a component whose class comes from a run-time package
@@ -369,7 +380,7 @@ Build the C++Builder 6 patch payload and the setup:
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` (the IDE from `work\p2\ide`
 and `cb6build.exe` from `work\cb6build`) and compiles `installer\RAD6Studio.iss`, producing
-`dist\RADStudio-1.8.0.1-setup.exe`.
+`dist\RADStudio-1.8.0.2-setup.exe`.
 
 ## This repository
 

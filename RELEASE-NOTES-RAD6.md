@@ -20,6 +20,13 @@ name carries.
   and ground are both `default` - every colour in it Default - painted every character of a `.cpp`,
   `.h` or `.pas` black: no keyword, comment, string or directive colour. Such a theme now gets the
   built-in Light palette, so the syntax colours are back, and the settings are written with it.
+- **Chinese, Japanese and Korean text typed into the Object Inspector** - an IME hands an ANSI
+  window its characters in the keyboard layout's code page (936 under the Chinese IME), and a
+  program whose code page is UTF-8 - RAD Studio's - took them for UTF-8: each became U+FFFD, and
+  the form stored `Caption = #65533#65533`. The value edit now reads the IME's result string in
+  UTF-16 and puts it in as the process's code page, and decodes a `WM_IME_CHAR` with the keyboard
+  layout's code page - what d7studio 1.7.1.1's Utf8Mode does for every ANSI edit; the edit does it
+  itself, so the Object Inspector keeps the text even where that RTL build is not in effect.
 
 ## [1.8.0.1] - 2026-12-07
 

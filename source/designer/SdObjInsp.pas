@@ -735,6 +735,133 @@ begin
   DoubleBuffered := True;
 end;
 
+{ --- the IME's characters in the value edit --- }
+
+{ Windows hands an ANSI window the IME's characters in the keyboard layout's code page (936 under
+  the Chinese IME); the program's code page is UTF-8, so the edit would take them for UTF-8 - U+FFFD
+  for every character. The value edit reads the IME's result string itself, in UTF-16, and puts it in
+  as the process's code page (UTF-8); a WM_IME_CHAR's bytes are decoded with the keyboard layout's
+  code page. (Utf8Mode in the RTL does this for every ANSI edit of a build that has it; the Object
+  Inspector's edit does it as well, so that the text typed into it is kept whatever the RTL is.) }
+const
+  WM_IME_CHAR_ = $0286;
+  WM_IME_COMPOSITION_ = $010F;
+  GCS_RESULTSTR_ = $0800;
+  LOCALE_RETURN_NUMBER_ = $20000000;
+  MB_ERR_INVALID_CHARS_ = 8;
+
+var
+  ImmBound: Boolean;
+  ImmGetContext_: function(Wnd: HWND): THandle; stdcall;
+  ImmReleaseContext_: function(Wnd: HWND; Imc: THandle): BOOL; stdcall;
+  ImmGetCompositionStringW_: function(Imc: THandle; Index: DWORD; Buf: Pointer;
+    BufLen: DWORD): Longint; stdcall;
+
+function ImmReady: Boolean;
+var
+  Imm: HMODULE;
+begin
+  if not ImmBound then
+  begin
+    Imm := GetModuleHandle('imm32.dll');
+    if Imm = 0 then Imm := LoadLibrary('imm32.dll');
+    if Imm <> 0 then
+    begin
+      @ImmGetContext_ := GetProcAddress(Imm, 'ImmGetContext');
+      @ImmReleaseContext_ := GetProcAddress(Imm, 'ImmReleaseContext');
+      @ImmGetCompositionStringW_ := GetProcAddress(Imm, 'ImmGetCompositionStringW');
+    end;
+    ImmBound := True;
+  end;
+  Result := Assigned(ImmGetContext_) and Assigned(ImmReleaseContext_) and
+    Assigned(ImmGetCompositionStringW_);
+end;
+
+{ the IME's result string of Wnd's composition (WM_IME_COMPOSITION, GCS_RESULTSTR) }
+function ImeResult(const Wnd: HWND): WideString;
+var
+  Imc: THandle;
+  Size: Integer;
+begin
+  Result := '';
+  if not ImmReady then Exit;
+  Imc := ImmGetContext_(Wnd);
+  if Imc = 0 then Exit;
+  try
+    Size := ImmGetCompositionStringW_(Imc, GCS_RESULTSTR_, nil, 0);
+    if Size > 0 then
+    begin
+      SetLength(Result, Size div SizeOf(WideChar));
+      if ImmGetCompositionStringW_(Imc, GCS_RESULTSTR_, PWideChar(Result), Size) <> Size then
+        Result := '';
+    end;
+  finally
+    ImmReleaseContext_(Wnd, Imc);
+  end;
+end;
+
+{ the code page of the thread's keyboard layout - the one Windows converts a WM_IME_CHAR into }
+function KeyboardCodePage: Cardinal;
+var
+  CP: DWORD;
+begin
+  CP := 0;
+  if GetLocaleInfoW(LoWord(GetKeyboardLayout(0)), LOCALE_IDEFAULTANSICODEPAGE or
+    LOCALE_RETURN_NUMBER_, PWideChar(@CP), SizeOf(CP) div SizeOf(WideChar)) = 0 then
+    CP := 0;
+  Result := CP;
+end;
+
+{ WM_IME_CHAR's character - a double byte, its lead byte high or low, or a single one - in UTF-16;
+  False: not a character of the keyboard layout's code page }
+function ImeCharText(const WParam: Integer; var W: WideString): Boolean;
+var
+  B: array[0..1] of AnsiChar;
+  U: array[0..1] of WideChar;
+  N: Integer;
+  CP: Cardinal;
+begin
+  Result := False;
+  W := '';
+  CP := KeyboardCodePage;
+  if CP = 0 then CP := GetACP;
+  if WParam > $FF then
+  begin
+    B[0] := AnsiChar((WParam shr 8) and $FF);
+    B[1] := AnsiChar(WParam and $FF);
+    N := MultiByteToWideChar(CP, MB_ERR_INVALID_CHARS_, @B, 2, @U, 2);
+    if N <> 1 then
+    begin
+      B[0] := AnsiChar(WParam and $FF);
+      B[1] := AnsiChar((WParam shr 8) and $FF);
+      N := MultiByteToWideChar(CP, MB_ERR_INVALID_CHARS_, @B, 2, @U, 2);
+    end;
+  end
+  else
+  begin
+    U[0] := WideChar(WParam and $FF);
+    N := 1;
+  end;
+  if N = 1 then
+  begin
+    SetString(W, PWideChar(@U), 1);
+    Result := True;
+  end;
+end;
+
+{ W's characters as the process keeps them: UTF-8, the code page of the UTF-8 mode }
+function Utf8Of(const W: WideString): string;
+var
+  N: Integer;
+begin
+  Result := '';
+  if W = '' then Exit;
+  N := WideCharToMultiByte(CP_UTF8, 0, PWideChar(W), Length(W), nil, 0, nil, nil);
+  if N <= 0 then Exit;
+  SetLength(Result, N);
+  WideCharToMultiByte(CP_UTF8, 0, PWideChar(W), Length(W), PAnsiChar(Result), N, nil, nil);
+end;
+
 procedure TPropEdit.WMGetDlgCode(var Message: TWMGetDlgCode);
 begin
   inherited;
@@ -797,7 +924,31 @@ end;
 procedure TPropEdit.WndProc(var Message: TMessage);
 var
   P: TPoint;
+  W: WideString;
 begin
+  { the IME's characters: read in UTF-16 here and put in as the process's code page, not left to
+    the ANSI edit's conversion, which would take the keyboard layout's code page for UTF-8 - and
+    consumed (the default handling would put them in a second time) }
+  if ((Message.Msg = WM_IME_COMPOSITION_) or (Message.Msg = WM_IME_CHAR_)) and HandleAllocated and
+    not IsWindowUnicode(Handle) and not ReadOnly then
+  begin
+    if (Message.Msg = WM_IME_COMPOSITION_) and (Message.LParam and GCS_RESULTSTR_ <> 0) then
+    begin
+      W := ImeResult(Handle);
+      if W <> '' then
+      begin
+        SelText := Utf8Of(W);
+        Message.Result := 0;
+        Exit;
+      end;
+    end
+    else if (Message.Msg = WM_IME_CHAR_) and ImeCharText(Message.WParam, W) then
+    begin
+      SelText := Utf8Of(W);
+      Message.Result := 0;
+      Exit;
+    end;
+  end;
   if Message.Msg = WM_LBUTTONDOWN then
   begin
     if FClickTime <> 0 then

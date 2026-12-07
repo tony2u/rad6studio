@@ -15,7 +15,7 @@ Delphi/C++Builder IDE.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-1.8.0.1-setup.exe`
+`RADStudio-1.8.0.2-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -246,6 +246,9 @@ experts remain in the shared sources but are not installed by this setup.
   text and ground both *default*) painted every `.cpp`, `.h` and `.pas` character black; such a
   theme now uses the built-in *Light* palette, so comments, keywords, strings and directives are
   coloured again.
+- **Chinese, Japanese and Korean text in the Object Inspector** - the IME's characters were taken
+  for UTF-8 and became U+FFFD (a caption of `按钮` was saved as `#65533#65533`); the Object
+  Inspector's value edit now reads them in UTF-16 and keeps them as typed.
 
 ### What 1.8.0.1 adds
 
@@ -383,7 +386,7 @@ Build the C++Builder 6 patch payload and the setup:
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` (the IDE from `work\p2\ide`
 and `cb6build.exe` from `work\cb6build`) and compiles `installer\RAD6Studio.iss`, producing
-`dist\RADStudio-1.8.0.1-setup.exe`.
+`dist\RADStudio-1.8.0.2-setup.exe`.
 
 ## This repository
 

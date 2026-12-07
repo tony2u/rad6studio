@@ -129,6 +129,7 @@ type
     function AncestorDfms(Page: TEditorPage; const ClassName: string; Dfms: TStrings): Boolean; override;
     function FormBase(Page: TEditorPage; const ClassName: string; Dfms: TStrings): string; override;
     function FormUnitName(Page: TEditorPage; const ClassName: string): string; override;
+    function CppUnitHeader(const UnitName: string): string; override;
     function ProgramIconKey(Page: TEditorPage): string; override;
     function ProgramIcon(Page: TEditorPage): string; override;
     function OldProgramHeader(Page: TEditorPage): Boolean; override;
@@ -2332,6 +2333,9 @@ type
     { the run-time packages of the units the project's sources include: their .bpi
       into PACKAGES, their .lib into SPARELIBS, as C++Builder's IDE does }
     procedure SyncCppPackages(P: TSdProject);
+    { the folders a C++ unit's header is looked for in: the project's, its INCLUDEPATH,
+      Environment Options' C++ include path, C++Builder's own }
+    procedure CppIncludeDirs(P: TSdProject; Dirs: TStrings);
 {$ENDIF}
     procedure ViewProjectSource(P: TSdProject);
     procedure OpenProjectUnit(U: TProjectUnit);
@@ -3609,6 +3613,26 @@ begin
   Result := '';
   if FMain.FindFormClass(ClassName, PageProject(Page), Pas, Dfm) then
     Result := FSGetUnitName(Pas);
+end;
+
+{ "Chart.hpp", or "Ccalendr.h" for a C++Builder sample component, whose unit is a C++ one
+  with a .h - found in the project's and C++Builder's include folders }
+function TMainServices.CppUnitHeader(const UnitName: string): string;
+var
+  Dirs: TStringList;
+begin
+  if UnitName = '' then
+  begin
+    Result := '';
+    Exit;
+  end;
+  Dirs := TStringList.Create;
+  try
+    FMain.CppIncludeDirs(FMain.FProject, Dirs);
+    Result := CppHeaderName(UnitName, Dirs);
+  finally
+    Dirs.Free;
+  end;
 end;
 
 { the project's icon, MAINICON of its .res (SdProject.ProgramIconOf); the key changes with the
@@ -7066,6 +7090,10 @@ var
   S: string;
   R: TRect;
   Pkg: TPackageEntry;
+  Cls: TComponentClass;
+  It: TPaletteItem;
+  Pt: TPoint;
+  Done: Boolean;
 
   { the modifiers of an argument: c = Ctrl, s = Shift, a = Alt }
   function ShiftOf(const Mods: string): TShiftState;
@@ -7270,6 +7298,8 @@ begin
     else
       FTestResult := 3;
   end
+  else if Verb = 'messages' then // messages <file>: the Messages view's lines, as a build left them
+    WriteFileU(Arg, MessageList.Items.Text)
   else if Verb = 'popup' then // popup <popup menu>: shows it (find it with Get-Dialogs)
   begin
     if FindNamed(Arg) is TPopupMenu then
@@ -7294,6 +7324,44 @@ begin
     DesignHost.SavePackageList
   else if Verb = 'palettelayout' then // palettelayout <file>: the palette's arrangement, as Environment Options | Palette has it
     WriteFileU(Arg, DesignHost.PaletteLayout)
+  else if Verb = 'dropcomp' then // dropcomp <Class>: that component dropped by the palette onto the form
+  begin
+    D := ActiveDesigner;
+    Cls := DesignHost.FindComponentClass(Arg);
+    if (D = nil) or (Cls = nil) then FTestResult := 3
+    else
+    begin
+      It := nil;
+      for I := 0 to DesignHost.PageCount - 1 do
+      begin
+        for K := 0 to DesignHost.Pages[I].Items.Count - 1 do
+          if TPaletteItem(DesignHost.Pages[I].Items[K]).ComponentClass = Cls then
+          begin
+            It := TPaletteItem(DesignHost.Pages[I].Items[K]);
+            Break;
+          end;
+        if It <> nil then Break;
+      end;
+      if It = nil then FTestResult := 3
+      else
+      begin
+        Pt := TForm(D.Root).ClientToScreen(Point(24, 24));
+        Done := False;
+        PaletteDrop(Self, It, Pt, Done);
+        if not Done then FTestResult := 3;
+      end;
+    end;
+  end
+  else if Verb = 'cpppackages' then // cpppackages <file>: the units of the runtime packages, "unit=bpi"
+  begin
+    Names := TStringList.Create;
+    try
+      CppRuntimePackageUnits(Names);
+      WriteFileU(Arg, Names.Text);
+    finally
+      Names.Free;
+    end;
+  end
   else if Verb = 'setpalette' then // setpalette <file>: an arrangement applied and saved, as Palette's OK
     DesignHost.SetPaletteLayout(ReadFileU(Arg))
   else if Verb = 'envlibrary' then // envlibrary <path>: the library path set and saved, as Environment Options' OK
@@ -15826,11 +15894,21 @@ function TAppBuilder.CompileCppProject(P: TSdProject; Build, AutoClose: Boolean)
   { the tool's output into Messages: "Unit1.cpp(12): E2451 ..." is an error,
     "...(12): W8004 ..." a warning, the banners and progress lines are not }
   procedure AddOutput(const Text: string);
+  const
+    { what bcc32's F1008 does not say: its 64 MB of memory for a unit, and how a unit stays below it -
+      an imported type library's header (the Office 2000 ones are 1.5 to 2.9 MB of source each, some
+      15 MB compiled) is what a C++ unit with many such components runs out of }
+    OutOfMemoryHint =
+      '[Hint] bcc32 has 64 MB of memory for one unit and a big type library header (each Office 2000 ' +
+      'one about 15 MB) takes much of it. Split the components over more units - no more than three ' +
+      'Office 2000 libraries (Access, Excel, PowerPoint, Outlook, Word) in one - or use COM at run time.';
   var
     Lines: TStringList;
     I, A, B: Integer;
     S: string;
+    Hinted: Boolean;
   begin
+    Hinted := False;
     Lines := TStringList.Create;
     try
       Lines.Text := Text;
@@ -15850,6 +15928,12 @@ function TAppBuilder.CompileCppProject(P: TSdProject; Build, AutoClose: Boolean)
         end
         else if (Pos('Fatal:', S) = 1) or (Pos('Error ', S) = 1) then AddMessage('[Error] ' + S, nil)
         else AddMessage(S, nil);
+        { the compiler ran out of its memory: the reason and what to do follow its line }
+        if not Hinted and (Pos('F1008', S) > 0) and (Pos('Out of memory', S) > 0) then
+        begin
+          AddMessage(OutOfMemoryHint, nil);
+          Hinted := True;
+        end;
       end;
     finally
       Lines.Free;
@@ -22122,13 +22206,22 @@ end;
 
 { the SPARELIBS macro with Lib added when it does not name it yet }
 function CppSpareLibsWith(const Libs, Lib: string): string;
+var
+  L: TStringList;
+  I: Integer;
 begin
   Result := Libs;
-  if Pos(UpperCase(Lib), UpperCase(Result)) = 0 then
-  begin
-    if Trim(Result) <> '' then Result := Trim(Result) + ' ';
-    Result := Result + Lib;
+  { the list's names one by one: "dsnap.lib" is not in it by "webdsnap.lib" }
+  L := TStringList.Create;
+  try
+    L.Text := StringReplace(Trim(Libs), ' ', #13#10, [rfReplaceAll]);
+    for I := 0 to L.Count - 1 do
+      if SameText(Trim(L[I]), Lib) then Exit;
+  finally
+    L.Free;
   end;
+  if Trim(Result) <> '' then Result := Trim(Result) + ' ';
+  Result := Result + Lib;
 end;
 
 { whether the .bpr links the C++ RTL as a DLL (cc3260mt.dll through cp32mti.lib,
@@ -22335,6 +22428,34 @@ begin
   if S <> Defs then P.SetCppMacro('SYSDEFINES', S);
 end;
 
+{ the folders a C++ unit's header is looked for in: the project's, the project's
+  INCLUDEPATH, Environment Options' C++ include path, C++Builder's own include folders }
+procedure TAppBuilder.CppIncludeDirs(P: TSdProject; Dirs: TStrings);
+var
+  Base: string;
+
+  procedure AddPaths(const Paths: string);
+  var
+    S: string;
+  begin
+    S := StringReplace(Paths, '$(BCB)', ExcludeTrailingPathDelimiter(DelphiRoot),
+      [rfReplaceAll, rfIgnoreCase]);
+    AddPathList(Dirs, S, Base);
+  end;
+
+begin
+  Dirs.Clear;
+  Base := '';
+  if P <> nil then
+  begin
+    Base := ExtractFilePath(P.FileName);
+    if Base <> '' then Dirs.Add(ExcludeTrailingPathDelimiter(Base));
+    AddPaths(P.CppMacro('INCLUDEPATH'));
+  end;
+  AddPaths(EnvOptions.CppIncludePath);
+  AddPaths('$(BCB)\include;$(BCB)\include\vcl');
+end;
+
 { The run-time packages of the C++Builder classes the project's sources include: a
   TChart brings Chart.hpp in, and Chart lives in tee.bpi, so PACKAGES gets tee.bpi and
   SPARELIBS tee.lib - as C++Builder 6's IDE does when the component is put on a form.
@@ -22342,9 +22463,9 @@ end;
   every build and save: a project made before gets its packages too. }
 procedure TAppBuilder.SyncCppPackages(P: TSdProject);
 var
-  Names, Files, Map: TStringList;
-  I, K: Integer;
-  Bpi, Libs, NewLibs, Pkgs, NewPkgs: string;
+  Names, Files, Map, Dirs, Req: TStringList;
+  I, K, N: Integer;
+  Bpi, Libs, NewLibs, Pkgs, NewPkgs, S: string;
 
   { the units the file includes - the editor's text when it is open, else the file's }
   procedure AddIncludesOf(const FileName: string);
@@ -22363,18 +22484,42 @@ var
     end;
   end;
 
+  { a header of a project made before the sample components' .h were known: the unit is
+    included by a .hpp the install does not have, the .h it does - corrected before its
+    includes are read }
+  procedure HealHeader(const FileName: string);
+  var
+    H, S, N: string;
+    Page: TEditorPage;
+  begin
+    H := ChangeFileExt(FileName, '.h');
+    if not FileExistsU(H) then Exit;
+    Page := FindPage(FileName);
+    if Page <> nil then
+      Page.HealCppHeader(Dirs)
+    else
+    begin
+      S := SourceOf(H);
+      N := CppFixIncludes(S, Dirs);
+      if N <> S then WriteSourceFile(H, N, SourceEncoding(H));
+    end;
+  end;
+
 begin
   if (P = nil) or not P.IsCpp then Exit;
   Names := TStringList.Create;
   Files := TStringList.Create;
   Map := TStringList.Create;
+  Dirs := TStringList.Create;
   try
     Names.CaseSensitive := False;
     Files.CaseSensitive := False;
+    CppIncludeDirs(P, Dirs);
     for I := 0 to P.UnitCount - 1 do
     begin
       if Files.IndexOf(P.Units[I].FileName) >= 0 then Continue;
       Files.Add(P.Units[I].FileName);
+      HealHeader(P.Units[I].FileName);
       AddIncludesOf(P.Units[I].FileName);
       { the form's or unit's own header, where the designer writes the includes }
       if FileExistsU(ChangeFileExt(P.Units[I].FileName, '.h')) then
@@ -22396,12 +22541,35 @@ begin
       NewLibs := CppSpareLibsWith(NewLibs, ChangeFileExt(Bpi, '.lib'));
       if Trim(Pkgs) <> '' then NewPkgs := CppSpareLibsWith(NewPkgs, Bpi);
     end;
+    { the packages those need themselves: webdsnap imports WebConst from inet, which its
+      inetdb requirement brings - as C++Builder's IDE links them too }
+    if (Trim(Pkgs) <> '') and (NewPkgs <> '') then
+    begin
+      Req := TStringList.Create;
+      try
+        Req.Text := StringReplace(NewPkgs, ' ', #13#10, [rfReplaceAll]);
+        N := Req.Count;
+        CppAddRequiredPackages(Req);
+        for I := N to Req.Count - 1 do
+          NewLibs := CppSpareLibsWith(NewLibs, ChangeFileExt(Req[I], '.lib'));
+        if Req.Count > N then
+        begin
+          S := '';
+          for I := 0 to Req.Count - 1 do
+            if Trim(Req[I]) <> '' then S := S + Trim(Req[I]) + ' ';
+          NewPkgs := Trim(S);
+        end;
+      finally
+        Req.Free;
+      end;
+    end;
     if NewPkgs <> Pkgs then P.SetCppMacro('PACKAGES', NewPkgs);
     if NewLibs <> Libs then P.SetCppMacro('SPARELIBS', NewLibs);
   finally
     Map.Free;
     Files.Free;
     Names.Free;
+    Dirs.Free;
   end;
 end;
 {$ENDIF}

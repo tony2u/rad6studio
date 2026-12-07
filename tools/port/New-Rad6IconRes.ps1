@@ -2,8 +2,10 @@
 #
 # Makes RAD Studio's project resource: D6Studio.res (the program icon MAINICON
 # and the version information the IDE's Project | Options writes) with its icon
-# replaced by RAD_Logo.ico. The result is linked instead of D6Studio.res when
-# the IDE is built with -DRAD6, so the D6 Studio build keeps its own icon.
+# replaced by RAD_Logo.ico and its FileDescription and ProductName - the file's
+# "file description" and "product name" in Explorer - set to RAD Studio. The
+# result is linked instead of D6Studio.res when the IDE is built with -DRAD6, so
+# the D6 Studio build keeps its own icon and name.
 #
 # Usage:
 #   .\New-Rad6IconRes.ps1 -SourceRes ..\..\source\D6Studio.res `
@@ -102,6 +104,82 @@ function New-ResourceEntry([int]$TypeId, [int]$NameId, [string]$NameStr, [int]$F
   }
 }
 
+# the version information (RT_VERSION, type 16) is a tree of VS_VERSIONINFO nodes: wLength,
+# wValueLength (characters for text), wType, key, value and children. A node's length ends with
+# its value; the padding that puts the next node at a multiple of 4 is its parent's. The two
+# names are longer than the ones D6 Studio has, so the tree is read, changed and written again.
+function Get-VersionNode([byte[]]$d, [int]$off) {
+  $len = [BitConverter]::ToUInt16($d, $off)
+  $valLen = [BitConverter]::ToUInt16($d, $off + 2)
+  $type = [BitConverter]::ToUInt16($d, $off + 4)
+  $k = $off + 6
+  $e = $k
+  while ($e + 1 -lt $off + $len -and ($d[$e] -ne 0 -or $d[$e + 1] -ne 0)) { $e += 2 }
+  $key = [Text.Encoding]::Unicode.GetString($d, $k, $e - $k)
+  $vo = $e + 2
+  while ($vo % 4 -ne 0) { $vo++ }
+  $vb = if ($type -eq 1) { $valLen * 2 } else { $valLen }
+  $value = New-Object byte[] $vb
+  [Array]::Copy($d, $vo, $value, 0, $vb)
+  $co = $vo + $vb
+  while ($co % 4 -ne 0) { $co++ }
+  $children = @()
+  $p = $co
+  while ($p + 6 -le $off + $len) {
+    $cl = [BitConverter]::ToUInt16($d, $p)
+    if ($cl -le 0) { break }
+    $children += , (Get-VersionNode $d $p)
+    $np = $p + $cl
+    while ($np % 4 -ne 0) { $np++ }
+    $p = $np
+  }
+  [pscustomobject]@{ Len = $len; ValLen = $valLen; Type = $type; Key = $key; Value = $value; Children = $children }
+}
+
+function Write-VersionNode($n) {
+  $ms = New-Object IO.MemoryStream
+  $w = New-Object IO.BinaryWriter($ms)
+  try {
+    $w.Write([uint16]0)              # wLength, set below
+    $w.Write([uint16]$n.ValLen)
+    $w.Write([uint16]$n.Type)
+    $w.Write([Text.Encoding]::Unicode.GetBytes($n.Key))
+    $w.Write([uint16]0)
+    while ($ms.Length % 4 -ne 0) { $w.Write([byte]0) }
+    $w.Write($n.Value)
+    if ($n.Children.Count -gt 0) {
+      while ($ms.Length % 4 -ne 0) { $w.Write([byte]0) }
+      for ($i = 0; $i -lt $n.Children.Count; $i++) {
+        if ($i -gt 0) { while ($ms.Length % 4 -ne 0) { $w.Write([byte]0) } }
+        $w.Write((Write-VersionNode $n.Children[$i]))
+      }
+    }
+    $w.Flush()
+    $bytes = $ms.ToArray()
+    $len = $bytes.Length
+    $bytes[0] = [byte]($len -band 0xFF)
+    $bytes[1] = [byte](($len -shr 8) -band 0xFF)
+    return , $bytes
+  } finally {
+    $w.Dispose()
+    $ms.Dispose()
+  }
+}
+
+# the node called Name gets Text as its value (wValueLength in characters, the terminating NUL
+# included): False when there is no such node
+function Set-VersionName($n, [string]$Name, [string]$Text) {
+  foreach ($c in $n.Children) {
+    if ($c.Type -eq 1 -and $c.Key -eq $Name) {
+      $c.Value = [Text.Encoding]::Unicode.GetBytes($Text + [char]0)
+      $c.ValLen = $Text.Length + 1
+      return $true
+    }
+    if (Set-VersionName $c $Name $Text) { return $true }
+  }
+  return $false
+}
+
 $sourceBytes = [IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $SourceRes).Path)
 $iconBytes = [IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $Icon).Path)
 if ([BitConverter]::ToUInt16($iconBytes, 0) -ne 0 -or [BitConverter]::ToUInt16($iconBytes, 2) -ne 1) {
@@ -128,9 +206,22 @@ for ($i = 0; $i -lt $imageCount; $i++) {
 $entries = Get-ResourceEntries $sourceBytes
 $kept = New-Object System.Collections.Generic.List[object]
 foreach ($e in $entries) {
-  # the program icon and its images go; everything else (version information) stays
+  # the program icon and its images go; everything else stays
   if ($e.TypeId -eq 3) { continue }
   if ($e.TypeId -eq 14 -and $e.Name -eq 'MAINICON') { continue }
+  # the version information: RAD Studio's name for the file's description and product name
+  if ($e.TypeId -eq 16) {
+    $size = [BitConverter]::ToUInt32($e.Raw, 0)
+    $header = [BitConverter]::ToUInt32($e.Raw, 4)
+    $data = New-Object byte[] $size
+    [Array]::Copy($e.Raw, [int]$header, $data, 0, [int]$size)
+    $root = Get-VersionNode $data 0
+    if (-not (Set-VersionName $root 'FileDescription' 'RAD Studio')) { throw "No FileDescription in $SourceRes" }
+    if (-not (Set-VersionName $root 'ProductName' 'RAD Studio')) { throw "No ProductName in $SourceRes" }
+    $flags = [BitConverter]::ToUInt16($e.Raw, [int]$header - 12)
+    $kept.Add([pscustomobject]@{ Raw = [byte[]](New-ResourceEntry 16 ([int]$e.NameId) '' $flags ([byte[]](Write-VersionNode $root))) })
+    continue
+  }
   $kept.Add($e)
 }
 

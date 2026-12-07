@@ -87,6 +87,16 @@ begin
   else if Pos('Warning ', Result) = 1 then Result := Trim(Copy(Result, 9, MaxInt));
 end;
 
+{ what bcc32's F1008 does not say: its 64 MB of memory for a unit, and how a unit stays below it - an
+  imported type library's header (the Office 2000 ones are 1.5 to 2.9 MB of source each, some 15 MB
+  compiled) is what a C++ unit with many such components runs out of. SdMain's build writes the same
+  hint in the IDE's Messages view }
+const
+  CppOutOfMemoryHint =
+    '[Hint] bcc32 has 64 MB of memory for one unit and a big type library header (each Office 2000 ' +
+    'one about 15 MB) takes much of it. Split the components over more units - no more than three ' +
+    'Office 2000 libraries (Access, Excel, PowerPoint, Outlook, Word) in one - or use COM at run time.';
+
 { "Unit1.cpp(12): E2451 ..." is an error, "...: W8004 ..." a warning, "Warning: ..." and
   "Error E2268 Unit1.cpp 12: ..." too; the banners, the progress lines and the notes are not. The
   messages go to the output in Format; Quiet keeps the errors and the warnings. }
@@ -96,7 +106,10 @@ var
   I, A, B, P, Ln: Integer;
   S, F, Body, Rest, Token, Left: string;
   Kind: TMsgKind;
+  Oom, Hinted: Boolean;
 begin
+  Oom := False;
+  Hinted := False;
   Lines := TStringList.Create;
   try
     Lines.Text := Text;
@@ -104,6 +117,8 @@ begin
     begin
       S := Trim(Lines[I]);
       if S = '' then Continue;
+      { the compiler ran out of its 64 MB: the reason and what to do follow its line }
+      if (Pos('F1008', S) > 0) and (Pos('Out of memory', S) > 0) then Oom := True;
       { the tools' banners and progress }
       if (Pos('Borland C++', S) = 1) or (Pos('MAKE Version', S) = 1) or
         (Pos('Copyright (c)', S) = 1) or (Pos('Turbo Incremental Link', S) = 1) then Continue;
@@ -187,6 +202,11 @@ begin
         end
         else
           CiWrite(CiMessage(Format, Kind, '', 0, 0, S));
+        if Oom and not Hinted then
+        begin
+          Hinted := True;
+          if not Quiet then CiWrite(CiMessage(Format, mkInfo, '', 0, 0, CppOutOfMemoryHint));
+        end;
         Continue;
       end;
       { a note, a progress line, make's "*** n errors in Compile ***" }

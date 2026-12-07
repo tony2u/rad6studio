@@ -15,7 +15,7 @@ Delphi/C++Builder IDE.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-1.8.0.2-setup.exe`
+`RADStudio-1.8.0.3-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -237,6 +237,39 @@ experts remain in the shared sources but are not installed by this setup.
 - **Debug libraries** - *Use debug libraries* switches the linker's library path between
   `$(BCB)\lib\release` and `$(BCB)\lib\debug`.
 
+### What 1.8.0.3 fixes
+
+- **The sample components compile** - `TCCalendar`, `TCColorGrid`, `TCGauge`, `TCDirectoryOutline`,
+  `TCSpinEdit` and the other controls of the *Samples* page now put the header they really have
+  into the form's unit - `#include <Ccalendr.h>`, `<Cgrid.h>`, `<Cgauges.h>` ... - instead of a
+  `.hpp` no installation has, so the compile no longer stops at *Unable to open include file*. The
+  header is looked for in the project's, the C++ Library page's and C++Builder's include folders;
+  a project made before gets its include lines corrected when it is saved or built.
+- **The samples' package is linked** - those components come from `bcbsmp.bpi`/`bcbsmp60.bpl`,
+  which the package list did not know (a C++ package has no package info table); it is read from
+  the package's own exports now, so `PACKAGES` gets `bcbsmp.bpi` and the link no longer stops at
+  `Unresolved external 'TCColorGrid::TCColorGrid'`.
+- **InterBase controls no longer crash without the InterBase client** - with C++Builder 6
+  installed without its *InterBase Client*, dropping a `TIBClientDataSet` or `TIBQuery` gave an
+  access violation (`dbrtl60.bpl`, `ibxpress60.bpl`): the control's constructor loads `gds32.dll`
+  and raises, then its destructor reads members it never made. Such a control is now refused with
+  a message that names `gds32.dll`; install the InterBase Client (or put a `gds32.dll` - Firebird's
+  `fbclient.dll` renamed - on the `PATH`) to use the InterBase controls.
+- **WebSnap and SOAP projects link** - a `TXMLBroker` or `TInetXPageProducer` linked
+  `webdsnap.bpi` alone and stopped at `Fatal: Unable to open file 'WEBCONST.OBJ'`; the packages a
+  project links now bring what they require themselves (`inetdb.bpi`, `inet.bpi`, `xmlrtl.bpi`,
+  `dsnap.bpi` ...), as C++Builder's IDE does.
+- **A crash leaves a record** - an access violation no Delphi code catches - one in a package that
+  the IDE called, which ended RAD Studio without a word and with nothing in `error.log` - is now
+  written there with the faulting address (module, offset and exported symbol) and saved as a
+  minidump, `error-<date>-<time>.dmp`, beside the log for a debugger to open.
+- **The compiler's *Out of memory* says what it means** - `bcc32` compiles one unit with 64 MB of
+  memory, and a unit that includes a large type library's import header - the five Office 2000
+  ones, some 15 MB of declarations each - runs out of it; the compiler says only
+  `Fatal F1008 ... Out of memory`. The Messages view and `cb6build.exe` now follow that line with
+  the reason and the way out: split the components over more units (no more than three Office 2000
+  libraries in one) or use COM at run time.
+
 ### What 1.8.0.2 fixes
 
 - **The Components view is back at the right** - the 1.8.0.1 default layout had put it behind the
@@ -386,7 +419,7 @@ Build the C++Builder 6 patch payload and the setup:
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` (the IDE from `work\p2\ide`
 and `cb6build.exe` from `work\cb6build`) and compiles `installer\RAD6Studio.iss`, producing
-`dist\RADStudio-1.8.0.2-setup.exe`.
+`dist\RADStudio-1.8.0.3-setup.exe`.
 
 ## This repository
 

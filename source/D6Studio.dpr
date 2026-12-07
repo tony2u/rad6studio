@@ -434,7 +434,7 @@ var
   Files: TStringList;
 begin
   KeepStartState;
-  InstallCrashLog;
+  InstallCrashLog(ErrorLogFile);
   { before any design package or expert loads: older ones run code they made in data memory }
   DepOffForProcess;
   try

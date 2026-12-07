@@ -7,6 +7,54 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.8.0.3] - 2026-12-07
+
+### Fixed
+
+- **The sample components' headers are included by the file they have** - a component from
+  C++Builder 6's *Samples* page - `TCCalendar`, `TCColorGrid`, `TCGauge`, `TCDirectoryOutline`,
+  `TCSpinEdit` ... - is a C++ unit whose interface is a `.h` (`Ccalendr.h`, `Cgrid.h`,
+  `Cgauges.h`, `Cdiroutl.h`, `Cspin.h`), not a Delphi unit's generated `.hpp`: the designer wrote
+  `#include <Ccalendr.hpp>`, a file no installation has, and the compile stopped at *Unable to
+  open include file*. The designer looks for the unit's header in the include folders - the
+  project's own, its `INCLUDEPATH`, the C++ Library page's *Include path*, C++Builder's
+  `include` and `include\vcl` - and includes the `.hpp` when it is there, else the `.h`.
+- **An existing project's wrong includes are corrected** - a header of a project made with an
+  earlier version still says `<Ccalendr.hpp>`; at the next save or build those includes are
+  changed to the `.h` the installation has.
+- **The sample components' package is linked** - those components live in `bcbsmp.bpi` and
+  `bcbsmp60.bpl`, a C++Builder package that has no package info table. The packages a project
+  links were read from Delphi packages' info alone, so `PACKAGES` never got `bcbsmp.bpi` and the
+  link stopped at `Unresolved external '__fastcall TCColorGrid::TCColorGrid(...)'`. A C++ package's
+  units are read from its own exports now, so the package goes into `PACKAGES` (and its `.lib`
+  into `SPARELIBS`) as any other component package's does.
+- **InterBase components without the InterBase client** - dropping a `TIBClientDataSet`,
+  `TIBQuery` ... on a form crashed with an access violation in `dbrtl60.bpl` (`TDataSet.Close`)
+  and then in `ibxpress60.bpl` (`TIBCustomDataSet.GetDatabase`) when C++Builder 6 was installed
+  without its InterBase Client: the component's constructor loads `gds32.dll`
+  (`IBIntf.CheckIBLoaded`) and raises, and its destructor then reads the members it never made.
+  An InterBase component whose client is missing (or that cannot be loaded) is now refused with
+  a message that names `gds32.dll`, and a component whose constructor fails is taken out of the
+  form again instead of being left half made.
+- **A package's own packages are linked** - a WebSnap or SOAP component (`TXMLBroker`,
+  `TInetXPageProducer` ...) put `webdsnap.bpi` into the project, and the link stopped at
+  `Fatal: Unable to open file 'WEBCONST.OBJ'`: WebConst is in `inet.bpl`, which `webdsnap` uses
+  through its `inetdb` requirement. The packages a project links now bring the packages they
+  require, directly or through another - `inetdb.bpi`, `inet.bpi`, `xmlrtl.bpi`, `dsnap.bpi` ...
+  - into `PACKAGES` (and their `.lib` into `SPARELIBS`), as C++Builder's own IDE links them. The
+  list also compares whole names, so `dsnap.lib` is no longer taken for present by `webdsnap.lib`.
+- **The compiler's *Out of memory* says what it means** - `bcc32` compiles one unit with 64 MB of
+  memory, and a unit that includes a large type library's import header - the five Office 2000
+  ones, some 15 MB of declarations each - runs out of it; the compiler says only
+  `Fatal F1008 ... Out of memory`. The Messages view and `cb6build.exe` now follow that line with
+  the reason and the way out: split the components over more units (no more than three Office 2000
+  libraries in one) or use COM at run time.
+- **A crash is written down** - an access violation no Delphi code catches - one in a package that
+  the IDE called, which ended RAD Studio without a word and with nothing in `error.log` - now has
+  its faulting address (module, offset and exported symbol) written there, with a minidump
+  (`error-<date>-<time>.dmp`) beside the log for a debugger to open; Windows' own reporting still
+  follows.
+
 ## [1.8.0.2] - 2026-12-07
 
 ### Fixed

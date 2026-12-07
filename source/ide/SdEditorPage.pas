@@ -77,6 +77,9 @@ type
     { the unit that declares form class ClassName of Page's project (as AncestorDfms finds its
       form); '' when there is none }
     function FormUnitName(Page: TEditorPage; const ClassName: string): string; virtual;
+    { the header a component's unit is included by in a C++ header: "Chart.hpp", or
+      "Ccalendr.h" for a C++Builder sample component, whose interface is a .h }
+    function CppUnitHeader(const UnitName: string): string; virtual;
     { the icon of the program Page's form shows when its Icon is empty, as an .ico file's bytes ('': the
       IDE's own), and a key that changes when that icon may have changed }
     function ProgramIconKey(Page: TEditorPage): string; virtual;
@@ -657,6 +660,9 @@ type
     procedure SetSource(const NewSource: string);
     { ... as one undo step of the editor (the IDE's edits of a unit: Use Unit, To-Do comments ...) }
     procedure SetSourceUndoable(const NewSource: string);
+    { the header's includes of a unit that has only a .h (CppFixIncludes): the tab's text
+      changed and saved, or the file's - the include the build reads is right then }
+    procedure HealCppHeader(Dirs: TStrings);
     function IsPascal: Boolean;
     function IsSql: Boolean;                        // a .sql file's (the Data Explorer runs it)
     function UnitName: string;
@@ -1178,6 +1184,11 @@ begin
   Result := '';
 end;
 
+function TIDEServices.CppUnitHeader(const UnitName: string): string;
+begin
+  if UnitName = '' then Result := '' else Result := UnitName + '.hpp';
+end;
+
 function TIDEServices.ProgramIconKey(Page: TEditorPage): string;
 begin
   Result := '';
@@ -1571,7 +1582,11 @@ begin
       C := TComponent(List[I]);
       if C = nil then Continue;
       U := ClassUnitName(C.ClassType);
-      if U <> '' then Src := CppAddInclude(Src, U);
+      if U <> '' then
+      begin
+        if IDE <> nil then U := IDE.CppUnitHeader(U) else U := U + '.hpp';
+        Src := CppAddInclude(Src, U);
+      end;
       Src := CppAddField(Src, C.ClassName, C.Name);
     end;
     SetCppHeaderText(Src);
@@ -6527,6 +6542,41 @@ begin
   begin
     FHeaderEditor.SetText(S);
     if IDE <> nil then IDE.PageChanged(Self);
+  end;
+end;
+
+procedure TEditorPage.HealCppHeader(Dirs: TStrings);
+var
+  S, N, Raw, Data: string;
+  E: TSdEncoding;
+  Lost: Boolean;
+  FS: TFileStream;
+begin
+  if not IsCpp then Exit;
+  { the tab's text: it is the build's when it is open }
+  if FHeaderLoaded then
+  begin
+    S := FHeaderEditor.GetText;
+    N := CppFixIncludes(S, Dirs);
+    if N <> S then
+    begin
+      FHeaderEditor.SetText(N);
+      SaveHeader;
+    end;
+    Exit;
+  end;
+  if not FileExistsU(HeaderFile) then Exit;
+  Raw := ReadFileU(HeaderFile);
+  E := FileEncoding(HeaderFile, Raw);
+  S := DecodeFile(Raw, E, False);
+  N := CppFixIncludes(S, Dirs);
+  if N = S then Exit;
+  Data := EncodeFile(N, E, Lost);
+  FS := TFileStream.Create(HeaderFile, fmCreate);
+  try
+    if Data <> '' then FS.WriteBuffer(Data[1], Length(Data));
+  finally
+    FS.Free;
   end;
 end;
 

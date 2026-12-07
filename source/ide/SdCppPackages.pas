@@ -30,6 +30,11 @@ uses
   ("chart=tee.bpi"); design packages left out }
 procedure CppRuntimePackageUnits(Units: TStrings);
 
+{ the packages in Packages and every package they require themselves, directly or
+  through another, added to it: webdsnap.bpi brings inetdb.bpi and inet.bpi (WebConst)
+  as C++Builder's own IDE links them; .bpi names as the .bpr has them }
+procedure CppAddRequiredPackages(Packages: TStrings);
+
 { the .bpi of the run-time package that unit UnitName ("Chart", as a header or a
   source names it) belongs to; '' when no loaded package holds it }
 function CppRuntimePackageOfUnit(const UnitName: string): string;
@@ -64,13 +69,228 @@ begin
   end;
 end;
 
+{ the whole of a file; '' when it cannot be read }
+function ReadWholeFile(const FileName: string): AnsiString;
+var
+  FS: TFileStream;
+begin
+  Result := '';
+  try
+    FS := TFileStream.Create(FileName, fmOpenRead or fmShareDenyWrite);
+    try
+      SetLength(Result, FS.Size);
+      if FS.Size > 0 then FS.ReadBuffer(Result[1], FS.Size);
+    finally
+      FS.Free;
+    end;
+  except
+    Result := '';
+  end;
+end;
+
+{ the units a C++ package gives: each unit's initialization is an export at "@@<unit>@Initialize"
+  (an imported unit's names have a single @), the package's own one is "@@<package>@Initialize" }
+procedure ScanCppPackageUnits(const ModuleFile: string; Units: TStringList);
+var
+  S: AnsiString;
+  I, J: Integer;
+  Name: string;
+begin
+  S := ReadWholeFile(ModuleFile);
+  I := 1;
+  while I < Length(S) do
+  begin
+    if (S[I] = '@') and (S[I + 1] = '@') then
+    begin
+      J := I + 2;
+      while (J <= Length(S)) and (S[J] in ['A'..'Z', 'a'..'z', '0'..'9', '_']) do Inc(J);
+      if (J > I + 2) and (Copy(S, J, Length('@Initialize')) = '@Initialize') then
+      begin
+        Name := Copy(S, I + 2, J - I - 2);
+        if Units.IndexOf(Name) < 0 then Units.Add(Name);
+        I := J;
+        Continue;
+      end;
+    end;
+    Inc(I);
+  end;
+end;
+
+function ModuleFileOf(Module: HMODULE): string;
+var
+  Buf: array[0..MAX_PATH - 1] of Char;
+  N: Cardinal;
+begin
+  N := GetModuleFileName(Module, Buf, MAX_PATH);
+  if N = 0 then Result := '' else Result := Copy(Buf, 1, N);
+end;
+
+{ the .bpi of a C++Builder package that has no package info table (the sample controls'
+  bcbsmp60.bpl, a C++ package of a project's): beside the .bpl, or in the C++ library
+  folders, under the package's name without the version - bcbsmp60.bpl, bcbsmp.bpi }
+function CppPackageBpiOfFile(const FileName: string): string;
+var
+  Dir, Base: string;
+  Dirs: TStringList;
+  I: Integer;
+
+  function BpiIn(const D: string): string;
+  var
+    P: string;
+  begin
+    P := IncludeTrailingPathDelimiter(D) + Base + '.bpi';
+    if FileExists(P) then Result := P else Result := '';
+  end;
+
+begin
+  Result := '';
+  if not SameText(ExtractFileExt(FileName), '.bpl') then Exit;
+  Dir := ExtractFilePath(FileName);
+  Base := ChangeFileExt(ExtractFileName(FileName), '');
+  Result := BpiIn(Dir);
+  if Result <> '' then Exit;
+  if (Length(Base) > 2) and (Copy(Base, Length(Base) - 1, 2) = '60') then
+    Base := Copy(Base, 1, Length(Base) - 2);
+  Dirs := TStringList.Create;
+  try
+    { the package's folder and the C++ library next to it, where the IDE's folder is as well;
+      then Delphi's/C++Builder's own, from the environment (SdDelphiDir sets DELPHI) }
+    Dirs.Add(Dir);
+    Dirs.Add(Dir + '..\lib');
+    Dirs.Add(Dir + '..\lib\obj');
+    Dirs.Add(Dir + '..\lib\release');
+    Dirs.Add(ExtractFilePath(ParamStr(0)) + '..\lib');
+    Dirs.Add(ExtractFilePath(ParamStr(0)) + '..\lib\obj');
+    Dirs.Add(ExtractFilePath(ParamStr(0)) + '..\lib\release');
+    for I := 0 to 1 do
+    begin
+      if I = 0 then
+        Dir := GetEnvironmentVariable('BCB')
+      else
+        Dir := GetEnvironmentVariable('DELPHI');
+      if Dir <> '' then
+      begin
+        Dirs.Add(Dir + '\lib');
+        Dirs.Add(Dir + '\lib\obj');
+        Dirs.Add(Dir + '\lib\release');
+      end;
+    end;
+    for I := 0 to Dirs.Count - 1 do
+    begin
+      Result := BpiIn(Dirs[I]);
+      if Result <> '' then Exit;
+    end;
+  finally
+    Dirs.Free;
+  end;
+end;
+
+{ test scan: a package's .bpi name and the packages it requires (as .bpl names) }
+type
+  TRequiresScan = record
+    Bpi: string;
+    Requires: TStringList;
+  end;
+
+procedure ScanPackageRequires(const Name: string; NameType: TNameType; Flags: Byte; Param: Pointer);
+var
+  S: ^TRequiresScan;
+begin
+  S := Param;
+  case NameType of
+    ntRequiresPackage:
+      if S^.Requires <> nil then S^.Requires.Add(Name);
+    ntDcpBpiName:
+      S^.Bpi := Name;
+  end;
+end;
+
+procedure CppAddRequiredPackages(Packages: TStrings);
+var
+  Mods: array[0..1023] of HMODULE;
+  Need: Cardinal;
+  I, K: Integer;
+  Flags: Integer;
+  Scan: TRequiresScan;
+  Bpl, Bpi, Item, Part, S: string;
+  BplToBpi, Requires, Deps, Seen: TStringList;
+begin
+  if (Packages = nil) or (Packages.Count = 0) then Exit;
+  BplToBpi := TStringList.Create;
+  Requires := TStringList.Create;
+  Deps := TStringList.Create;
+  Seen := TStringList.Create;
+  try
+    BplToBpi.CaseSensitive := False;
+    Requires.CaseSensitive := False;
+    Seen.CaseSensitive := False;
+    for I := 0 to Packages.Count - 1 do
+      Seen.Add(LowerCase(ExtractFileName(Packages[I])));
+    if not EnumProcessModules(GetCurrentProcess, @Mods, SizeOf(Mods), Need) then Exit;
+    { each loaded package's .bpi, its .bpl's name, and what it requires }
+    for I := 0 to Integer(Need div SizeOf(HMODULE)) - 1 do
+    begin
+      if Mods[I] = 0 then Continue;
+      if GetProcAddress(Mods[I], '@GetPackageInfoTable') = nil then Continue;
+      Scan.Bpi := '';
+      Scan.Requires := TStringList.Create;
+      try
+        Flags := 0;
+        try
+          GetPackageInfo(Mods[I], @Scan, Flags, ScanPackageRequires);
+        except
+          Continue;
+        end;
+        { a design package is loaded into the IDE, never linked into a program }
+        if (Flags and pfDesignOnly) <> 0 then Continue;
+        Bpi := Scan.Bpi;
+        if Bpi = '' then Continue;
+        if not SameText(ExtractFileExt(Bpi), '.bpi') then Bpi := Bpi + '.bpi';
+        BplToBpi.Values[LowerCase(ExtractFileName(ModuleFileOf(Mods[I])))] := Bpi;
+        Item := '';
+        for K := 0 to Scan.Requires.Count - 1 do
+          Item := Item + LowerCase(ExtractFileName(Scan.Requires[K])) + ';';
+        Requires.Values[LowerCase(Bpi)] := Item;
+      finally
+        Scan.Requires.Free;
+      end;
+    end;
+    { their closure, one that is not there yet added }
+    I := 0;
+    while I < Packages.Count do
+    begin
+      Bpi := LowerCase(ExtractFileName(Packages[I]));
+      K := Requires.IndexOfName(Bpi);
+      if K >= 0 then
+      begin
+        Deps.Text := StringReplace(Requires.Values[Requires.Names[K]], ';', #13#10, [rfReplaceAll]);
+        for K := 0 to Deps.Count - 1 do
+        begin
+          Part := Trim(Deps[K]);
+          if Part = '' then Continue;
+          S := BplToBpi.Values[Part];
+          if (S = '') or (Seen.IndexOf(S) >= 0) then Continue;
+          Seen.Add(S);
+          Packages.Add(S);
+        end;
+      end;
+      Inc(I);
+    end;
+  finally
+    Seen.Free;
+    Deps.Free;
+    Requires.Free;
+    BplToBpi.Free;
+  end;
+end;
+
 procedure CppRuntimePackageUnits(Units: TStrings);
 var
   Mods: array[0..1023] of HMODULE;
   Need: Cardinal;
   I, J, Flags: Integer;
   Info: TPackageScan;
-  Bpi: string;
+  Bpi, BpiPath: string;
   Seen, UnitKeys: TStringList;
 begin
   Units.Clear;
@@ -83,22 +303,33 @@ begin
     for I := 0 to Integer(Need div SizeOf(HMODULE)) - 1 do
     begin
       if Mods[I] = 0 then Continue;
-      { a Delphi package exports its table; other DLLs - the IDE's own, an expert's - do not }
-      if GetProcAddress(Mods[I], '@GetPackageInfoTable') = nil then Continue;
       Info.Bpi := '';
       Info.Units := TStringList.Create;
       try
-        Flags := 0;
-        try
-          GetPackageInfo(Mods[I], @Info, Flags, ScanPackageInfo);
-        except
-          Continue;
+        if GetProcAddress(Mods[I], '@GetPackageInfoTable') <> nil then
+        begin
+          { a Delphi package exports its table; other DLLs - the IDE's own, an expert's - do not }
+          Flags := 0;
+          try
+            GetPackageInfo(Mods[I], @Info, Flags, ScanPackageInfo);
+          except
+            Continue;
+          end;
+          { a design package (dcl*.bpl) is loaded into the IDE, never linked into a program }
+          if (Flags and pfDesignOnly) <> 0 then Continue;
+          Bpi := Info.Bpi;
+          if Bpi = '' then Continue;
+          if not SameText(ExtractFileExt(Bpi), '.bpi') then Bpi := Bpi + '.bpi';
+        end
+        else
+        begin
+          { a C++Builder package has no package info table: its .bpi names the package, and
+            its exports name the units - the sample controls' bcbsmp60.bpl among them }
+          BpiPath := CppPackageBpiOfFile(ModuleFileOf(Mods[I]));
+          if BpiPath = '' then Continue;
+          Bpi := ExtractFileName(BpiPath);
+          ScanCppPackageUnits(ModuleFileOf(Mods[I]), Info.Units);
         end;
-        { a design package (dcl*.bpl) is loaded into the IDE, never linked into a program }
-        if (Flags and pfDesignOnly) <> 0 then Continue;
-        Bpi := Info.Bpi;
-        if Bpi = '' then Continue;
-        if not SameText(ExtractFileExt(Bpi), '.bpi') then Bpi := Bpi + '.bpi';
         Bpi := ExtractFileName(Bpi);
         { one package once: the same run-time package can be loaded twice (two folders) }
         if Seen.IndexOf(Bpi) >= 0 then Continue;

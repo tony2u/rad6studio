@@ -7037,6 +7037,66 @@ begin
   if not Result then MessageBeep(MB_ICONASTERISK);
 end;
 
+{ The InterBase Express components load the InterBase client when they are made
+  (IBIntf.CheckIBLoaded): without gds32.dll their constructor raises, and their destructor
+  then reads members that were never made and faults - the access violation a user got when
+  C++Builder 6 was installed without the InterBase Client. They are refused before that, and
+  told why. }
+const
+  IbxUnitNames: array[0..11] of string = (
+    'dblocali', 'ibcustomdataset', 'ibdatabase', 'ibdatabaseinfo', 'ibquery', 'ibtable',
+    'ibstoredproc', 'ibevents', 'ibextract', 'ibsql', 'ibsqlmonitor', 'ibupdatesql');
+
+function IsIbxClass(AClass: TClass): Boolean;
+var
+  I: Integer;
+  A: TClass;
+begin
+  Result := False;
+  A := AClass;
+  while (A <> nil) and (A <> TComponent) do
+  begin
+    for I := 0 to High(IbxUnitNames) do
+      if SameText(ClassUnitName(A), IbxUnitNames[I]) then
+      begin
+        Result := True;
+        Exit;
+      end;
+    A := A.ClassParent;
+  end;
+end;
+
+function IbxClientInstalled: Boolean;
+var
+  Lib: HMODULE;
+begin
+  Result := False;
+  Lib := LoadLibrary('gds32.dll');
+  if Lib = 0 then Exit;
+  try
+    { loaded, and a client: a file of that name that cannot be used is no client either }
+    Result := GetProcAddress(Lib, 'isc_dsql_execute') <> nil;
+  finally
+    FreeLibrary(Lib);
+  end;
+end;
+
+{ AClass is one of the InterBase Express components and the client it needs is not there }
+function IbxClientMissing(AClass: TClass): Boolean;
+begin
+  Result := (AClass <> nil) and IsIbxClass(AClass) and not IbxClientInstalled;
+end;
+
+procedure ShowIbxClientMissing(const ClassName: string);
+begin
+  MessageBox(GetActiveWindow,
+    PChar(ClassName + ' needs the InterBase client - gds32.dll - which is not installed ' +
+      'or cannot be loaded.' + #13#10#13#10 +
+      'Install the InterBase Client of C++Builder 6 (or copy a gds32.dll - Firebird''s ' +
+      'fbclient.dll renamed - into a folder of the PATH), then place the component again.'),
+    PChar(Application.Title), MB_OK or MB_ICONWARNING);
+end;
+
 { ParentBackground False on a control that publishes it: under themes it then paints its own Color, not
   its parent's ground. Set through the property, so that the .dfm stores it - TCustomPanel stores it
   only once it was set, the others (default True) because it differs from the default. D6's VCL has no
@@ -7059,12 +7119,34 @@ var
   ParentCtl: TWinControl;
   P: TPoint;
   L: TList;
+  Before: TList;
+  I: Integer;
 begin
   Result := nil;
   if (FRoot = nil) or not AcceptsClass(AClass) then Exit;
+  if IbxClientMissing(AClass) then
+  begin
+    ShowIbxClientMissing(AClass.ClassName);
+    Exit;
+  end;
   if (AParent <> nil) and not MayAddTo(AParent) then Exit;
-  C := AClass.Create(FRoot);
+  Before := TList.Create;
   try
+    for I := 0 to FRoot.ComponentCount - 1 do Before.Add(FRoot.Components[I]);
+    try
+      C := AClass.Create(FRoot);
+    except
+      on E: Exception do
+      begin
+        { a constructor that raised may have left the component in the owner, half made: out of
+          the form it goes, so that nothing reads its missing members later }
+        for I := FRoot.ComponentCount - 1 downto 0 do
+          if Before.IndexOf(FRoot.Components[I]) < 0 then
+            FRoot.RemoveComponent(FRoot.Components[I]);
+        raise;
+      end;
+    end;
+    try
     C.Name := UniqueName(AClass.ClassName);
     if C is TControl then
     begin
@@ -7093,9 +7175,12 @@ begin
       if ATop < 0 then ATop := 0;
       SetDesignPos(C, ALeft, ATop);
     end;
-  except
-    C.Free;
-    raise;
+    except
+      C.Free;
+      raise;
+    end;
+  finally
+    Before.Free;
   end;
   Result := C;
   FLateAdds.Remove(C);
@@ -7845,7 +7930,7 @@ var
   C: TComponent;
   Before: TPointerSet;               // the root's components before the paste
   Made: TList;
-  Error: string;
+  Error, Ibx: string;
 
   { AddComponent's rule, checked before anything is read: no control onto a data module }
   function Refused: Boolean;
@@ -7871,9 +7956,36 @@ var
     end;
   end;
 
-  { the text from From (0-based) on holds no object: "end"s only }
-  function OnlyEnds(From: Integer): Boolean;
+  { the InterBase component the text would make that needs a client this system does not have;
+    '' when there is none (as AddComponent refuses it) }
+  function MissingIbx: string;
   var
+    Lines: TStringList;
+    K: Integer;
+    ObjName, ObjClass: string;
+    Cls: TComponentClass;
+  begin
+    Result := '';
+    Lines := TStringList.Create;
+    try
+      Lines.Text := Text;
+      for K := 0 to Lines.Count - 1 do
+        if DfmObjectHeader(Lines[K], ObjName, ObjClass) then
+        begin
+          Cls := DesignHost.FindComponentClass(ObjClass);
+          if IbxClientMissing(Cls) then
+          begin
+            Result := ObjClass;
+            Exit;
+          end;
+        end;
+    finally
+      Lines.Free;
+    end;
+  end;
+
+  { the text from From (0-based) on holds no object: "end"s only }
+  function OnlyEnds(From: Integer): Boolean;  var
     Lines: TStringList;
     K: Integer;
   begin
@@ -7974,6 +8086,12 @@ var
 
 begin
   if not IsComponentText(Text) or Refused then Exit;
+  Ibx := MissingIbx;
+  if Ibx <> '' then
+  begin
+    ShowIbxClientMissing(Ibx);
+    Exit;
+  end;
   if PasteIntoFrame then
   begin
     RefuseFrameAdd;

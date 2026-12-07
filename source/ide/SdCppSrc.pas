@@ -22,8 +22,20 @@ interface
 uses
   Classes;
 
-{ the header with "#include <Unit.hpp>" (after the last include, once) }
-function CppAddInclude(const Header, UnitName: string): string;
+{ the header with "#include <HeaderName>" (after the last include, once); HeaderName is
+  "Chart.hpp" - or "Ccalendr.h" for a unit that has only a .h (CppHeaderName) }
+function CppAddInclude(const Header, HeaderName: string): string;
+
+{ the name a unit's header is included by: "Unit.hpp" when a folder of Dirs holds Unit.hpp,
+  "Unit.h" when only a .h of it is there (C++Builder's sample components - TCCalendar,
+  TCColorGrid, TCGauge, TCDirectoryOutline - are C++ units, whose interface is a .h), else
+  "Unit.hpp" }
+function CppHeaderName(const UnitName: string; Dirs: TStrings): string;
+
+{ the includes of Header but a unit's .hpp that Dirs has no .hpp of and a .h of is included
+  by that .h: "#include <Cgrid.hpp>" -> "#include <Cgrid.h>" - what an earlier version
+  wrote for a sample component }
+function CppFixIncludes(const Header: string; Dirs: TStrings): string;
 
 { the form class a header declares: "class TForm1 : public TForm" -> TForm1 }
 function CppClassOf(const Header: string): string;
@@ -102,14 +114,14 @@ begin
   Result := Copy(Header, P, Q - P);
 end;
 
-function CppAddInclude(const Header, UnitName: string): string;
+function CppAddInclude(const Header, HeaderName: string): string;
 var
   L: TStringList;
   I, At: Integer;
 begin
   Result := Header;
-  if (UnitName = '') or
-    (Pos(LowerCase('<' + UnitName + '.hpp>'), LowerCase(Header)) > 0) then Exit;
+  if (HeaderName = '') or
+    (Pos(LowerCase('<' + HeaderName + '>'), LowerCase(Header)) > 0) then Exit;
   L := TStringList.Create;
   try
     L.Text := Header;
@@ -117,10 +129,92 @@ begin
     for I := 0 to L.Count - 1 do
       if Pos('#include', L[I]) = 1 then At := I;
     if At < 0 then At := 0;
-    L.Insert(At + 1, '#include <' + UnitName + '.hpp>');
+    L.Insert(At + 1, '#include <' + HeaderName + '>');
     Result := L.Text;
   finally
     L.Free;
+  end;
+end;
+
+{ a file Name ('Cgrid.h') in one of Dirs }
+function CppFileInDirs(const Name: string; Dirs: TStrings): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  if (Name = '') or (Dirs = nil) then Exit;
+  for I := 0 to Dirs.Count - 1 do
+    if FileExists(IncludeTrailingPathDelimiter(Dirs[I]) + Name) then
+    begin
+      Result := True;
+      Exit;
+    end;
+end;
+
+function CppHeaderName(const UnitName: string; Dirs: TStrings): string;
+begin
+  if UnitName = '' then
+  begin
+    Result := '';
+    Exit;
+  end;
+  Result := UnitName + '.hpp';
+  if CppFileInDirs(Result, Dirs) then Exit;
+  if CppFileInDirs(UnitName + '.h', Dirs) then Result := UnitName + '.h';
+end;
+
+{ Line with an #include of a .hpp changed to the unit's .h when only that is in Dirs }
+function CppFixIncludeLine(const Line: string; Dirs: TStrings): string;
+var
+  P, Q: Integer;
+  Opening, Closing: Char;
+  Name, Base: string;
+begin
+  Result := Line;
+  P := Pos('#include', Line);
+  if P = 0 then Exit;
+  Inc(P, Length('#include'));
+  while (P <= Length(Line)) and (Line[P] in [' ', #9]) do Inc(P);
+  if P > Length(Line) then Exit;
+  Opening := Line[P];
+  if Opening = '<' then Closing := '>' else
+    if Opening = '"' then Closing := '"' else Exit;
+  Q := P + 1;
+  while (Q <= Length(Line)) and (Line[Q] <> Closing) do Inc(Q);
+  if Q > Length(Line) then Exit;
+  Name := Copy(Line, P + 1, Q - P - 1);
+  if (Name = '') or (Pos('\', Name) > 0) or (Pos('/', Name) > 0) then Exit;
+  if not SameText(ExtractFileExt(Name), '.hpp') then Exit;
+  if CppFileInDirs(Name, Dirs) then Exit;
+  Base := ChangeFileExt(Name, '');
+  if not CppFileInDirs(Base + '.h', Dirs) then Exit;
+  Result := Copy(Line, 1, P) + Base + '.h' + Copy(Line, Q, MaxInt);
+end;
+
+function CppFixIncludes(const Header: string; Dirs: TStrings): string;
+var
+  P, E: Integer;
+  Line: string;
+begin
+  Result := '';
+  if (Dirs = nil) or (Dirs.Count = 0) then
+  begin
+    Result := Header;
+    Exit;
+  end;
+  P := 1;
+  while P <= Length(Header) do
+  begin
+    E := P;
+    while (E <= Length(Header)) and (Header[E] <> #10) do Inc(E);
+    Line := Copy(Header, P, E - P);
+    Result := Result + CppFixIncludeLine(Line, Dirs);
+    if E <= Length(Header) then
+    begin
+      Result := Result + #10;
+      Inc(E);
+    end;
+    P := E;
   end;
 end;
 

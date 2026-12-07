@@ -31,7 +31,7 @@ const
   { the time at the start of an entry of the log }
   CrashTimeFormat = 'yyyy-mm-dd hh:nn:ss';
 
-procedure InstallCrashLog;
+procedure InstallCrashLog(const LogFile: string);
 procedure LogException(E: Exception; const Context, LogFile: string);
 { an error that is no exception (a package that cannot be loaded) as an entry of the log: the line an
   exception of the class Exception with the message Text would have, without a stack - a stack taken
@@ -56,15 +56,25 @@ uses
 const
   MaxFrames = 60;
 
+type
+  PCrashExceptionPointers = ^TExceptionPointers;
+
 var
   MapInfo: TTD32Info;            // the program's map file (MapLookup)
   MapLoaded: Boolean;
   VersionTag: string;            // "[1.0.0.0]  " of every entry (LogVersionTag)
   VersionRead: Boolean;
+  CrashLogFile: string;          // where a hard crash (no Delphi exception) is written
 
-procedure InstallCrashLog;
+{ an exception no Delphi code handled: logged (and dumped) at its address, then Windows' own
+  handling continues - the AV in a package the IDE only called, which closed it without a word }
+function CrashFilter(ExceptionInfo: PCrashExceptionPointers): Longint; stdcall; forward;
+
+procedure InstallCrashLog(const LogFile: string);
 begin
   InstallStackCaptures;
+  CrashLogFile := LogFile;
+  SetUnhandledExceptionFilter(Pointer(@CrashFilter));
 end;
 
 { ---------------------------------------------------------------- address resolution }
@@ -289,6 +299,89 @@ end;
 procedure LogMessage(const Context, Text, LogFile: string);
 begin
   WriteEntry(LogFile, Context + '  Exception: ' + Text, '');
+end;
+
+{ ---------------------------------------------------------------- a hard crash }
+
+type
+  TMINIDUMPWRITEDUMP = function(hProcess: THandle; ProcessId: DWORD; hFile: THandle;
+    DumpType: DWORD; ExceptionParam, UserStreamParam, CallbackParam: Pointer): BOOL; stdcall;
+
+  { dbghelp's, not Windows': the exception the dump records, and the thread it was in }
+  TMinidumpExceptionInformation = record
+    ThreadId: DWORD;
+    ExceptionPointers: PCrashExceptionPointers;
+    ClientPointers: BOOL;
+  end;
+
+const
+  MiniDumpWithDataSegs = $1;
+  MiniDumpWithThreadInfo = $1000;
+  EXCEPTION_CONTINUE_SEARCH = 0;
+
+{ the process as it is, its faulting thread and its stacks, in FileName: the dump a debugger
+  opens; False when dbghelp or the file is not there }
+function WriteCrashDump(ExceptionInfo: PCrashExceptionPointers; const FileName: string): Boolean;
+var
+  Lib: HMODULE;
+  Fn: TMINIDUMPWRITEDUMP;
+  F: THandle;
+  Info: TMinidumpExceptionInformation;
+begin
+  Result := False;
+  Lib := LoadLibrary('dbghelp.dll');
+  if Lib = 0 then Exit;
+  try
+    Fn := GetProcAddress(Lib, 'MiniDumpWriteDump');
+    if not Assigned(Fn) then Exit;
+    F := CreateFile(PChar(FileName), GENERIC_WRITE, 0, nil, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
+    if F = INVALID_HANDLE_VALUE then Exit;
+    try
+      Info.ThreadId := GetCurrentThreadId;
+      Info.ExceptionPointers := ExceptionInfo;
+      Info.ClientPointers := False;
+      Result := Fn(GetCurrentProcess, GetCurrentProcessId, F,
+        MiniDumpWithDataSegs or MiniDumpWithThreadInfo, @Info, nil, nil);
+    finally
+      CloseHandle(F);
+    end;
+  finally
+    FreeLibrary(Lib);
+  end;
+end;
+
+function CrashFilter(ExceptionInfo: PCrashExceptionPointers): Longint; stdcall;
+var
+  Rec: PExceptionRecord;
+  Kind, Where, Dump: string;
+begin
+  Result := EXCEPTION_CONTINUE_SEARCH;
+  try
+    if (ExceptionInfo = nil) or (ExceptionInfo^.ExceptionRecord = nil) then Exit;
+    Rec := PExceptionRecord(ExceptionInfo^.ExceptionRecord);
+    Where := Describe(Rec^.ExceptionAddress);
+    if Rec^.ExceptionCode = $C0000005 then
+    begin
+      Kind := 'Access violation';
+      if Rec^.ExceptionInformation[0] = 0 then
+        Kind := Kind + Format(' reading 0x%.8x', [Rec^.ExceptionInformation[1]])
+      else if Rec^.ExceptionInformation[0] = 1 then
+        Kind := Kind + Format(' writing 0x%.8x', [Rec^.ExceptionInformation[1]]);
+    end
+    else
+      Kind := Format('Exception 0x%.8x', [Rec^.ExceptionCode]);
+    Dump := ChangeFileExt(CrashLogFile, '') + '-' + FormatDateTime('yyyymmdd-hhnnss', Now) + '.dmp';
+    if not WriteCrashDump(ExceptionInfo, Dump) then
+    begin
+      DeleteFile(PChar(Dump));
+      Dump := '';
+    end;
+    if Dump <> '' then
+      WriteEntry(CrashLogFile, 'crash  ' + Kind + '  (' + Where + '); dump: ' + Dump, '')
+    else
+      WriteEntry(CrashLogFile, 'crash  ' + Kind + '  (' + Where + ')', '');
+  except
+  end;
 end;
 
 initialization

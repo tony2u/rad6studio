@@ -1042,6 +1042,7 @@ Note: A program that sets its own Application.OnException, or has a TApplication
 |---|---|
 | 32-bit Windows (Win32) - Delphi 6 dcc32 | The default: Delphi 6's compiler, RTL and VCL. |
 | 64-bit Windows (Win64) - RAD Studio dcc64 | The dcc64 of the newest RAD Studio installed (Delphi XE2 or later), with that RAD Studio's RTL and VCL. Not a Community Edition or a trial: their compilers do not compile from the command line. |
+This version of RAD Studio builds 32-bit programs only: the 64-bit target platform comes with the next version, which uses RAD Studio XE3 or later - its bcc64 compiles a C++Builder 6 project for Win64, its dcc64 a Delphi 6 one.
 
 A Win64 project is marked **[Win64]** after its name in the title bar of D6 Studio, in the Project Manager, in the Compiling dialog box and in the status bar's lines of a compile.
 

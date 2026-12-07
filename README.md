@@ -15,7 +15,7 @@ Delphi/C++Builder IDE.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-1.7.1.1-setup.exe`
+`RADStudio-1.8.0.0-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -236,6 +236,19 @@ experts remain in the shared sources but are not installed by this setup.
   to `ALLLIB`), so the build no longer stops with `Fatal: Unable to open file 'SYSTEM.OBJ'`.
 - **Debug libraries** - *Use debug libraries* switches the linker's library path between
   `$(BCB)\lib\release` and `$(BCB)\lib\debug`.
+
+### What 1.8.0.0 adds
+
+- **The shared IDE's 1.8.0.0** - *Default Project Options* (Project | Options without a project), the
+  Object Inspector's right-click row menu and Esc, the Inspections tabs, the Event Log's text for
+  exceptions that are no Delphi exception, SSE/SSE2 names in the CPU view, optimized locals read
+  right, and the *Spelling* fixes of the Object Inspector.
+- **Input methods (Chinese, Japanese, Korean)** - text entered with an IME into an edit arrives as
+  typed, emoji included, instead of replacement characters.
+- **Win64 is next** - the sources carry d7studio 1.8.0.0's Win64 support, but this version builds
+  32-bit programs only: no Win64 target platform, no 64-bit debugger, and `cb6build -platform Win64`
+  says so. The next version turns it on with RAD Studio XE3 or later (bcc64, C++Builder's 64-bit
+  compiler, first came with XE3).
 
 ### What 1.7.1.1 adds
 

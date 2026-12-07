@@ -705,17 +705,12 @@ Delphi 6 has none of them.
 - **A current manifest for every program.** Besides the visual styles, D6 Studio's manifest
   declares Windows Vista to 11, long paths and the rights the program asks for (_Project ▸ Options ▸
   Application ▸ Execution level_: as invoker, highest available, or require administrator).
-- **Win64.** _Project ▸ Options ▸ Application ▸ Target platform_ Win64 builds the project with the
-  dcc64 of the newest RAD Studio installed (XE2 or later; not a Community Edition or a trial, whose compilers do not compile
-  from the command line), into folders named `Win64`; Run debugs
-  it - breakpoints, Step Over and Trace Into, the call stack, exceptions, debug strings, Pause, Program
-  Reset and the CPU view with x64's registers and instructions -, Run ▸ Profile samples it, and a Win64 test
-  project's tests run, are debugged and covered, through `D6RemoteDebugger64.exe`, the 64-bit debugger, which D6 Studio
-  starts and ends itself - watches, local variables, Evaluate/Modify, the Debug Inspector and memory leak reports
-  included -, also on another computer through `D6RemoteDebugger64.exe` running there; a Win64 program with the
-  `FastMM4` unit takes heap snapshots. Delphi 6's unit names are found through unit scope names (`Forms` as
-  `Vcl.Forms`), set for all projects or per project; a Win64 library path of its own follows RAD Studio's
-  until you change it (_Tools ▸ Environment Options ▸ Library ▸ Win64_).
+- **Win64 comes in the next version.** The IDE carries d7studio 1.8.0.0's Win64 support - the target
+  platform, the 64-bit debugger, the Win64 inspections and the tests host -, but this version builds
+  32-bit programs only: _Project ? Options ? Application ? Target platform_ offers Win32 alone, the
+  Library page has no Win64 group, and the Setup installs no 64-bit debugger. The next version turns it
+  on for RAD Studio XE3 or later: `dcc64` builds a Delphi project for Win64, and `bcc64`, C++Builder's
+  64-bit compiler, a C++Builder project (bcc64 first came with XE3).
 - **Build events.** _Project ▸ Options ▸ Build Events_ runs commands of your own around a compile: pre-build
   commands before the compiler, post-build commands after the program is built - to generate a file,
   copy or pack the program. Macros give the program's and the project's names and folders, the configuration and the

@@ -7,6 +7,38 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.8.0.0] - 2026-12-07
+
+### Added
+
+- **The IDE of d7studio 1.8.0.0** - *Project | Options* without an open project opens *Default Project
+  Options*, as Delphi 7 does; the Object Inspector's right click selects the row under the pointer and
+  its context menu has the *Spelling* fixes and Cut, Copy, Paste, Delete and Select All; the Object
+  Inspector keeps its property across selections and Esc puts the value back; *Tools | Editor Options |
+  Inspections* has tabs (*General*, *Win64*, *Your Inspections*); the Event Log names the code, Windows'
+  text and the module of an exception that is no Delphi exception; the CPU view shows SSE and SSE2
+  instructions by name; the local variables of an optimized routine without a stack frame are read
+  right; the *Spelling* fixes of the Object Inspector are reachable again.
+- **Input methods (Chinese, Japanese, Korean)** - text entered with an IME into an edit arrives as
+  typed, also characters outside the system code page such as emoji, instead of replacement
+  characters or question marks.
+
+### Changed
+
+- **RTL/VCL patch rebuilt** - `patch\Update4` (C++Builder 6) and `patch\Update2` (Delphi 6) follow
+  the new sources: the IME fix in `Utf8Mode` and the Win64 take of `WindowsEx`/`WinSock2`.
+
+### Note
+
+- **Win64 comes in the next version.** The sources carry d7studio 1.8.0.0's Win64 support - the
+  target platform, the 64-bit debugger, the Win64 inspections and tests host -, but this version
+  builds 32-bit programs only: RAD Studio shows no Win64 target platform, no Win64 library page and
+  no 64-bit debugger, and `cb6build` refuses `-platform Win64` with a message. The next version turns
+  it on for RAD Studio XE3 or later - the first with `bcc64`, C++Builder's 64-bit compiler (`dcc64`
+  came with XE2).
+
+The 1.7.1.1 changes are kept.
+
 ## [1.7.1.1] - 2026-12-06
 
 ### Changed

@@ -126,10 +126,19 @@ type
     gbCppGeneral: TGroupBox;
     lbCppLibrary: TLabel;
     lbCppInclude: TLabel;
+    lbCppBpl: TLabel;
+    lbCppDcp: TLabel;
+    lbCppBrowsing: TLabel;
     ecCppLibrary: TComboBox;
     bCppLibrary: TButton;
     ecCppInclude: TComboBox;
     bCppInclude: TButton;
+    ecCppBpl: TComboBox;
+    bCppBpl: TButton;
+    ecCppDcp: TComboBox;
+    bCppDcp: TButton;
+    ecCppBrowsing: TComboBox;
+    bCppBrowsing: TButton;
     tsLibrary: TTabSheet;
     gbGeneral: TGroupBox;
     lbLabel3: TLabel;
@@ -242,9 +251,12 @@ type
     aListLibrary: TAction;
     aListCppLibrary: TAction;
     aListCppInclude: TAction;
+    aListCppBrowsing: TAction;
     aListBrowsing: TAction;
     aDirBpl: TAction;
     aDirDcp: TAction;
+    aDirCppBpl: TAction;
+    aDirCppDcp: TAction;
     aListWin64Library: TAction;
     aListWin64Scopes: TAction;
     aDirWin64Bpl: TAction;
@@ -393,6 +405,9 @@ begin
   PathBox(ecDCPOutput, True);
   PathListBox(ecCppLibrary, '');
   PathListBox(ecCppInclude, '');
+  PathBox(ecCppBpl, True);
+  PathBox(ecCppDcp, True);
+  PathListBox(ecCppBrowsing, '');
   PathListBox(ecLibraryPath, '');
   PathListBox(ecBrowsing, '');
   PathListBox(ecWin64Library, '');
@@ -521,8 +536,14 @@ begin
   { C++ Library }
   LoadHistory(Settings, 'hlCppLibraryPath', ecCppLibrary.Items);
   LoadHistory(Settings, 'hlCppIncludePath', ecCppInclude.Items);
+  LoadHistory(Settings, 'hlCppBplOutput', ecCppBpl.Items);
+  LoadHistory(Settings, 'hlCppDcpOutput', ecCppDcp.Items);
+  LoadHistory(Settings, 'hlCppBrowsingPath', ecCppBrowsing.Items);
   ecCppLibrary.Text := E.CppLibraryPath;
   ecCppInclude.Text := E.CppIncludePath;
+  ecCppBpl.Text := E.CppBplOutputDir;
+  ecCppDcp.Text := E.CppDcpOutputDir;
+  ecCppBrowsing.Text := E.CppBrowsingPath;
   { Library }
   LoadHistory(Settings, 'hlLibraryPath', ecLibraryPath.Items);
   LoadHistory(Settings, 'hlDPLOutput', ecDLLOutput.Items);
@@ -664,8 +685,14 @@ begin
   end;
   E.CppLibraryPath := Trim(ecCppLibrary.Text);
   E.CppIncludePath := Trim(ecCppInclude.Text);
+  E.CppBplOutputDir := Trim(ecCppBpl.Text);
+  E.CppDcpOutputDir := Trim(ecCppDcp.Text);
+  E.CppBrowsingPath := Trim(ecCppBrowsing.Text);
   AddHistory(Settings, 'hlCppLibraryPath', E.CppLibraryPath);
   AddHistory(Settings, 'hlCppIncludePath', E.CppIncludePath);
+  AddHistory(Settings, 'hlCppBplOutput', E.CppBplOutputDir);
+  AddHistory(Settings, 'hlCppDcpOutput', E.CppDcpOutputDir);
+  AddHistory(Settings, 'hlCppBrowsingPath', E.CppBrowsingPath);
   E.LibraryPath := Trim(ecLibraryPath.Text);
   E.BplOutputDir := Trim(ecDLLOutput.Text);
   E.DcpOutputDir := Trim(ecDCPOutput.Text);
@@ -825,6 +852,8 @@ var
 begin
   if Sender = aBrowseRepository then Box := ecRepositoryDir
   else if Sender = aDirBpl then Box := ecDLLOutput
+  else if Sender = aDirCppBpl then Box := ecCppBpl
+  else if Sender = aDirCppDcp then Box := ecCppDcp
   else if Sender = aDirWin64Bpl then Box := ecWin64Bpl
   else if Sender = aDirWin64Dcp then Box := ecWin64Dcp
   else Box := ecDCPOutput;
@@ -837,6 +866,7 @@ procedure TEnvOptionsFrame.EditListExecute(Sender: TObject);
 begin
   if Sender = aListCppLibrary then EditPathListText(ecCppLibrary, 'Directories', True, '')
   else if Sender = aListCppInclude then EditPathListText(ecCppInclude, 'Directories', True, '')
+  else if Sender = aListCppBrowsing then EditPathListText(ecCppBrowsing, 'Directories', True, '')
   else if Sender = aListLibrary then EditPathListText(ecLibraryPath, 'Directories', True, '')
   else if Sender = aListWin64Library then EditPathListText(ecWin64Library, 'Directories', True, '', ExpandRadMacros)
   else if Sender = aListWin64Scopes then EditPathListText(ecWin64Scopes, 'Unit scope names', False, '')

@@ -70,9 +70,10 @@ type
     OISpeedSetting: Integer;
     { Library: Delphi 7's, shared (its key's Library) }
     LibraryPath, BplOutputDir, DcpOutputDir, BrowsingPath: string;
-    { C++ Library: RAD Studio's own ([Environment]): the C++Builder compiler's and
-      linker's folders, after each C++ project's own paths. '' adds none }
-    CppLibraryPath, CppIncludePath: string;
+    { C++ Library: RAD Studio's own ([Environment]): the C++Builder compiler's,
+      linker's and packager's folders, after each C++ project's own paths, and the
+      folders its debugger finds sources in. '' adds none }
+    CppLibraryPath, CppIncludePath, CppBplOutputDir, CppDcpOutputDir, CppBrowsingPath: string;
     { Library | Win64: D6 Studio's own ([Environment], Win64Keys), for the builds through RAD Studio's dcc64; '' = the
       default (Win64Default), which follows RAD Studio. RAD Studio's key is only read }
     Win64Values: array[TWin64Option] of string;
@@ -475,7 +476,9 @@ begin
       OptFlag('OIRefExpand', OIRefExpand),
       OptFlag('OIRefOnEvents', OIRefOnEvents)]);
     for W := Low(TWin64Option) to High(TWin64Option) do AddOptions(Result, [OptStr(Win64Keys[W], Win64Values[W])]);
-    AddOptions(Result, [OptStr('CppLibraryPath', CppLibraryPath), OptStr('CppIncludePath', CppIncludePath)]);
+    AddOptions(Result, [OptStr('CppLibraryPath', CppLibraryPath), OptStr('CppIncludePath', CppIncludePath),
+      OptStr('CppBplOutputDir', CppBplOutputDir), OptStr('CppDcpOutputDir', CppDcpOutputDir),
+      OptStr('CppBrowsingPath', CppBrowsingPath)]);
     for C := Low(TOIColor) to High(TOIColor) do
       AddOptions(Result, [OptColor('OIColor' + IntToStr(Ord(C)), OIColors[C])]);
     AddOptions(Result, [
@@ -570,9 +573,13 @@ begin
   DcpOutputDir := '$(DELPHI)\Projects\Bpl';
   BrowsingPath := '$(DELPHI)\Source\Vcl;$(DELPHI)\Source\Rtl\Common;$(DELPHI)\Source\Rtl\Sys;' +
     '$(DELPHI)\Source\Rtl\Win;$(DELPHI)\Source\ToolsAPI;$(DELPHI)\Source\Internet';
-  { the C++ library: C++Builder 6's own folders, as its bcc32.cfg and ilink32.cfg have them }
+  { the C++ library: C++Builder 6's own folders, as its bcc32.cfg and ilink32.cfg
+    have them, and its Library key's package and browsing folders }
   CppLibraryPath := '$(BCB)\lib;$(BCB)\lib\obj;$(BCB)\lib\release;$(BCB)\lib\psdk';
   CppIncludePath := '$(BCB)\include;$(BCB)\include\vcl';
+  CppBplOutputDir := '$(BCB)\Projects\Bpl';
+  CppDcpOutputDir := '$(BCB)\Projects\Lib';
+  CppBrowsingPath := '$(BCB)\source\vcl;$(BCB)\source\Internet;$(BCB)\source\clx';
   for W := Low(TWin64Option) to High(TWin64Option) do Win64Values[W] := '';
   { Explorer: Delphi 7's defaults }
   ExAutoShow := True;

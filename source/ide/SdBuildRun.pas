@@ -270,6 +270,14 @@ var
   Src: string;
 begin
   if P <> nil then ProjectDirs(P, Dirs);
+  if (P <> nil) and P.IsCpp then
+  begin
+    { a C++Builder project: Environment Options | C++ Library's browsing path - the
+      sources the debugger and the class browser look for - and its include path }
+    AddPathList(Dirs, EnvOptions.CppBrowsingPath);
+    AddPathList(Dirs, EnvOptions.CppIncludePath);
+    Exit;
+  end;
   Src := DelphiRoot + 'Source\';
   Dirs.Add(Src + 'Rtl\Sys');
   Dirs.Add(Src + 'Rtl\Win');

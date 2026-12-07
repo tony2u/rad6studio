@@ -3096,6 +3096,12 @@ begin
   end;
   if Win64 and Bpl then Result := ExpandRadMacros(EnvOptions.Win64Option(woBpl))
   else if Win64 then Result := ExpandRadMacros(EnvOptions.Win64Option(woDcp))
+  else if Project.IsCpp then
+  begin
+    { a C++Builder package: Environment Options | C++ Library's package folders }
+    if Bpl then Result := EnvOptions.CppBplOutputDir
+    else Result := EnvOptions.CppDcpOutputDir;
+  end
   else if Bpl then Result := ExpandPathMacros(EnvOptions.BplOutputDir)
   else Result := ExpandPathMacros(EnvOptions.DcpOutputDir);
   if Result = '' then Result := DelphiRoot + 'Projects\Bpl';

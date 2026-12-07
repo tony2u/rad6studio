@@ -1836,19 +1836,26 @@ end;
 
 procedure TPageBridge.ShowMethod(const AName: string);
 var
-  Src: string;
+  Src, Old: string;
   L, C, P, E: Integer;
 begin
   Src := FPage.GetSource;
+  Old := Src;
 {$IFDEF RAD6}
   if FPage.IsCpp then
   begin
-    { into the body, as in a Delphi form: the first statement's line, or the indent of
-      a new handler's empty body }
-    if CppMethodBodyPos(Src, FPage.FFormClass, AName, L, C) then
+    { into the body, as in a Delphi form: the first line between the braces; a body
+      with nothing between them gets a blank line with a Tab }
+    if CppGoToMethodBody(Src, FPage.FFormClass, AName, L, C) then
     begin
+      if Src <> Old then FPage.SourceEdit(Src, Old, True);
       FPage.ShowDesign(False);
-      FPage.FEditor.GotoLineColVirtual(L - 1, C - 1);
+      { a place within the line by its bytes (a Tab is one, so the caret goes after it);
+        past the line's end in the editor's virtual space (a blank line's indentation) }
+      if (C - 1) > Length(FPage.FEditor.GetLineText(L - 1)) then
+        FPage.FEditor.GotoLineColVirtual(L - 1, C - 1)
+      else
+        FPage.FEditor.GotoLineByte(L - 1, C - 1);
       if FPage.FEditor.CanFocus then FPage.FEditor.SetFocus;
     end
     else

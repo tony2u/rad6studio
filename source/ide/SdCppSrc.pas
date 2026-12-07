@@ -49,11 +49,14 @@ function CppRenameClass(const Text, OldClass, NewClass: string): string;
 { the 1-based line of "Class::Name(" in the source, 0 when it is not there }
 function CppMethodLine(const Source, ClassName, Name: string): Integer;
 
-{ where the caret goes in the body of "Class::Name(" in the source: the line and
-  column (1-based) of its first statement, or - an empty body - just inside the
-  braces, as Delphi puts the caret in a new handler's empty body; False when the
-  source has no such method or its body's "{" }
-function CppMethodBodyPos(const Source, ClassName, Name: string; out Line, Col: Integer): Boolean;
+{ where the caret goes in the body of "Class::Name(" in Source: the first line
+  between the body's braces, at its indentation - or, on the braces' line itself,
+  after the opening brace. A body with no text at all between its braces gets a
+  blank line with a Tab before the closing brace, and the caret goes on it, as
+  Delphi opens a handler's empty body. Source changes only in that empty case.
+  False: no such method, or its body's "{" }
+function CppGoToMethodBody(var Source: string; const ClassName, Name: string;
+  out Line, Col: Integer): Boolean;
 
 { the value of a .bpr macro: <NAME value="..."> }
 function CppMacroValue(const Text, Name: string): string;
@@ -248,10 +251,66 @@ begin
   while (Result <= Length(Source)) and not (Source[Result] in [#13, #10]) do Inc(Result);
 end;
 
-function CppMethodBodyPos(const Source, ClassName, Name: string; out Line, Col: Integer): Boolean;
+{ the brace that closes the one at Open - braces in strings, character literals and
+  comments do not count }
+function CppClosingBrace(const Source: string; Open: Integer; out Close: Integer): Boolean;
 var
-  P, B, E, Q, BraceCol: Integer;
-  Needle: string;
+  I, Depth: Integer;
+  Quote: Char;
+begin
+  Result := False;
+  Close := 0;
+  Depth := 0;
+  I := Open;
+  while I <= Length(Source) do
+  begin
+    case Source[I] of
+      '/':
+        if (I < Length(Source)) and (Source[I + 1] = '/') then
+        begin
+          while (I <= Length(Source)) and not (Source[I] in [#13, #10]) do Inc(I);
+          Continue;
+        end
+        else if (I < Length(Source)) and (Source[I + 1] = '*') then
+        begin
+          Inc(I, 2);
+          while (I < Length(Source)) and
+            not ((Source[I] = '*') and (Source[I + 1] = '/')) do Inc(I);
+          Inc(I, 2);
+          Continue;
+        end;
+      '"', '''':
+        begin
+          Quote := Source[I];
+          Inc(I);
+          while (I <= Length(Source)) and (Source[I] <> Quote) do
+          begin
+            if Source[I] = '\' then Inc(I);
+            Inc(I);
+          end;
+        end;
+      '{':
+        Inc(Depth);
+      '}':
+        begin
+          Dec(Depth);
+          if Depth = 0 then
+          begin
+            Close := I;
+            Result := True;
+            Exit;
+          end;
+        end;
+    end;
+    Inc(I);
+  end;
+end;
+
+function CppGoToMethodBody(var Source: string; const ClassName, Name: string;
+  out Line, Col: Integer): Boolean;
+var
+  P, B, C, LS, LE, Q, E, IndentLen, PrevStart, PrevEnd: Integer;
+  Needle, EOL, Inner, Indent: string;
 begin
   Line := 0;
   Col := 0;
@@ -259,47 +318,78 @@ begin
   Needle := LowerCase(ClassName + '::' + Name + '(');
   P := Pos(Needle, LowerCase(Source));
   if P = 0 then Exit;
-  { the body's opening brace, after the signature }
+  { the body's opening brace, after the signature, and the one that closes it }
   B := P;
   while (B <= Length(Source)) and (Source[B] <> '{') do Inc(B);
-  if B > Length(Source) then Exit;
-  BraceCol := B - CppLineStart(Source, B) + 1;
-  Line := CppLineOf(Source, B);
-  Col := BraceCol;
-  { what follows the brace on its own line }
-  E := CppLineEnd(Source, B);
-  Q := B + 1;
-  while (Q < E) and (Source[Q] in [' ', #9]) do Inc(Q);
-  if Q < E then
+  if (B > Length(Source)) or not CppClosingBrace(Source, B, C) then Exit;
+  { the opening brace's line indentation }
+  LS := CppLineStart(Source, B);
+  IndentLen := 0;
+  while (LS + IndentLen < B) and (Source[LS + IndentLen] in [' ', #9]) do Inc(IndentLen);
+  Indent := Copy(Source, LS, IndentLen);
+  Inner := Copy(Source, B + 1, C - B - 1);
+  if Trim(Inner) <> '' then
   begin
-    { a body that begins - or is empty - on the brace's line: at its first statement,
-      or just after the opening brace for a pair of braces }
-    if Source[Q] = '}' then Col := BraceCol + 2
-    else Col := Q - CppLineStart(Source, Q) + 1;
+    { the body has text: its first line - on the brace's line, its first statement }
+    LE := CppLineEnd(Source, B);
+    Q := B + 1;
+    while (Q < LE) and (Source[Q] in [' ', #9]) do Inc(Q);
+    if Q < LE then
+    begin
+      Line := CppLineOf(Source, Q);
+      Col := Q - CppLineStart(Source, Q) + 1;
+      Result := True;
+      Exit;
+    end;
+    { ... else the line after the opening brace, at its indentation }
+    Q := LE;
+    if (Q <= Length(Source)) and (Source[Q] = #13) then Inc(Q);
+    if (Q <= Length(Source)) and (Source[Q] = #10) then Inc(Q);
+    if Q > Length(Source) then Exit;
+    Line := CppLineOf(Source, Q);
+    E := CppLineEnd(Source, Q);
+    P := Q;
+    while (P < E) and (Source[P] in [' ', #9]) do Inc(P);
+    if P >= E then
+      { a blank line: the statement indentation }
+      Col := B - LS + 3
+    else
+      Col := P - Q + 1;
     Result := True;
     Exit;
   end;
-  { the body begins on the next line }
-  Q := E;
-  if (Q <= Length(Source)) and (Source[Q] = #13) then Inc(Q);
-  if (Q <= Length(Source)) and (Source[Q] = #10) then Inc(Q);
-  if Q > Length(Source) then
+  { nothing between the braces: a blank line with a Tab, as Delphi opens a handler's
+    empty body }
+  EOL := EolOf(Source);
+  if CppLineOf(Source, B) = CppLineOf(Source, C) then
   begin
-    Col := BraceCol + 2;
+    { the braces on one line: each goes on a line of its own, the Tab between them }
+    Delete(Source, B + 1, C - B - 1);
+    Insert(EOL + #9 + EOL + Indent, Source, B + 1);
+    Line := CppLineOf(Source, B) + 1;
+    Col := Length(Indent) + 2;
     Result := True;
     Exit;
   end;
-  Line := CppLineOf(Source, Q);
-  E := CppLineEnd(Source, Q);
-  P := Q;
-  while (P < E) and (Source[P] in [' ', #9]) do Inc(P);
-  if P >= E then
-    { a blank line after the opening brace: the statement indentation }
-    Col := BraceCol + 2
+  { the line before the closing brace takes the Tab when it is blank; otherwise a new
+    line with the Tab goes before that brace - a second double click finds it }
+  Q := CppLineStart(Source, C);
+  PrevEnd := Q;
+  if (PrevEnd > 1) and (Source[PrevEnd - 1] = #10) then Dec(PrevEnd);
+  if (PrevEnd > 1) and (Source[PrevEnd - 1] = #13) then Dec(PrevEnd);
+  PrevStart := CppLineStart(Source, PrevEnd);
+  if (PrevStart > B) and (Trim(Copy(Source, PrevStart, PrevEnd - PrevStart)) = '') then
+  begin
+    Delete(Source, PrevStart, PrevEnd - PrevStart);
+    Insert(Indent + #9, Source, PrevStart);
+    Line := CppLineOf(Source, PrevStart);
+  end
   else
-    { the line's indentation, before its first character - the closing brace of an
-      empty body included }
-    Col := P - Q + 1;
+  begin
+    Insert(Indent + #9 + EOL, Source, Q);
+    Line := CppLineOf(Source, Q);
+  end;
+  Col := Length(Indent) + 2;
   Result := True;
 end;
 

@@ -147,6 +147,18 @@ var
     Result := (C = ' ') or (C = #9);
   end;
 
+  { the offset of the character that closes a name opened at S[1] ('<' or '"') }
+  function EndOfName(const S: string; Opening: Char): Integer;
+  var
+    K: Integer;
+    Closing: Char;
+  begin
+    if Opening = '<' then Closing := '>' else Closing := '"';
+    K := 2;
+    while (K <= Length(S)) and (S[K] <> Closing) do Inc(K);
+    Result := K;
+  end;
+
 begin
   Lines := TStringList.Create;
   try
@@ -161,19 +173,8 @@ begin
       if (S <> '') and not IsBlank(S[1]) then Continue;     // "#included"
       S := TrimLeft(S);
       if S = '' then Continue;
-      Q := 0;
-      if S[1] = '<' then
-      begin
-        Q := 2;
-        while (Q <= Length(S)) and (S[Q] <> '>') do Inc(Q);
-      end
-      else if S[1] = '"' then
-      begin
-        Q := 2;
-        while (Q <= Length(S)) and (S[Q] <> '"') do Inc(Q);
-      end
-      else
-        Continue;
+      if not ((S[1] = '<') or (S[1] = '"')) then Continue;
+      Q := EndOfName(S, S[1]);
       if Q > Length(S) then Continue;
       Name := StringReplace(Copy(S, 2, Q - 2), '/', '\', [rfReplaceAll]);
       Name := ExtractFileName(Name);

@@ -884,7 +884,7 @@ object EnvOptionsFrame: TEnvOptionsFrame
         Left = 9
         Top = 9
         Width = 619
-        Height = 83
+        Height = 181
         Caption = ' General '
         TabOrder = 0
         object lbCppLibrary: TLabel
@@ -905,6 +905,36 @@ object EnvOptionsFrame: TEnvOptionsFrame
           AutoSize = False
           Caption = '&Include path:'
           FocusControl = ecCppInclude
+          Transparent = True
+        end
+        object lbCppBpl: TLabel
+          Left = 9
+          Top = 87
+          Width = 115
+          Height = 15
+          AutoSize = False
+          Caption = 'BP&L output directory:'
+          FocusControl = ecCppBpl
+          Transparent = True
+        end
+        object lbCppDcp: TLabel
+          Left = 9
+          Top = 119
+          Width = 115
+          Height = 15
+          AutoSize = False
+          Caption = 'DCP output di&rectory:'
+          FocusControl = ecCppDcp
+          Transparent = True
+        end
+        object lbCppBrowsing: TLabel
+          Left = 9
+          Top = 151
+          Width = 115
+          Height = 15
+          AutoSize = False
+          Caption = 'Bro&wsing path:'
+          FocusControl = ecCppBrowsing
           Transparent = True
         end
         object ecCppLibrary: TComboBox
@@ -938,6 +968,54 @@ object EnvOptionsFrame: TEnvOptionsFrame
           Height = 23
           Action = aListCppInclude
           TabOrder = 3
+        end
+        object ecCppBpl: TComboBox
+          Left = 131
+          Top = 84
+          Width = 451
+          Height = 23
+          ItemHeight = 0
+          TabOrder = 4
+        end
+        object bCppBpl: TButton
+          Left = 587
+          Top = 84
+          Width = 24
+          Height = 23
+          Action = aDirCppBpl
+          TabOrder = 5
+        end
+        object ecCppDcp: TComboBox
+          Left = 131
+          Top = 116
+          Width = 451
+          Height = 23
+          ItemHeight = 0
+          TabOrder = 6
+        end
+        object bCppDcp: TButton
+          Left = 587
+          Top = 116
+          Width = 24
+          Height = 23
+          Action = aDirCppDcp
+          TabOrder = 7
+        end
+        object ecCppBrowsing: TComboBox
+          Left = 131
+          Top = 148
+          Width = 451
+          Height = 23
+          ItemHeight = 0
+          TabOrder = 8
+        end
+        object bCppBrowsing: TButton
+          Left = 587
+          Top = 148
+          Width = 24
+          Height = 23
+          Action = aListCppBrowsing
+          TabOrder = 9
         end
       end
     end
@@ -1918,6 +1996,10 @@ object EnvOptionsFrame: TEnvOptionsFrame
           Caption = '...'
           OnExecute = EditListExecute
         end
+        object aListCppBrowsing: TAction
+          Caption = '...'
+          OnExecute = EditListExecute
+        end
         object aListLibrary: TAction
           Caption = '...'
           OnExecute = EditListExecute
@@ -1931,6 +2013,14 @@ object EnvOptionsFrame: TEnvOptionsFrame
           OnExecute = BrowseDirExecute
         end
         object aDirDcp: TAction
+          Caption = '...'
+          OnExecute = BrowseDirExecute
+        end
+        object aDirCppBpl: TAction
+          Caption = '...'
+          OnExecute = BrowseDirExecute
+        end
+        object aDirCppDcp: TAction
           Caption = '...'
           OnExecute = BrowseDirExecute
         end

@@ -1388,8 +1388,11 @@ Use the C++ Library page of Environment Options to set the folders every C++Buil
 |---|---|
 | Library path | The folders the compiler and the linker search for `.lib` and `.bpi` files, after the project's own library path. |
 | Include path | The folders the compiler searches for the headers a source includes (`.h`, `.hpp`), after the project's own include path: `$(BCB)\include` and `$(BCB)\include\vcl` by default. Add the folder of a library's headers here, such as a component set's. |
+| BPL output directory | Where a C++ package project's `.bpl` goes when the project names no folder. |
+| DCP output directory | Where a C++ package project's `.dcp` goes when the project names no folder. |
+| Browsing path | Folders of C++ sources that the IDE searches but the compiler does not: the debugger looks there for the source of what a program was built from. |
 
-The ... buttons open the [[path_list_editor]]. The macro `$(BCB)` - C++Builder 6's folder - and environment variables may be used in these folders. These settings are RAD Studio's own: they are kept in `D6Studio.ini`, and `cb6build` reads them too.
+The ... buttons open a folder chooser or the [[path_list_editor]]. The macro `$(BCB)` - C++Builder 6's folder - and environment variables may be used in these folders. These settings are RAD Studio's own: they are kept in `D6Studio.ini`, and `cb6build` reads the folder lists too.
 
 @topic env_explorer
 @title Explorer

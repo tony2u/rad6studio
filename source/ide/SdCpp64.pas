@@ -37,8 +37,10 @@ uses
 
 const
   { the run-time and VCL libraries every Win64 program links }
-  BaseLibs: array[0..8] of string = ('rtl', 'vcl', 'vclx', 'vcldb', 'vclimg', 'vclwinx',
+  BaseLibs: array[0..9] of string = ('rtl', 'vcl', 'vclx', 'dbrtl', 'vcldb', 'vclimg', 'vclwinx',
     'memmgr', 'cp64mt', 'import64');
+  { the names the static C++ run-time has had: the first the RAD Studio has }
+  CppRuntimeLibs: array[0..3] of string = ('cc64', 'cg64', 'cp64', 'cp64mti');
 
 function Quote(const S: string): string;
 begin
@@ -148,6 +150,7 @@ var
   RadRoot, Ver, Bcc, Brcc, Alias, OutDir, LibDir, Cmd, OutText, S, Name, Objs, Res, Libs, W64: string;
   Code: Cardinal;
   I, J, P2: Integer;
+  HasCppRt: Boolean;
   U: TProjectUnit;
   L, LibNames, LibDirs: TStringList;
 
@@ -321,6 +324,7 @@ begin
       L.Free;
     end;
     LibDirs.Add(LibDir);
+    HasCppRt := False;
     { the base libraries, each only where this RAD Studio has it: newer versions split the VCL
       into more libraries (vclwinx, vclimg ...), XE3's fewer }
     for I := Low(BaseLibs) to High(BaseLibs) do
@@ -328,8 +332,19 @@ begin
         if FileExists(LibDirs[J] + BaseLibs[I] + '.a') then
         begin
           Libs := Libs + ' ' + Quote(ShortPathOf(LibDirs[J] + BaseLibs[I] + '.a'));
+          if SameText(BaseLibs[I], 'cp64mt') then HasCppRt := True;
           Break;
         end;
+    { the C++ run-time's: an older RAD Studio has no cp64mt, its static C++ run-time under
+      another name (cc64, cg64, cp64 ...) }
+    if not HasCppRt then
+      for I := 0 to High(CppRuntimeLibs) do
+        for J := 0 to LibDirs.Count - 1 do
+          if FileExists(LibDirs[J] + CppRuntimeLibs[I] + '.a') then
+          begin
+            Libs := Libs + ' ' + Quote(ShortPathOf(LibDirs[J] + CppRuntimeLibs[I] + '.a'));
+            Break;
+          end;
     LibNames.Text := StringReplace(P.CppMacro('SPARELIBS'), ' ', #13#10, [rfReplaceAll]);
     for I := 0 to LibNames.Count - 1 do
     begin

@@ -85,7 +85,8 @@ $iconRes = Join-Path $SourceDir 'RAD6Studio.res'
 & (Join-Path $PSScriptRoot 'New-Rad6IconRes.ps1') `
   -SourceRes (Join-Path $SourceDir 'D6Studio.res') `
   -Icon (Join-Path $SourceDir 'RAD_Logo.ico') `
-  -OutRes $iconRes | Out-Null
+  -OutRes $iconRes `
+  -OriginalFilename 'RAD6Studio.exe' | Out-Null
 
 # 2. the resource script -> .res, which the compiler links
 if (-not $SkipResources) {

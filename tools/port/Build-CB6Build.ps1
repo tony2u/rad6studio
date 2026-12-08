@@ -75,7 +75,8 @@ $iconRes = Join-Path $SourceDir 'RAD6Studio.res'
 & (Join-Path $PSScriptRoot 'New-Rad6IconRes.ps1') `
   -SourceRes (Join-Path $SourceDir 'D6Studio.res') `
   -Icon (Join-Path $SourceDir 'RAD_Logo.ico') `
-  -OutRes $iconRes | Out-Null
+  -OutRes $iconRes `
+  -OriginalFilename 'cb6build.exe' | Out-Null
 
 # 2. the resource script -> .res, which the program links (the version and the
 #    images of the icon and the dialogs it shares with the IDE)

@@ -2,19 +2,22 @@
 #
 # Makes RAD Studio's project resource: D6Studio.res (the program icon MAINICON
 # and the version information the IDE's Project | Options writes) with its icon
-# replaced by RAD_Logo.ico and its FileDescription and ProductName - the file's
-# "file description" and "product name" in Explorer - set to RAD Studio. The
-# result is linked instead of D6Studio.res when the IDE is built with -DRAD6, so
-# the D6 Studio build keeps its own icon and name.
+# replaced by RAD_Logo.ico and its FileDescription, ProductName and
+# OriginalFilename - the file's "file description", "product name" and
+# "original filename" in Explorer - set to RAD Studio's. The result is linked
+# instead of D6Studio.res when the IDE is built with -DRAD6, so the D6 Studio
+# build keeps its own icon and name.
 #
 # Usage:
 #   .\New-Rad6IconRes.ps1 -SourceRes ..\..\source\D6Studio.res `
-#     -Icon ..\..\source\RAD_Logo.ico -OutRes ..\..\work\p2\ide\RAD6Studio.res
+#     -Icon ..\..\source\RAD_Logo.ico -OutRes ..\..\work\p2\ide\RAD6Studio.res `
+#     -OriginalFilename RAD6Studio.exe
 
 param(
   [Parameter(Mandatory = $true)][string]$SourceRes,
   [Parameter(Mandatory = $true)][string]$Icon,
-  [Parameter(Mandatory = $true)][string]$OutRes
+  [Parameter(Mandatory = $true)][string]$OutRes,
+  [string]$OriginalFilename = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -218,6 +221,7 @@ foreach ($e in $entries) {
     $root = Get-VersionNode $data 0
     if (-not (Set-VersionName $root 'FileDescription' 'RAD Studio')) { throw "No FileDescription in $SourceRes" }
     if (-not (Set-VersionName $root 'ProductName' 'RAD Studio')) { throw "No ProductName in $SourceRes" }
+    if ($OriginalFilename -ne '' -and -not (Set-VersionName $root 'OriginalFilename' $OriginalFilename)) { throw "No OriginalFilename in $SourceRes" }
     $flags = [BitConverter]::ToUInt16($e.Raw, [int]$header - 12)
     $kept.Add([pscustomobject]@{ Raw = [byte[]](New-ResourceEntry 16 ([int]$e.NameId) '' $flags ([byte[]](Write-VersionNode $root))) })
     continue

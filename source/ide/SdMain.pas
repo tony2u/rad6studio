@@ -22,7 +22,7 @@ uses
   Menus, ActnList, AppEvnts, ShellAPI, IniFiles, Clipbrd, SdDock, SdFileNames,
   SdUI, SdIcons, SdSettings, SdCrashLog, SdCompBar, SdTabStrip, SdSciEdit, SdEncoding, SdCodeInsight, SdFormSrc,
   SdCompletion, SdDesignHost, SdDelphiDir, SdDesignEnv, SdFormDesigner, SdDfmConvert, SdObjInsp, SdCodeExplorer, SdObjTreeView, SdExplorerEdit,
-  SdProject, SdBuildRun, SdProjectManager, SdTodoView, SdSearchResults, SdBreakpointsView,
+  SdProject, SdBuildRun, SdProjectManager, SdTodoView, SdSearchResults, SdBreakpointsView, SdCpp64,
   SdEditorPage, SdDialogs, SdDebugUI, SdDbgEngine, SdDesignWin, ComponentDesigner, SdEnvOptions,
   SdRepository, SdAddRepositoryDlg, SdProjectGroup, SdMsgInfo, SdBrowserFrame, SdTypeLib, SdImportTypeLibDlg, SdTypeLibViewFrame, ActiveX,
   SdRunParamsDlg, SdProjOptionsFrame, ImgList, SdEditorOptions, SdDebuggerOptions, SdCodeTemplates,
@@ -15953,6 +15953,26 @@ end;
   .bpr, make runs bcc32 and ilink32 over it. The tools write in the project's
   folder, so their output (the compiler's errors included) goes to the Messages
   view as it is, and the program's name is the .bpr's PROJECT macro (P.ExeName). }
+type
+  { a Win64 build's messages: SdCpp64's into this IDE's Messages view }
+  TCpp64IdeSink = class
+  public
+    Builder: TAppBuilder;
+    procedure Message(Kind: TSdCpp64Kind; const FileName: string; Line, Col: Integer;
+      const Text: string);
+  end;
+
+procedure TCpp64IdeSink.Message(Kind: TSdCpp64Kind; const FileName: string; Line, Col: Integer;
+  const Text: string);
+var
+  S: string;
+begin
+  if FileName <> '' then S := Format('%s(%d): %s', [FileName, Line, Text]) else S := Text;
+  if Kind = c64Error then Builder.AddMessage('[Error] ' + S, nil)
+  else if Kind = c64Warning then Builder.AddMessage('[Warning] ' + S, nil)
+  else Builder.AddMessage(S, nil);
+end;
+
 function TAppBuilder.CompileCppProject(P: TSdProject; Build, AutoClose: Boolean): Boolean;
 
   function ShortPathOf(const Path: string): string;
@@ -16018,9 +16038,32 @@ var
   Cmd, MakeArgs, OutText, Mak: string;
   Code: Cardinal;
   Msgs: TStringList;
+  Sink: TCpp64IdeSink;
   MakeOk: Boolean;
 begin
   Result := False;
+{$IFDEF RAD6}
+  { a Win64 project: bcc64 of RAD Studio XE3 or later (SdCpp64), the program in the Win64 folder }
+  if P.Platform = spWin64 then
+  begin
+    ClearBuildMessages;
+    if EnvOptions.AutosaveEditor then SaveAllPages;
+    SyncCppPackages(P);
+    StatusBar.Panels[spMessage].Text := 'Building ' + ExtractFileName(P.FileName) + ' [Win64]...';
+    StatusBar.Update;
+    Sink := TCpp64IdeSink.Create;
+    try
+      Sink.Builder := Self;
+      Result := BuildCpp64(P, Build, Sink.Message);
+    finally
+      Sink.Free;
+    end;
+    if Result then StatusBar.Panels[spMessage].Text := 'Build succeeded: ' + ExtractFileName(P.ExeName)
+    else StatusBar.Panels[spMessage].Text := 'Build failed.';
+    ShowBottom(BT_MESSAGES);
+    Exit;
+  end;
+{$ENDIF}
   ClearBuildMessages;
   if EnvOptions.AutosaveEditor then SaveAllPages;
   { the packages the included headers' classes come from, as C++Builder's IDE adds them }

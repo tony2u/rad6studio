@@ -187,14 +187,7 @@ begin
         if not Value(Opt.Platform) then Exit;
         if SameText(Opt.Platform, PlatformNames[spWin32]) then Opt.Platform := PlatformNames[spWin32]
         else if SameText(Opt.Platform, PlatformNames[spWin64]) then
-{$IFDEF RAD6}
-        begin
-          CiWrite('cb6build: Win64 comes in the next version of RAD Studio (this version builds 32-bit programs only)', True);
-          Exit;
-        end
-{$ELSE}
           Opt.Platform := PlatformNames[spWin64]
-{$ENDIF}
         else
         begin
           CiWrite('cb6build: unknown platform ' + Opt.Platform + ' (Win32 or Win64)', True);
@@ -554,6 +547,9 @@ begin
       Result := ExitBuildFailed;
       Exit;
     end;
+    { -platform: the project's PLATFORM macro is written like its other options }
+    if Opt.Platform = PlatformNames[spWin64] then P.SetPlatform(spWin64)
+    else if Opt.Platform = PlatformNames[spWin32] then P.SetPlatform(spWin32);
     if not Quiet then CiWrite(ExtractFileName(P.FileName) + ': building...');
     if BuildCppProject(P, not Opt.Make, Format, Quiet) then
       CiWrite(ExtractFileName(P.FileName) + ': built')

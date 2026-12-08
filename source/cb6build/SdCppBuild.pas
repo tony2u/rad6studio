@@ -31,11 +31,33 @@ function IsCppProjectFile(const FileName: string): Boolean;
 implementation
 
 uses
-  Windows, SysUtils, Classes, SdDelphiDir, SdEnvOptions, SdFileNames;
+  Windows, SysUtils, Classes, SdDelphiDir, SdEnvOptions, SdFileNames, SdCpp64;
 
 function IsCppProjectFile(const FileName: string): Boolean;
 begin
   Result := SameText(ExtractFileExt(FileName), '.bpr') or SameText(ExtractFileExt(FileName), '.bpk');
+end;
+
+type
+  { the Win64 build's messages in cb6build's format and quietness }
+  TCpp64Sink = class
+  public
+    Format: TCiFormat;
+    Quiet: Boolean;
+    procedure Message(Kind: TSdCpp64Kind; const FileName: string; Line, Col: Integer;
+      const Text: string);
+  end;
+
+procedure TCpp64Sink.Message(Kind: TSdCpp64Kind; const FileName: string; Line, Col: Integer;
+  const Text: string);
+var
+  K: TMsgKind;
+begin
+  if Kind = c64Error then K := mkError
+  else if Kind = c64Warning then K := mkWarning
+  else K := mkInfo;
+  if (K = mkInfo) and Quiet then Exit;
+  CiWrite(CiMessage(Format, K, FileName, Line, Col, Text));
 end;
 
 { the short (8.3) form of a folder: bpr2mak and make read $(BCB) from the environment, and the tools
@@ -223,9 +245,23 @@ var
   Code: Cardinal;
   Msgs: TStringList;
   MakeOk: Boolean;
+  Sink: TCpp64Sink;
 begin
   Result := False;
   if (P = nil) or not P.IsCpp then Exit;
+  { a Win64 project: bcc64 and ilink64 of RAD Studio XE3 or later, the program in the Win64 folder }
+  if P.Platform = spWin64 then
+  begin
+    Sink := TCpp64Sink.Create;
+    try
+      Sink.Format := Format;
+      Sink.Quiet := Quiet;
+      Result := BuildCpp64(P, Build, Sink.Message);
+    finally
+      Sink.Free;
+    end;
+    Exit;
+  end;
   { the project's resource scripts: their .res beside the .rc, compiled by brcc32 first (the linker
     takes RESFILES) }
   if P.ResScriptCount > 0 then

@@ -86,6 +86,7 @@ type
     FLibrary: Boolean;                       // the source starts with "library"
     FCpp: Boolean;                           // a C++Builder project (.bpr)
     FCppExe: string;                         // the .bpr's PROJECT macro: the program it links
+    FCppPlatform: TSdPlatform;               // a C++Builder project's target platform: its PLATFORM macro
     FRequires: TStringList;                  // the requires clause of a package
     FResScripts: TObjectList;                // TProjectResScript: the resource scripts
     function GetUnit(Index: Integer): TProjectUnit;
@@ -790,6 +791,9 @@ function VersionString(Project: TSdProject): string;
 
 { dcc64.exe of the newest installed RAD Studio (Delphi XE2 or later), '' = none }
 function Dcc64Exe: string;
+{ bcc64.exe of that RAD Studio - C++Builder's 64-bit compiler, which Win64 builds of C++Builder
+  projects use (RAD Studio XE3 or later); '' = none }
+function Bcc64Exe: string;
 { the UTF-8 compiler: dcc32u8.exe in Delphi 7's Bin - its dcc32.exe under another name, which
   the manifest dcc32u8.exe.manifest beside it starts with UTF-8 as its code page (D6 Studio's
   Setup puts both there) - for the programs that run in UTF-8: it turns their UTF-8 text into
@@ -2902,9 +2906,11 @@ begin
   FUnits.Clear;
   FResScripts.Clear;
   FCpp := True;
+  FCppPlatform := spWin32;
   Bytes := ReadFileU(AFileName);
   E := FileEncoding(AFileName, Bytes);
   S := DecodeFile(Bytes, E, False);
+  if SameText(CppMacroValue(S, 'PLATFORM'), PlatformNames[spWin64]) then FCppPlatform := spWin64;
   Dir := ExtractFilePath(FFileName);
   FCppExe := Macro('PROJECT');
 
@@ -3447,12 +3453,26 @@ end;
 
 function TSdProject.Platform: TSdPlatform;
 begin
+  if FCpp then
+  begin
+    Result := FCppPlatform;
+    Exit;
+  end;
   if SameText(OptStr(ThemeSection, PlatformKey, ''), PlatformNames[spWin64]) then Result := spWin64
   else Result := spWin32;
 end;
 
 procedure TSdProject.SetPlatform(Value: TSdPlatform);
 begin
+  if FCpp then
+  begin
+    if FCppPlatform <> Value then
+    begin
+      FCppPlatform := Value;
+      SetCppMacro('PLATFORM', PlatformNames[Value]);
+    end;
+    Exit;
+  end;
   SetOptStr(ThemeSection, PlatformKey, PlatformNames[Value]);
 end;
 
@@ -3616,10 +3636,12 @@ end;
 function TSdProject.OutputDir: string;
 begin
 {$IFDEF RAD6}
-  { a C++Builder project: bpr2mak and make put the program where the .bpr says }
+  { a C++Builder project: bpr2mak and make put the program where the .bpr says; a Win64 build's
+    files go to the Win64 subfolder, as a Delphi project's do }
   if FCpp then
   begin
-    Result := IncludeTrailingPathDelimiter(GetDir);
+    if Platform = spWin64 then Result := IncludeTrailingPathDelimiter(GetDir + PlatformNames[spWin64])
+    else Result := IncludeTrailingPathDelimiter(GetDir);
     Exit;
   end;
 {$ENDIF}
@@ -3638,6 +3660,7 @@ begin
   if FCpp then
   begin
     ForceDirectories(GetDir);
+    if Platform = spWin64 then ForceDirectories(OutputDir);
     Exit;
   end;
 {$ENDIF}
@@ -3655,8 +3678,8 @@ begin
 {$IFDEF RAD6}
   if FCpp then
   begin
-    if FCppExe = '' then Result := GetDir + Name + '.exe'
-    else Result := ExpandFileName(GetDir + FCppExe);
+    if FCppExe = '' then Result := OutputDir + Name + '.exe'
+    else Result := ExpandFileName(OutputDir + FCppExe);
     Exit;
   end;
 {$ENDIF}
@@ -4325,13 +4348,48 @@ var
   Best, Dir, Edition: string;
 begin
 {$IFDEF RAD6}
-  { Win64 comes to RAD Studio in its next version, with RAD Studio XE3 or later (bcc64, C++Builder's 64-bit
-    compiler, first came with XE3): this version builds 32-bit programs only, and shows no Win64 target
-    platform, no Win64 library page and no 64-bit debugger }
-  RadRootDone := True;
-  RadRoot := '';
-  RadVersion := '';
-  Result := '';
+  if not RadRootDone then
+  begin
+    RadRootDone := True;
+    Best := '';
+    Keys := TStringList.Create;
+    R := TRegistry.Create(KEY_READ);
+    try
+      for I := Low(Roots) to High(Roots) do
+      begin
+        R.RootKey := Roots[I];
+        if not R.OpenKeyReadOnly(RadStudioKey) then Continue;
+        R.GetKeyNames(Keys);
+        R.CloseKey;
+        for J := 0 to Keys.Count - 1 do
+          if (Best = '') or NewerVersion(Keys[J], Best) then
+            if R.OpenKeyReadOnly(RadStudioKey + '\' + Keys[J]) then
+            begin
+              Dir := IncludeTrailingPathDelimiter(R.ReadString('RootDir'));
+              Edition := R.ReadString('Edition');
+              R.CloseKey;
+              if not FileExists(Dir + 'bin\dcc64.exe') then Continue;
+              { Win64 builds take RAD Studio XE3 or later: its bcc64 compiles a C++Builder project
+                for Win64 (XE2 has the dcc64 but no bcc64) }
+              if not FileExists(Dir + 'bin\bcc64.exe') then Continue;
+              if SameText(Edition, RadNoCommandLineEdition) or not CommandLineAllowed(Dir + 'bin\dcc64.exe') then
+              begin
+                if (RadRefused = '') or NewerVersion(Keys[J], RadRefused) then RadRefused := Keys[J];
+              end
+              else
+              begin
+                Best := Keys[J];
+                RadRoot := Dir;
+                RadVersion := Keys[J];
+              end;
+            end;
+      end;
+    finally
+      R.Free;
+      Keys.Free;
+    end;
+  end;
+  Result := RadRoot;
 {$ELSE}
   if not RadRootDone then
   begin
@@ -4378,7 +4436,10 @@ end;
 function RadStudioMissing: string;
 begin
 {$IFDEF RAD6}
-  Result := 'Win64 comes in the next version of RAD Studio (this version builds 32-bit programs only)';
+  if RadStudioRoot <> '' then Result := ''
+  else if RadRefused <> '' then
+    Result := Format('the RAD Studio installed (%s) %s', [RadRefused, RadRefusedText])
+  else Result := 'no RAD Studio with bcc64.exe (C++Builder XE3 or later) is installed';
 {$ELSE}
   if RadStudioRoot <> '' then Result := ''
   else if RadRefused <> '' then
@@ -4390,6 +4451,11 @@ end;
 function Dcc64Exe: string;
 begin
   if RadStudioRoot <> '' then Result := RadStudioRoot + 'bin\dcc64.exe' else Result := '';
+end;
+
+function Bcc64Exe: string;
+begin
+  if RadStudioRoot <> '' then Result := RadStudioRoot + 'bin\bcc64.exe' else Result := '';
 end;
 
 function Dcc32Utf8Exe: string;

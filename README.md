@@ -15,7 +15,7 @@ Delphi/C++Builder IDE.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-1.8.0.3-setup.exe`
+`RADStudio-1.9.0.0-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -237,6 +237,26 @@ experts remain in the shared sources but are not installed by this setup.
 - **Debug libraries** - *Use debug libraries* switches the linker's library path between
   `$(BCB)\lib\release` and `$(BCB)\lib\debug`.
 
+### What 1.9 adds
+
+RAD Studio now carries **d6studio 1.9.0.0**'s changes as well (d7studio 1.9.0.0, with 1.8.1.0, 1.8.1.1 and
+1.8.1.2): **Edit and Continue** for the Delphi projects in a group (*Run | Apply Code Changes* changes
+the routines whose code changed while the program stands, *Run | Restart Routine* begins the current
+routine again, and *Project | Options | Linker | Reserve room for Edit and Continue* keeps the room they
+are written into - a C++Builder project has none of it, its debugger cannot patch it, and none of its UI
+is shown); the palette bar's **categories as tabs**; the title bar's *Save Current Desktop* button;
+**project options rewritten like the project's files** (*Save* / *Save All*, the `.res` rebuilt, asked
+about on close - a compile uses the unsaved values; a C++Builder project's `.bpr` options are left as
+they were); *Default Project Options*' Application page; **file associations** that keep the icon
+Explorer showed for a type; an unloaded expert's hooks taken off the IDE's windows; `ShowMessage` and
+`MessageDlg` **centered on the active form** (the RTL/VCL patch to C++Builder 6's `Dialogs.pas`).
+
+The Windows 11 components at 1.9 - Windows' own notifications, the icons' shapes before Windows 10 -
+are in the shared sources; the RAD Studio setup still does not install them.
+
+The IDE, `cb6build`, the experts and the C++Builder 6 patch were rebuilt; the load gate reports no
+regressions.
+
 ### What 1.8.0.3 fixes
 
 - **The sample components compile** - `TCCalendar`, `TCColorGrid`, `TCGauge`, `TCDirectoryOutline`,
@@ -419,7 +439,7 @@ Build the C++Builder 6 patch payload and the setup:
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` (the IDE from `work\p2\ide`
 and `cb6build.exe` from `work\cb6build`) and compiles `installer\RAD6Studio.iss`, producing
-`dist\RADStudio-1.8.0.3-setup.exe`.
+`dist\RADStudio-1.9.0.0-setup.exe`.
 
 ## This repository
 

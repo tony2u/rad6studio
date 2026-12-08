@@ -39,7 +39,7 @@ type
   public
     destructor Destroy; override;
     class procedure Start;                         // shows it, unless -ns / /ns
-    class procedure Status(const Text: string);    // the status line, painted at once
+    class procedure Status(const Text: string);    // the status line, Text + ' ...', painted at once
     class procedure Finish;                        // frees it (nothing when it was not shown)
   end;
 
@@ -136,7 +136,7 @@ end;
 
 procedure TSplashForm.PackageLoading(const FileName: string);
 begin
-  Status('Loading ' + ExtractFileName(FileName) + '...');
+  Status('Loading ' + ExtractFileName(FileName));
 end;
 
 class procedure TSplashForm.Start;
@@ -154,7 +154,7 @@ end;
 class procedure TSplashForm.Status(const Text: string);
 begin
   if SplashForm = nil then Exit;
-  SplashForm.lblStatus.Caption := Text;
+  SplashForm.lblStatus.Caption := Text + ' ...';
   PaintNow(SplashForm.FScreen);
   UITestStartShot(SplashForm.FScreen, 'D6S_SPLASHSHOT');
 end;

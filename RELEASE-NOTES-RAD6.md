@@ -7,6 +7,32 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.9.0.0] - 2026-12-08
+
+### Added
+
+- **The shared IDE is at d6studio 1.9.0.0** (d7studio 1.9.0.0, with 1.8.1.0, 1.8.1.1 and 1.8.1.2):
+  the palette bar's categories can be tabs, the title bar has a *Save Current Desktop* button,
+  project options are rewritten like the project's files (*Save* / *Save All*, the `.res` rebuilt and
+  asked about on close), *Default Project Options* has an Application page, and file associations keep
+  the icon Explorer showed for a type.
+- **Edit and Continue** for Delphi projects in a group - *Run | Apply Code Changes* (Alt+F10),
+  *Run | Restart Routine* and *Project | Options | Linker | Reserve room for Edit and Continue* -
+  with the rebuilt `Dialogs.pas` that centers `ShowMessage` and `MessageDlg` on the active form.
+- **Windows 11 components at 1.9** (Windows' own notifications, the icons' shapes before Windows 10)
+  in the shared sources; the RAD Studio setup still installs neither them nor the AI and Git experts.
+
+### Changed
+
+- **Edit and Continue is not in a C++Builder project's way**: with a `.bpr` active its menu items are
+  hidden, the *Reserve room* check box is not shown on the Linker page, and no project of that kind is
+  built with room or patched while it runs; `TSdProject.EncRoom` and `TSdEncTools.CanApply` say so too.
+
+### Fixed
+
+- **`ShowMessage` and `MessageDlg` in a C++Builder 6 program** appear centered on the active form, in
+  the middle of the monitor when the form is smaller than the message (the patch's `Dialogs.pas`).
+
 ## [1.8.0.3] - 2026-12-07
 
 ### Fixed

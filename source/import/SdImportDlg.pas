@@ -71,7 +71,7 @@ var
 implementation
 
 uses
-  SdImportCore, SdCheckImages, SdUI, SdTarget;
+  SdImportCore, SdCheckImages, SdUI, SdTarget, SdDiag;
 
 {$R *.dfm}
 
@@ -288,7 +288,11 @@ begin
     try
       Done := RunImport(Parts);
     except
-      on E: Exception do AddLine('Error: ' + E.Message);
+      on E: Exception do
+      begin
+        ReportCaughtError('Import Delphi 7 Settings', E);
+        AddLine('Error: ' + E.Message);
+      end;
     end;
     OnReport := nil;
     SaveReport;

@@ -274,3 +274,37 @@ patch is your own act, under the terms of your C++Builder 6 license.
 The patch is made from this project's rebuilt RTL/VCL and from the files of
 your own C++Builder 6 installation. C++Builder 6's compiler, IDE and design
 packages stay where they are.
+
+## Fluent UI System Icons
+
+The Windows 11 components (`components\W11`) draw their icons with the icon font of Windows 10 and 11; where
+Windows has none, they fill shapes made from Microsoft's Fluent UI System Icons
+([fluentui-system-icons](https://github.com/microsoft/fluentui-system-icons), the npm package `@fluentui/svg-icons`
+1.1.347), which are licensed under the MIT License:
+
+```
+MIT License
+
+Copyright (c) 2020 Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+**Changes**: the 20 px icons' outlines were converted to moves, lines and cubic curves, scaled about their centre
+(four of them smaller, one of these turned half a turn) and stored as a table of glyph codes (`W11IconPaths.inc`).

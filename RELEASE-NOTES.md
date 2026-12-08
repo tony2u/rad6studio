@@ -11,6 +11,330 @@ installing in [README.md](source/README.md).
 
 ## [Unreleased]
 
+## [1.9.0.0] - 2026-12-08
+
+### Added
+
+- **Debugger**
+  - Edit and Continue:
+    - *Run ▸ Apply Code Changes* (Alt+F10): the routines changed while the program stands written into the running
+      program, which goes on with them; what cannot be applied refused with its reason, *Program Reset* and *Run*
+      offered;
+    - *Project ▸ Options ▸ Linker ▸ Reserve room for Edit and Continue*, on by default, off in a Release configuration;
+    - *Run* and the steps apply the changes first (*Debugger Options ▸ General ▸ Apply code changes before run or
+      step*, on by default);
+    - the new code debugged as any: breakpoints on its lines, the call stack, values, Step Over and Trace Into, a mark
+      in the gutter on each routine applied;
+    - *Run ▸ Restart Routine*: the routine the program stands in begins again in its newest code;
+    - the packages and DLLs of the project group the program has loaded changed too.
+
+### Fixed
+
+- **Form designer**
+  - Zoom: controls that take their ground from their parent (Toolbar2000 / TBX docks and dockable panels) are no longer
+    drawn black at another zoom than 100 %, and the form comes back to 100 % without a flicker.
+  - A component without a palette image of its own shows its nearest ancestor's (a `TPopupMenu` descendant
+    `TPopupMenu`'s) in the Components view, the palette bar and on the form, as in Delphi 6, not the default image;
+    one derived from a `TCustomX` base shows `TX`'s (a `TCustomImageList` descendant `TImageList`'s).
+  - Palette bar: a category chosen from the bar's menu shows the tab before it, as a click on its tab does.
+  - Paste: components pasted into a container where their old place lies outside it are moved in, together, instead
+    of disappearing.
+
+- **Experts**
+  - The AI Assistant's and the Git expert's dialogs open in the middle of the monitor in Delphi 6's IDE, not at the
+    top of the screen.
+  - AI Assistant: adding and restoring components on a form works in Delphi 6's IDE also while the form's designer
+    is not the active window.
+
+- **RTL/VCL**
+  - `ShowMessage` and `MessageDlg`: when the active form is smaller than the message, as Delphi 6's main window bar,
+    the message appears in the middle of its monitor, not at the top of the screen.
+
+## [1.8.1.2]
+
+### Fixed
+
+- **IDE**
+  - Closing the IDE after an expert had hooked its windows or left windows, forms or components behind no longer
+    fills the error log: an unloaded expert's or package's hooks are taken off the IDE's windows.
+  - Experts' windows: CnPack's Explorer, and any expert window whose form replaces its creation handler, docks as
+    a view like every other expert window, instead of staying a window of its own that cannot be docked.
+
+- **RTL/VCL**
+  - `ShowMessage` and `MessageDlg` appear centered on the active form and stay inside its monitor's work area,
+    instead of only near it; a position given to `ShowMessagePos` or `MessageDlgPos` is kept.
+
+## [1.8.1.1]
+
+### Changed
+
+- **IDE**
+  - Project options: *Project ▸ Options*, *Run ▸ Parameters* and the build configurations modify the project, as in
+    Delphi 6 - written by *Save* / *Save All* (the `.res` too), asked about on close; a compile uses them unsaved.
+  - *Default Project Options* (*Project ▸ Options* without an open project) has the Application page: target extension,
+    platform, runtime themes, Target Windows, DPI awareness and execution level for new projects.
+- **Form designer**
+  - Palette bar: *Hide Palette Bar* also displays the Components view in its place.
+- **Setup**
+  - File associations: each file type keeps the icon Explorer showed for it; D6 Studio's icon only for a type without
+    one.
+
+### Fixed
+
+- **Setup**
+  - File associations: they take effect when another IDE registered the type for the user, and uninstalling puts back
+    the program each type opened with before.
+
+## [1.8.1.0]
+
+### Added
+
+- **IDE**
+  - Desktops: *Save Current Desktop*, a button on the title bar beside the desktops box and an item of its menu - the
+    layout on screen saved into the desktop shown, after a question.
+- **Form designer**
+  - Palette bar: the categories as tabs above the components instead of the list, in one row that scrolls;
+    *Tools ▸ Environment Options ▸ Designer ▸ Categories shown as* and the bar's menu choose.
+- **Components**
+  - Windows 11 components:
+    - for Win64 programs: the run-time package and its units built with RAD Studio's dcc64, the W11Demo gallery too;
+    - on Windows XP, Vista, 7 and 8: the icons drawn as shapes of the same design where Windows has no icon font, and
+      Windows' own title bar where it cannot extend the frame (no Aero), in place of a black band without caption buttons;
+    - `TW11Path.BezierTo`: cubic Bezier curves in the painter's paths;
+    - `TW11SystemNotification` (W11 Status): Windows' own notifications - texts, pictures, buttons, a text box or a
+      choice, a progress bar updated in place, sounds and scenarios; a balloon before Windows 10;
+    - `TW11TrayIcon.OnBalloonClosed`: the balloon closed or timed out;
+    - W11Demo: *System* and *With progress* on the Flyouts and notifications page show Windows' own notifications.
+- **Setup**
+  - Installs the Windows 11 components' Win64 package into `Projects\Bpl\Win64` and their units into
+    `Components\W11\Win64`, which D6 Studio's Win64 builds find.
+
+### Changed
+
+- **Form designer**
+  - Palette bar: on Windows' menu colour.
+
+### Fixed
+
+- **IDE**
+  - Opening a project whose resource file is missing no longer ends in an access violation; the file is written again,
+    as Delphi 6 does.
+  - D6 Studio's own sources: `D6Studio.dpr` opens in Delphi 6's IDE without the error that `AppEvents.OnMessage`'s
+    method has an incompatible parameter list.
+  - Structural Search: the *Pattern:* label is shown again; Edit Pattern's *Name:* and *Message:* labels sit beside
+    their boxes.
+  - Dialogs: Esc closes a dialog that has a Cancel or Close button also while a multi-line box or a code box has the
+    keyboard (Structural Search, Code Templates, Add To-Do Item ...).
+  - `error.log` also records, with their stack, the errors the IDE catches and shows or passes over: forms that cannot
+    be read or opened, design packages' and components' code (property editors, unloading a package), files and
+    projects that cannot be opened or saved, resources, refactorings, formatting, Import Delphi 6 Settings, and the
+    debugger's and code insight's own faults.
+- **Form designer**
+  - Custom modules whose class creates its objects in its constructor (php4Delphi's `TPHPExtension`) open without an
+    access violation while their form is read (`Error reading ...Functions`).
+  - Removing a design package that registers a custom module while its units initialise (php4Delphi) no longer
+    stops every form from opening with an access violation.
+- **Experts**
+  - AI Assistant: Esc closes the approval dialog while its edit box has the keyboard.
+  - AI Assistant and Git in Delphi 6's IDE: a tool button's icon no longer covers the box of the button under the
+    pointer with a grey square.
+- **Components**
+  - Windows 11 components: a list box or tree view on the backdrop keeps its border when it is shown after the form,
+    on a card or page shown later.
+
+## [1.8.0.0] - 2026-12-07
+
+**Highlight: Win64 programs, end to end.** With *Project ▸ Options ▸ Application ▸ Target platform* set to Win64,
+D6 Studio builds, runs, debugs, profiles and tests 64-bit programs, using an installed RAD Studio's 64-bit compiler.
+
+### Added
+
+- **IDE**
+  - Win64: *Tools ▸ Environment Options ▸ Library* has a *Win64 (RAD Studio)* group - library path, unit scope names,
+    BPL and DCP output directories -, which follow RAD Studio's own settings until changed; *Project ▸ Options ▸
+    Directories/Conditionals ▸ Unit scope names* sets a project's own. Win64 builds use them, and *Use Debug DCUs*
+    takes RAD Studio's debug units.
+  - Win64: the modernized RTL/VCL's own units (`Utf8Mode`, `WindowsEx`, `BCrypt`, `PowrProf`, `Nsapi`, `ModernMan`,
+    `ModernManUtf8`, `FastMM4`) are compiled for 64-bit programs too.
+  - Win64: for a Win64 project code insight and Error Insight read the code a 64-bit build compiles (`WIN64`,
+    `CPUX64`, `UNICODE` defined, `WIN32` not).
+  - Win64: *Run ▸ Run Tests* runs a Win64 test project's DUnit tests in a 64-bit test host, with RAD Studio's DUnit
+    (`$(BDS)\source\DUnit\src` in the project's search path - a Win64 project's folders take RAD Studio's macros);
+    *Debug Tests* and *Run Tests with Coverage* run it through `D6RemoteDebugger64.exe`.
+  - Win64: *Project ▸ Options ▸ Linker ▸ Report unhandled exceptions* works in a Win64 program too - its stacks, every
+    thread's, with routines and source lines.
+- **Command-line build**
+  - d6build: `-platform Win32|Win64` builds for that target platform; a Win64 test project's tests run with `-tests`,
+    with `-coverage` too.
+- **Code editor**
+  - Win64 inspections: *Tools ▸ Editor Options ▸ Inspections ▸ Win64* - warnings, in a Win64 project, of pointers cast to
+    32-bit integers and back, `SetWindowLong` with a pointer's index, assembler dcc64 refuses or that is x86 code, a
+    string's `Length` used as a byte count, `Extended` in records and `Set8087CW`, and the modernized VCL's names RAD
+    Studio lacks; quick fixes to `INT_PTR`, `SetWindowLongPtr` and `* SizeOf(Char)`.
+- **Debugger**
+  - Win64: Run, Step Over, Trace Into and the other Run commands debug a Win64 program through `D6RemoteDebugger64.exe`,
+    the 64-bit debugger, which D6 Studio starts and ends itself - breakpoints, stepping, the call stack, exceptions, debug
+    strings, Pause, Program Reset, the CPU view with x64's registers, instructions and addresses, and watches, local
+    variables, Evaluate/Modify, the Debug Inspector, function calls in expressions and memory leak reports in the Memory
+    Leaks view. On another computer through `D6RemoteDebugger64.exe` there, RAD Studio's 64-bit run-time packages sent
+    with the program.
+  - Win64: Heap Snapshots of a Win64 program that uses the `FastMM4` unit, with the lines that allocated the blocks.
+  - Function calls in expressions take floating-point arguments, and class methods such as `ClassName` are called with
+    the object's class.
+- **Profiler**
+  - Win64: *Run ▸ Profile* profiles a Win64 program too, sampled by `D6RemoteDebugger64.exe`.
+- **RTL/VCL**
+  - `Utf8Mode`, `WindowsEx` and the `FastMM4` unit compile with RAD Studio's 64-bit compiler as well; `WindowsEx`
+    adds, for such a build, the Windows API declarations of `CommCtrl`, `CommDlg`, `Messages`, `ShellAPI`, `ShlObj`,
+    `UxTheme` and `WinSvc` that RAD Studio's units lack (`PrintDlgEx`, `IImageList`, `TServiceDescription` ...).
+  - `DwmApi`, `ShellScaling`, `ShLwApi`, `UserEnv`, `WinSock2` and `WtsApi32` compile with RAD Studio's 64-bit compiler
+    too, and a Win64 build takes them before RAD Studio's units of the same names: `uses WinSock2` gets the same unit on
+    both platforms.
+  - The `FastMM4` unit lists a Win64 program's heap for D6 Studio's Heap Snapshots; `FastMM_FullDebugMode64.dll`, its
+    FullDebugMode in a Win64 program, in Delphi 6's `Bin`.
+- **Setup**
+  - Installs `D6RemoteDebugger.exe` and `D6RemoteDebugger64.exe` - the remote debugger and the debugger of Win64 programs - into Delphi 6's `Bin`.
+
+### Changed
+
+- **IDE**
+  - *Project ▸ Options* without an open project opens *Default Project Options*, as in Delphi 7: the Compiler,
+    Compiler Messages, Linker, Directories/Conditionals and Packages pages, *Default* checked.
+- **Code editor**
+  - *Tools ▸ Editor Options ▸ Inspections* has tabs: *General*, *Win64* and *Your Inspections*, which was a page of its
+    own.
+- **Form designer**
+  - Object Inspector
+    - A right click selects the row under the pointer, its value ready to edit, and the context menu is about that row.
+    - Its context menu on a value being edited has Cut, Copy, Paste, Delete and Select All, in place of Windows' menu
+      of an edit; the docking commands are on the view's caption and tab only.
+- **Debugger**
+  - Remote debugging: the remote machine needs `D6RemoteDebugger.exe` of this version; an agent of an earlier version
+    is refused when it connects.
+  - CPU view: SSE and SSE2 instructions (`movsd`, `addsd`, `cvtsi2sd` ...) are shown by name.
+  - Event Log: an exception that is no Delphi exception shows its code, Windows' text for it and its module
+    (`0x0000071A, The remote procedure call was cancelled`); those Windows raises and handles in its own DLLs are left
+    out unless *Tools ▸ Debugger Options ▸ Event Log ▸ Exceptions in Windows' own code* is checked.
+
+### Fixed
+
+- **IDE**
+  - Win64: with Delphi Community Edition or a RAD Studio trial, whose compilers do not compile from the command line, a Win64 build - in
+    the IDE and by d6build - stops with a message that says so (it passed and made no program); a RAD Studio of
+    another edition installed beside it is used.
+- **Form designer**
+  - Object Inspector
+    - The *Spelling* fixes of a misspelled value were not reachable - a right click on the value showed
+      Windows' menu of an edit, or no menu at all.
+    - A component without the property chosen last selects *Caption*, *Text* or *Name*, as Delphi 7 does, and the
+      chosen property comes back with the next component that has it.
+    - Esc while editing *Caption* or *Text* puts the value back; the component no longer keeps what was typed.
+- **Debugger**
+  - Local variables of an optimized routine without a stack frame are read right (they read as unreadable memory).
+- **RTL/VCL**
+  - Input methods (Chinese, Japanese, Korean): text entered with an IME into an edit - the Object Inspector's, D6
+    Studio's dialogs', and the edits of programs in the UTF-8 code page - arrives as typed, also characters outside
+    the system code page such as emoji, instead of replacement characters or question marks.
+
+## [1.7.1.0] - 2026-12-06
+
+### Added
+
+- **Form designer**
+  - Palette bar: a second bar above the form in the Design view - the category's name, which drops the list of
+    the categories (your favourites, then the palette's pages) as the Components view's header does, then the
+    category's components: drag one onto the form, click it and then the form, or double-click it into the
+    selected container; arrows and the wheel scroll it. It shares the favourites and the usage of the Components
+    view: what it adds counts in the view's *Last Used First* and *Most Used First*. Its right-click menu adds the
+    component or makes it a favourite, switches the category, hides the bar, configures the palette and opens its
+    options; *Tools | Environment Options | Designer | Show palette bar* shows or hides it.
+
+### Changed
+
+- **IDE**
+  - Default Layout: the Components view is a tab beside the Object Inspector; the Project Manager's group (with
+    the Resources view) is hidden at the right edge as tabs, like the bottom views, and slides out when chosen; the
+    Object Inspector gets more of the left area. New installations and *Reset Layout* get it; saved desktops keep
+    theirs.
+  - Docking: an edge strip leaves a gap between the tabs of two hidden groups.
+  - Desktops: the box on the title bar is always there, the one place of the desktops besides *View | Desktops*.
+    It looks and works like the window's minimize and maximize buttons - no border, as tall as they are, the title
+    bar showing through, their hover and pressed shades fading in and out, its menu opening when the click is
+    released, no tooltip, its text drawn like the window's title.
+
+### Fixed
+
+- **IDE**
+  - The main window reopens on the monitor it was closed on; it came back on the primary monitor.
+  - Desktops: the box on the title bar has the right place and size on a display scaled to 125 % or more; it was
+    too low, too tall or hidden there.
+- **Debugger**
+  - The code editor's *Debug | Inspect...* (Alt+F5) did nothing; it opens *Run | Inspect*'s dialog with the
+    expression at the caret, then the Debug Inspector.
+
+### Removed
+
+- **IDE**
+  - Desktops: the Desktops button at the right end of the tool bar row, and *Tools | Environment Options |
+    Preferences | Show desktops on the title bar*.
+
+## [1.7.0.0] - 2026-12-05
+
+### Added
+
+- **IDE**
+  - Build events: *Project | Options | Build Events* runs pre-build and post-build commands with macros
+    (`$(OUTPUTPATH)`, `$(PROJECTDIR)`, `$(CONFIG)` ...), their output in Messages; a command that fails fails the
+    compile. Each build configuration has its own; `d6build` runs them too.
+- **Debugger**
+  - Heap snapshots: *View | Analysis Windows | Heap Snapshots* takes a snapshot of what the program has allocated -
+    by class, strings and other memory, and in FullDebugMode by the line that allocated it -, while it runs or stands;
+    each one compared with the one before, saved, opened and compared again.
+- **RTL/VCL**
+  - The memory manager, and the `FastMM4` unit in FullDebugMode, can list their allocated blocks for a debugger
+    (`System.HeapSnapshotProc`).
+
+### Changed
+
+- **IDE**
+  - File pages: the Design tab comes first, before Code.
+- **Form designer**
+  - Packages and open forms: compiling an installed package takes the forms that use it out of the designer and
+    brings them back with the new build, unsaved changes kept; uninstalling or switching off such a package offers to
+    close those forms instead of refusing.
+
+### Fixed
+
+- **Command-line build**
+  - `d6build` applies the environment variables of *Environment Options* as the IDE does, so a path or command that
+    names one finds it.
+- **Components**
+  - Animations jump to their end when Windows' animation effects are off.
+
+## [1.6.6.2] - 2026-12-05
+
+### Changed
+
+- **IDE**
+  - Desktops: a project's desktop file (*Autosave options | Project desktop*) also keeps the arrangement of the views,
+    which opening the project or project group brings back, as in Delphi 6.
+- **Code editor**
+  - Indentation guides in Pascal code follow the blocks: one line from each `begin`, `try`, `case`, `repeat`, class
+    or record to its `end`, at the indentation of the line it opens on; a line of blanks no longer fills with guides.
+  - Names coloured by kind and parameter names cover the whole unit when it opens: the lines in view first, the rest
+    in small steps in the background, instead of only the lines scrolled to; after an edit, the lines in view and
+    those scrolled to.
+
+### Fixed
+
+- **IDE**
+  - Docking inside the editor area: a view docked at the top lies above the file tabs, one at the left or right
+    beside them, instead of under the tabs.
+- **RTL/VCL**
+  - The modernized RTL/VCL patch carries the combo boxes' `DropDownCount` fix for visual styles: the five
+    run-time packages, the compile-time packages, the release and debug units and the `StdCtrls` source are
+    rebuilt from the fixed VCL, so programs built with the patch honour the property.
+
 ## [1.6.6.1] - 2026-12-05
 
 ### Changed
@@ -61,7 +385,7 @@ installing in [README.md](source/README.md).
 ### Fixed
 
 - **IDE**
-  - *Tools ▸ Import C++Builder 6 Settings*: the imported editor font and colours were put back to D6 Studio's defaults when
+  - *Tools ▸ Import Delphi 7 Settings*: the imported editor font and colours were put back to D6 Studio's defaults when
     it closed after the import.
 
 ## [1.6.5.0] - 2026-12-04
@@ -91,6 +415,21 @@ installing in [README.md](source/README.md).
 - **IDE**
   - Search menu: its find and replace commands grouped by reach - this file (Find, Replace, Search Again, Incremental
     Search), files, forms, structural -, each group set off by a line.
+
+## [1.6.4.1] - 2026-12-04
+
+### Changed
+
+- **IDE**
+  - The version resource and *Help ? About* now report **1.6.4.1**. The modernized RTL/VCL, the
+    packages and Setup are the same as 1.6.4.0.
+
+### Fixed
+
+- **IDE**
+  - *File | New | Other*: the icons of the New items page are shown again. The 32 x 32 icon strip
+    (`icons32.bmp`) had not grown with the three icons 1.6.4.0 added, so the dialog showed none of
+    the items' icons.
 
 ## [1.6.4.0] - 2026-12-04
 
@@ -289,7 +628,14 @@ installing in [README.md](source/README.md).
 
 ### Changed
 
-- The version resource and *Help | About* now report **1.6.1.1**.
+- The version resource and *Help | About* now report **1.6.1.1**. The version information in
+  `D6Studio.res` and the project's version settings carry the same number, so the About box no longer
+  shows a version older than the installed build.
+
+### Fixed
+
+- **Start-up screen**: the picture now reads **D6 Studio**; it still said *D6 Studio*.
+
 ## [1.6.1.0]
 
 ### Changed
@@ -1247,13 +1593,20 @@ The first release.
   - Updates in place, keeping the settings.
   - Installs Microsoft's WinHelp viewer for Delphi 7's help.
 
-[Unreleased]: https://github.com/tony2u/d6studio/compare/v1.6.6.1...HEAD
+[Unreleased]: https://github.com/tony2u/d6studio/compare/v1.9.0.0...HEAD
+[1.9.0.0]: https://github.com/tony2u/d6studio/compare/v1.8.1.2...v1.9.0.0
+[1.8.1.2]: https://github.com/tony2u/d6studio/compare/v1.8.1.1...v1.8.1.2
+[1.8.1.1]: https://github.com/tony2u/d6studio/compare/v1.8.1.0...v1.8.1.1
+[1.8.1.0]: https://github.com/tony2u/d6studio/compare/v1.8.0.0...v1.8.1.0
+[1.8.0.0]: https://github.com/tony2u/d6studio/compare/v1.7.1.0...v1.8.0.0
+[1.7.1.0]: https://github.com/tony2u/d6studio/compare/v1.7.0.0...v1.7.1.0
+[1.7.0.0]: https://github.com/tony2u/d6studio/compare/v1.6.6.2...v1.7.0.0
+[1.0.0.0]: https://github.com/iznoguuud/d7studio/releases/tag/v1.0.0.0
+[1.6.6.2]: https://github.com/tony2u/d6studio/compare/v1.6.6.1...v1.6.6.2
 [1.6.6.1]: https://github.com/tony2u/d6studio/compare/v1.6.6.0...v1.6.6.1
 [1.6.6.0]: https://github.com/tony2u/d6studio/compare/v1.6.5.1...v1.6.6.0
-
 [1.6.5.1]: https://github.com/tony2u/d6studio/compare/v1.6.5.0...v1.6.5.1
 [1.6.5.0]: https://github.com/tony2u/d6studio/compare/v1.6.4.0...v1.6.5.0
-
 [1.6.4.0]: https://github.com/tony2u/d6studio/compare/v1.6.3.0...v1.6.4.0
 [1.6.3.0]: https://github.com/tony2u/d6studio/compare/v1.6.2.0...v1.6.3.0
 [1.6.2.0]: https://github.com/tony2u/d6studio/compare/v1.6.1.0...v1.6.2.0

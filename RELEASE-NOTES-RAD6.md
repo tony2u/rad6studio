@@ -7,6 +7,13 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.9.0.3] - 2026-12-08
+
+### Fixed
+
+- **A new project in a folder whose name is Chinese, Japanese or Korean**: the project's name is taken
+  from the path byte by byte, so `ExtractFileName` (which splits such a string by `ByteType` in UTF-8
+  mode) no longer makes it "The project name must be a valid identifier".
 ## [1.9.0.2] - 2026-12-08
 
 ### Added
@@ -624,3 +631,4 @@ RTL/VCL.
   debugger.
 - The optional D6 Studio AI assistant, Git expert and Windows 11 components are in the shared
   sources but are not installed by this setup.
+

@@ -147,7 +147,7 @@ end;
 
 function BuildCpp64(P: TSdProject; Build: Boolean; Message: TSdCpp64Message): Boolean;
 var
-  RadRoot, Ver, Bcc, Brcc, Alias, OutDir, LibDir, Cmd, OutText, S, Name, Objs, Res, Libs, W64: string;
+  RadRoot, Ver, Bcc, Brcc, Alias, OutDir, LibDir, Cmd, OutText, S, Name, Objs, Res, Libs, W64, Dfm: string;
   Code: Cardinal;
   I, J, P2: Integer;
   HasCppRt: Boolean;
@@ -253,23 +253,32 @@ begin
     if FileExists(P.ResScripts[I].ResFileName) then
       Res := Res + ' ' + Quote(P.ResScripts[I].ResFileName);
 
-  { the forms: TFORM1 RCDATA "Unit1.dfm" -> Unit1.res }
+  { the forms: TFORM1 RCDATA "Unit1.dfm" -> Unit1.res; the .dfm beside the unit counts even
+    when the .bpr names no form for it (ilink64 takes no .dfm) }
   for I := 0 to P.UnitCount - 1 do
   begin
     U := P.Units[I];
-    if not U.HasForm or not FileExists(U.FormFileName) then Continue;
-    Name := ChangeFileExt(ExtractFileName(U.FormFileName), '');
+    Dfm := ChangeFileExt(U.FileName, '.dfm');
+    if not FileExists(Dfm) then Continue;
+    Name := ChangeFileExt(ExtractFileName(Dfm), '');
     L := TStringList.Create;
     try
-      L.Add(FormClassOf(U.FormFileName, U.FormName) + ' RCDATA ' + Quote(U.FormFileName));
+      if U.FormName <> '' then
+        L.Add(FormClassOf(Dfm, U.FormName) + ' RCDATA ' + Quote(Dfm))
+      else
+        L.Add(FormClassOf(Dfm, Name) + ' RCDATA ' + Quote(Dfm));
       L.SaveToFile(OutDir + Name + '.rc');
     finally
       L.Free;
     end;
     if FileExists(Brcc) then
-      Run(Quote(Brcc) + ' -fo' + Quote(OutDir + Name + '.res') + ' ' + Quote(OutDir + Name + '.rc'),
-        ExtractFilePath(U.FormFileName));
-    if FileExists(OutDir + Name + '.res') then Res := Res + ' ' + Quote(OutDir + Name + '.res');
+      Run(Quote(ShortPathOf(Brcc)) + ' -fo' + Name + '.res ' + Quote(ShortPathOf(OutDir + Name + '.rc')), OutDir);
+    if not FileExists(OutDir + Name + '.res') then
+    begin
+      Message(c64Error, Dfm, 0, 0, 'the form''s resource could not be compiled: ' + OutDir + Name + '.res');
+      Exit;
+    end;
+    Res := Res + ' ' + Quote(OutDir + Name + '.res');
   end;
 
   { the includes: the project's folder, the aliases, and the C++ Library | Win64 page's }

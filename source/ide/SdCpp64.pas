@@ -153,6 +153,7 @@ var
   HasCppRt: Boolean;
   U: TProjectUnit;
   L, LibNames, LibDirs: TStringList;
+  R: TSearchRec;
 
   { clang's "Unit1.cpp:12:5: error: text", ilink64's "Error: ..." }
   procedure Write(const Text: string);
@@ -282,6 +283,33 @@ begin
       Exit;
     end;
     Res := Res + ' ' + Name + '.res';
+  end;
+
+  { the .dfm files the units did not name: a project whose .bpr lists no form still has them }
+  if FindFirst(P.Dir + '*.dfm', faAnyFile, R) = 0 then
+  try
+    repeat
+      Dfm := P.Dir + R.Name;
+      Name := ChangeFileExt(R.Name, '');
+      if Pos(LowerCase(' ' + Name + '.res'), LowerCase(Res)) > 0 then Continue;
+      L := TStringList.Create;
+      try
+        L.Add(FormClassOf(Dfm, Name) + ' RCDATA ' + Quote(Dfm));
+        L.SaveToFile(OutDir + Name + '.rc');
+      finally
+        L.Free;
+      end;
+      if FileExists(Brcc) then
+        Run(Quote(ShortPathOf(Brcc)) + ' -fo' + Name + '.res ' + Quote(ShortPathOf(OutDir + Name + '.rc')), OutDir);
+      if not FileExists(OutDir + Name + '.res') then
+      begin
+        Message(c64Error, Dfm, 0, 0, 'the form''s resource could not be compiled: ' + OutDir + Name + '.res');
+        Exit;
+      end;
+      Res := Res + ' ' + Name + '.res';
+    until FindNext(R) <> 0;
+  finally
+    FindClose(R);
   end;
 
   { the includes: the project's folder, the aliases, and the C++ Library | Win64 page's }

@@ -7,6 +7,28 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.9.0.2] - 2026-12-08
+
+### Added
+
+- **Win64 target platform** (RAD Studio XE3 or later): *Project | Options | Application | Target
+  platform* has *64-bit Windows (Win64)*. A C++Builder project is built with `bcc64` and `ilink64` -
+  its objects and the program in the `Win64` subfolder of the project's - and a Delphi project with
+  `dcc64`; the Win64 inspections and the tests host follow the platform. A C++Builder project's
+  platform is kept in the `.bpr`'s `PLATFORM` macro.
+- **C++ Library | Win64 (RAD Studio)** in *Tools | Environment Options*: the *Library path*,
+  *Include path* and *Browsing path* of a Win64 build, with RAD Studio's macros (`$(BDS)`,
+  `$(BDSINCLUDE)`, `$(BDSLIB)`) expanded. Left empty, RAD Studio's own folders are used.
+- **`cb6build -platform Win64`**: a C++Builder project built for Win64 from the command line.
+
+### Fixed
+
+- **RAD Studio's Win64 libraries**: only those the installed RAD Studio has are linked (`dbrtl`
+  included; `vclwinx`, `vclimg` and `cp64mt` optional, with older versions' C++ run-time names), the
+  packages of *SPARELIBS* are mapped to their `.a` (`tee.lib` -> `Tee.a` ...), and a project's `.dfm`
+  files are compiled to `.res` and copied into its `Win64` folder, so a project in a folder with
+  spaces links. RAD Studio's unit-scoped headers get aliases (`Chart.hpp` -> `VCLTee.Chart.hpp`).
+
 ## [1.9.0.1] - 2026-12-08
 
 ### Fixed

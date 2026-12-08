@@ -585,9 +585,22 @@ begin
   CppBplOutputDir := '$(BCB)\Projects\Bpl';
   CppDcpOutputDir := '$(BCB)\Projects\Lib';
   CppBrowsingPath := '$(BCB)\source\vcl;$(BCB)\source\Internet;$(BCB)\source\clx';
-  CppWin64LibraryPath := '';
-  CppWin64IncludePath := '';
-  CppWin64BrowsingPath := '';
+  CppWin64LibraryPath := '$(BDSLIB)\win32\release;$(BDSLIB)\win32\release\psdk';
+  CppWin64IncludePath := '$(BDSINCLUDE);$(BDSINCLUDE)\dinkumware;$(BDSINCLUDE)\windows\crtl;$(BDSINCLUDE)\windows\sdk;$(BDSINCLUDE)\windows\rtl;$(BDSINCLUDE)\windows\vcl';
+  CppWin64BrowsingPath := '$(BDS)\SOURCE\VCL;$(BDS)\source\vcl\bcbsamples;$(BDS)\source\vcl\jpg\src;$(BDS)\source\rtl\common;$(BDS)\SOURCE\RTL\SYS;$(BDS)\source\rtl\win;$(BDS)\source\ToolsAPI;$(BDS)\SOURCE\IBX;' +
+    '$(BDS)\source\Internet;$(BDS)\SOURCE\PROPERTY EDITORS;$(BDS)\source\soap;$(BDS)\SOURCE\XML;$(BDS)\source\data;$(BDS)\source\Indy10\Core;$(BDS)\source\Indy10\System;$(BDS)\source\Indy10\Protocols;' +
+    '$(BDS)\source\ComServers;$(BDS)\source\ComServers\ie5;$(BDS)\source\ComServers\Office2k;$(BDS)\source\ComServers\OfficeXP;$(BDS)\source\cpprtl\rtlinc;$(BDS)\source\cpprtl\Source\conio;' +
+    '$(BDS)\source\cpprtl\Source\cstrings;$(BDS)\source\cpprtl\Source\defs;$(BDS)\source\cpprtl\Source\dinkumware\source;$(BDS)\source\cpprtl\Source\dinkumware\source\tr1;' +
+    '$(BDS)\source\cpprtl\Source\except;$(BDS)\source\cpprtl\Source\io;$(BDS)\source\cpprtl\Source\locale;$(BDS)\source\cpprtl\Source\math;$(BDS)\source\cpprtl\Source\mbcs;' +
+    '$(BDS)\source\cpprtl\Source\memory;$(BDS)\source\cpprtl\Source\misc;$(BDS)\source\cpprtl\Source\pcre;$(BDS)\source\cpprtl\Source\process;$(BDS)\source\cpprtl\Source\startup;' +
+    '$(BDS)\source\cpprtl\Source\threads;$(BDS)\source\cpprtl\Source\time;$(BDS)\source\cpprtl\Source\vcl;$(BDS)\source\data\dsnap\midas;$(BDS)\source\fmx;$(BDS)\source\databinding\components;' +
+    '$(BDS)\source\databinding\engine;$(BDS)\source\databinding\graph;$(BDS)\source\data;$(BDS)\source\data\ado;$(BDS)\source\data\bde;$(BDS)\source\data\cloud;$(BDS)\source\data\datasnap;' +
+    '$(BDS)\source\data\dbx;$(BDS)\source\data\dsnap;$(BDS)\source\data\Test;$(BDS)\source\data\vclctrls;$(BDS)\source\data\datasnap\connectors;$(BDS)\source\data\datasnap\proxygen;' +
+    '$(BDS)\source\DataExplorer;$(BDS)\source\DUnit\Contrib\DUnitWizard\Source\Common;$(BDS)\source\DUnit\Contrib\DUnitWizard\Source\Common\dunit;' +
+    '$(BDS)\source\DUnit\Contrib\DUnitWizard\Source\DelphiExperts\Common;$(BDS)\source\DUnit\Contrib\DUnitWizard\Source\DelphiExperts\DUnitProject;' +
+    '$(BDS)\source\DUnit\Contrib\DUnitWizard\Source\DelphiExperts\DUnitProject\dunit;$(BDS)\source\DUnit\src;$(BDS)\source\DUnit\tests;$(BDS)\source\Experts;$(BDS)\source\indy\abstraction;' +
+    '$(BDS)\source\indy\implementation;$(BDS)\source\indyimpl;$(BDS)\source\LiveTile;$(BDS)\source\Property Editors\Indy10;$(BDS)\source\soap\wsdlimporter;$(BDS)\source\Visualizers;$(BDS)\source\xtab;' +
+    '$(BDS)\source\DUnit\Contrib\XMLReporting;$(BDS)\source\DUnit\Contrib\XPGen';
   for W := Low(TWin64Option) to High(TWin64Option) do Win64Values[W] := '';
   { Explorer: Delphi 7's defaults }
   ExAutoShow := True;
@@ -863,3 +876,5 @@ finalization
   FreeAndNil(OriginalVars);
 
 end.
+
+

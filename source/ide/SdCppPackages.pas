@@ -231,7 +231,9 @@ begin
     for I := 0 to Integer(Need div SizeOf(HMODULE)) - 1 do
     begin
       if Mods[I] = 0 then Continue;
-      if GetProcAddress(Mods[I], '@GetPackageInfoTable') = nil then Continue;
+      { a package's table is its PACKAGEINFO resource, which Delphi and C++Builder packages
+        both have; the '@GetPackageInfoTable' export is not in a C++ package's (bcbsmp60.bpl) }
+      if FindResource(Mods[I], 'PACKAGEINFO', RT_RCDATA) = 0 then Continue;
       Scan.Bpi := '';
       Scan.Requires := TStringList.Create;
       try

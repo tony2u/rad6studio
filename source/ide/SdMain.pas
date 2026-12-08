@@ -22711,6 +22711,27 @@ begin
       finally
         Req.Free;
       end;
+    end
+    else if Trim(NewLibs) <> '' then
+    begin
+      { linked statically, the .lib of a package brings its own requirements' .lib: bcbsmp.lib's
+        TCDirectoryOutline is built on vclx's Outline, so vclx.lib goes beside it }
+      Req := TStringList.Create;
+      try
+        Req.Text := StringReplace(NewLibs, ' ', #13#10, [rfReplaceAll]);
+        for I := 0 to Req.Count - 1 do
+          if SameText(ExtractFileExt(Trim(Req[I])), '.lib') then
+            Req[I] := ChangeFileExt(Trim(Req[I]), '.bpi')
+          else
+            Req[I] := '';
+        N := Req.Count;
+        CppAddRequiredPackages(Req);
+        for I := N to Req.Count - 1 do
+          if Trim(Req[I]) <> '' then
+            NewLibs := CppSpareLibsWith(NewLibs, ChangeFileExt(Trim(Req[I]), '.lib'));
+      finally
+        Req.Free;
+      end;
     end;
     if NewPkgs <> Pkgs then P.SetCppMacro('PACKAGES', NewPkgs);
     if NewLibs <> Libs then P.SetCppMacro('SPARELIBS', NewLibs);

@@ -7,6 +7,24 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.9.0.1] - 2026-12-08
+
+### Fixed
+
+- **A newer release is offered at every start until it is installed**: the automatic update check
+  recorded its once-a-day check even when it found one, so a start later the same day did not ask
+  again. The check is left undone while there is something newer to install.
+- **The Samples page's components have their palette icons again**: a design-time package
+  registers a component whose image is in the run-time package it requires (`TCCalendar` and the
+  gauges in `bcbsmp60.bpl`, FastNet's in `nmfast60.bpl`, the ActiveX host's in
+  `bcb2kaxserver60.bpl`). The palette looked for the image in the design package's module alone;
+  it looks in the class's module too.
+- **A C++Builder project that links its packages statically links again**: *SPARELIBS* gets the
+  requirements of the packages it names - `bcbsmp.lib` is built on `vclx.lib`'s `Outline`, and the
+  link stopped at `Unresolved external '__fastcall Outline::...'` - and `ImgList.pas` calls
+  `msimg32.dll`'s `AlphaBlend` through `GetProcAddress`, so the `-J` object does not import it and
+  the link no longer stops at `Unresolved external 'AlphaBlend' ... VCL.LIB|ImgList`.
+
 ## [1.9.0.0] - 2026-12-08
 
 ### Added

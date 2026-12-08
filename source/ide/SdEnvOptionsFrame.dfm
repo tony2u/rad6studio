@@ -1040,6 +1040,92 @@ object EnvOptionsFrame: TEnvOptionsFrame
           TabOrder = 9
         end
       end
+      object gbCppWin64: TGroupBox
+        Left = 9
+        Top = 197
+        Width = 619
+        Height = 117
+        Caption = ' Win64 (RAD Studio) '
+        TabOrder = 1
+        object lbCppW64Library: TLabel
+          Left = 9
+          Top = 23
+          Width = 115
+          Height = 15
+          AutoSize = False
+          Caption = 'Li&brary path:'
+          FocusControl = ecCppW64Library
+          Transparent = True
+        end
+        object lbCppW64Include: TLabel
+          Left = 9
+          Top = 55
+          Width = 115
+          Height = 15
+          AutoSize = False
+          Caption = '&Include path:'
+          FocusControl = ecCppW64Include
+          Transparent = True
+        end
+        object lbCppW64Browsing: TLabel
+          Left = 9
+          Top = 87
+          Width = 115
+          Height = 15
+          AutoSize = False
+          Caption = 'Bro&wsing path:'
+          FocusControl = ecCppW64Browsing
+          Transparent = True
+        end
+        object ecCppW64Library: TComboBox
+          Left = 131
+          Top = 20
+          Width = 451
+          Height = 23
+          ItemHeight = 0
+          TabOrder = 0
+        end
+        object bCppW64Library: TButton
+          Left = 587
+          Top = 20
+          Width = 24
+          Height = 23
+          Action = aListCppW64Library
+          TabOrder = 1
+        end
+        object ecCppW64Include: TComboBox
+          Left = 131
+          Top = 52
+          Width = 451
+          Height = 23
+          ItemHeight = 0
+          TabOrder = 2
+        end
+        object bCppW64Include: TButton
+          Left = 587
+          Top = 52
+          Width = 24
+          Height = 23
+          Action = aListCppW64Include
+          TabOrder = 3
+        end
+        object ecCppW64Browsing: TComboBox
+          Left = 131
+          Top = 84
+          Width = 451
+          Height = 23
+          ItemHeight = 0
+          TabOrder = 4
+        end
+        object bCppW64Browsing: TButton
+          Left = 587
+          Top = 84
+          Width = 24
+          Height = 23
+          Action = aListCppW64Browsing
+          TabOrder = 5
+        end
+      end
     end
     object tsLibrary: TTabSheet
       Caption = 'Delphi Library'
@@ -2019,6 +2105,18 @@ object EnvOptionsFrame: TEnvOptionsFrame
           OnExecute = EditListExecute
         end
         object aListCppBrowsing: TAction
+          Caption = '...'
+          OnExecute = EditListExecute
+        end
+        object aListCppW64Library: TAction
+          Caption = '...'
+          OnExecute = EditListExecute
+        end
+        object aListCppW64Include: TAction
+          Caption = '...'
+          OnExecute = EditListExecute
+        end
+        object aListCppW64Browsing: TAction
           Caption = '...'
           OnExecute = EditListExecute
         end

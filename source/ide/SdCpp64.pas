@@ -56,6 +56,18 @@ begin
     Result := ExcludeTrailingPathDelimiter(Path);
 end;
 
+{ the C++ Library | Win64 page's folders: RAD Studio's macros in them ($(BDS) and its include and
+  library folders) }
+function ExpandWin64(const Text, RadRoot: string): string;
+var
+  Root: string;
+begin
+  Root := ExcludeTrailingPathDelimiter(RadRoot);
+  Result := StringReplace(Text, '$(BDS)', Root, [rfReplaceAll, rfIgnoreCase]);
+  Result := StringReplace(Result, '$(BDSINCLUDE)', Root + '\include', [rfReplaceAll, rfIgnoreCase]);
+  Result := StringReplace(Result, '$(BDSLIB)', Root + '\lib\win64\release', [rfReplaceAll, rfIgnoreCase]);
+end;
+
 { a header for every unit-scoped header of RAD Studio: <Chart.hpp> is <VCLTee.Chart.hpp> there,
   <Forms.hpp> is <Vcl.Forms.hpp> (a C++Builder 6 project includes the first names) }
 function HeaderAliases(const RadRoot, RadVersion: string): string;
@@ -133,11 +145,11 @@ end;
 
 function BuildCpp64(P: TSdProject; Build: Boolean; Message: TSdCpp64Message): Boolean;
 var
-  RadRoot, Ver, Bcc, Brcc, Alias, OutDir, LibDir, Cmd, OutText, S, Name, Objs, Res, Libs: string;
+  RadRoot, Ver, Bcc, Brcc, Alias, OutDir, LibDir, Cmd, OutText, S, Name, Objs, Res, Libs, W64: string;
   Code: Cardinal;
   I, J, P2: Integer;
   U: TProjectUnit;
-  L, LibNames: TStringList;
+  L, LibNames, LibDirs: TStringList;
 
   { clang's "Unit1.cpp:12:5: error: text", ilink64's "Error: ..." }
   procedure Write(const Text: string);
@@ -257,17 +269,17 @@ begin
     if FileExists(OutDir + Name + '.res') then Res := Res + ' ' + Quote(OutDir + Name + '.res');
   end;
 
-  { the includes: the project's folder, the aliases, the C++ Library page's own (Delphi 6's
-    $(BCB) ones are Borland's 32-bit headers and stay out) }
+  { the includes: the project's folder, the aliases, and the C++ Library | Win64 page's }
   S := ' -I' + Quote(ShortPathOf(P.Dir)) + ' -I' + Quote(Alias);
+  W64 := ExpandWin64(EnvOptions.CppWin64IncludePath, RadRoot);
   L := TStringList.Create;
   try
     L.Delimiter := ';';
-    L.DelimitedText := EnvOptions.CppIncludePath;
+    L.DelimitedText := W64;
     for I := 0 to L.Count - 1 do
     begin
       Name := Trim(L[I]);
-      if (Name = '') or (Pos('$(', Name) > 0) then Continue;
+      if Name = '' then Continue;
       S := S + ' -I' + Quote(ShortPathOf(ExcludeTrailingPathDelimiter(Name)));
     end;
   finally
@@ -286,29 +298,57 @@ begin
     Objs := Objs + ' ' + Quote(OutDir + Name + '.obj');
   end;
 
-  { the libraries: RAD Studio's Win64 ones, and the packages the project names }
+  { the libraries: the C++ Library | Win64 page's folders and RAD Studio's, and the packages the
+    project names (tee.lib -> Tee.a) }
   LibDir := RadRoot + 'lib\win64\release\';
   Libs := '';
-  for I := Low(BaseLibs) to High(BaseLibs) do
-    Libs := Libs + ' ' + Quote(ShortPathOf(LibDir + BaseLibs[I] + '.a'));
+  LibDirs := TStringList.Create;
   LibNames := TStringList.Create;
   try
+    W64 := ExpandWin64(EnvOptions.CppWin64LibraryPath, RadRoot);
+    L := TStringList.Create;
+    try
+      L.Delimiter := ';';
+      L.DelimitedText := W64;
+      for I := 0 to L.Count - 1 do
+        if Trim(L[I]) <> '' then
+        begin
+          Name := IncludeTrailingPathDelimiter(Trim(L[I]));
+          LibDirs.Add(Name);
+          Libs := Libs + ' -L' + Quote(ShortPathOf(ExcludeTrailingPathDelimiter(Name)));
+        end;
+    finally
+      L.Free;
+    end;
+    LibDirs.Add(LibDir);
+    { the base libraries, each only where this RAD Studio has it: newer versions split the VCL
+      into more libraries (vclwinx, vclimg ...), XE3's fewer }
+    for I := Low(BaseLibs) to High(BaseLibs) do
+      for J := 0 to LibDirs.Count - 1 do
+        if FileExists(LibDirs[J] + BaseLibs[I] + '.a') then
+        begin
+          Libs := Libs + ' ' + Quote(ShortPathOf(LibDirs[J] + BaseLibs[I] + '.a'));
+          Break;
+        end;
     LibNames.Text := StringReplace(P.CppMacro('SPARELIBS'), ' ', #13#10, [rfReplaceAll]);
     for I := 0 to LibNames.Count - 1 do
     begin
       Name := ChangeFileExt(Trim(LibNames[I]), '.a');
       if Name = '.a' then Continue;
       if Pos(UpperCase(Quote(LibDir + Name)), UpperCase(Libs)) > 0 then Continue;
-      if FileExists(LibDir + Name) then
-      begin
-        Libs := Libs + ' ' + Quote(ShortPathOf(LibDir + Name));
-        { TeeChart's chart needs its editors' library too }
-        if SameText(Name, 'tee.a') and FileExists(LibDir + 'TeeUI.a') then
-          Libs := Libs + ' ' + Quote(ShortPathOf(LibDir + 'TeeUI.a'));
-      end;
+      for J := 0 to LibDirs.Count - 1 do
+        if FileExists(LibDirs[J] + Name) then
+        begin
+          Libs := Libs + ' ' + Quote(ShortPathOf(LibDirs[J] + Name));
+          { TeeChart's chart needs its editors' library too }
+          if SameText(Name, 'tee.a') and FileExists(LibDirs[J] + 'TeeUI.a') then
+            Libs := Libs + ' ' + Quote(ShortPathOf(LibDirs[J] + 'TeeUI.a'));
+          Break;
+        end;
     end;
   finally
     LibNames.Free;
+    LibDirs.Free;
   end;
 
   Cmd := Quote(Bcc) + ' -tWM -o ' + Quote(ShortPathOf(P.ExeName)) + ' ' + Objs + Res + Libs;

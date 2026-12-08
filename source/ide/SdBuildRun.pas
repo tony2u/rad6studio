@@ -281,8 +281,16 @@ begin
   begin
     { a C++Builder project: Environment Options | C++ Library's browsing path - the
       sources the debugger and the class browser look for - and its include path }
-    AddPathList(Dirs, EnvOptions.CppBrowsingPath);
-    AddPathList(Dirs, EnvOptions.CppIncludePath);
+    if P.Platform = spWin64 then
+    begin
+      AddPathList(Dirs, EnvOptions.CppWin64BrowsingPath);
+      AddPathList(Dirs, EnvOptions.CppWin64IncludePath);
+    end
+    else
+    begin
+      AddPathList(Dirs, EnvOptions.CppBrowsingPath);
+      AddPathList(Dirs, EnvOptions.CppIncludePath);
+    end;
     Exit;
   end;
   Src := DelphiRoot + 'Source\';

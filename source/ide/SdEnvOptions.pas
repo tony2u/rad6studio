@@ -74,6 +74,9 @@ type
       linker's and packager's folders, after each C++ project's own paths, and the
       folders its debugger finds sources in. '' adds none }
     CppLibraryPath, CppIncludePath, CppBplOutputDir, CppDcpOutputDir, CppBrowsingPath: string;
+  { C++ Library | Win64 (RAD Studio): the folders of a Win64 build through bcc64; '' = RAD Studio's
+    own (bcc64's configuration and its lib\win64\release) }
+  CppWin64LibraryPath, CppWin64IncludePath, CppWin64BrowsingPath: string;
     { Library | Win64: D6 Studio's own ([Environment], Win64Keys), for the builds through RAD Studio's dcc64; '' = the
       default (Win64Default), which follows RAD Studio. RAD Studio's key is only read }
     Win64Values: array[TWin64Option] of string;
@@ -478,7 +481,9 @@ begin
     for W := Low(TWin64Option) to High(TWin64Option) do AddOptions(Result, [OptStr(Win64Keys[W], Win64Values[W])]);
     AddOptions(Result, [OptStr('CppLibraryPath', CppLibraryPath), OptStr('CppIncludePath', CppIncludePath),
       OptStr('CppBplOutputDir', CppBplOutputDir), OptStr('CppDcpOutputDir', CppDcpOutputDir),
-      OptStr('CppBrowsingPath', CppBrowsingPath)]);
+      OptStr('CppBrowsingPath', CppBrowsingPath),
+      OptStr('CppWin64LibraryPath', CppWin64LibraryPath), OptStr('CppWin64IncludePath', CppWin64IncludePath),
+      OptStr('CppWin64BrowsingPath', CppWin64BrowsingPath)]);
     for C := Low(TOIColor) to High(TOIColor) do
       AddOptions(Result, [OptColor('OIColor' + IntToStr(Ord(C)), OIColors[C])]);
     AddOptions(Result, [
@@ -580,6 +585,9 @@ begin
   CppBplOutputDir := '$(BCB)\Projects\Bpl';
   CppDcpOutputDir := '$(BCB)\Projects\Lib';
   CppBrowsingPath := '$(BCB)\source\vcl;$(BCB)\source\Internet;$(BCB)\source\clx';
+  CppWin64LibraryPath := '';
+  CppWin64IncludePath := '';
+  CppWin64BrowsingPath := '';
   for W := Low(TWin64Option) to High(TWin64Option) do Win64Values[W] := '';
   { Explorer: Delphi 7's defaults }
   ExAutoShow := True;

@@ -141,6 +141,16 @@ type
     bCppDcp: TButton;
     ecCppBrowsing: TComboBox;
     bCppBrowsing: TButton;
+    gbCppWin64: TGroupBox;
+    lbCppW64Library: TLabel;
+    lbCppW64Include: TLabel;
+    lbCppW64Browsing: TLabel;
+    ecCppW64Library: TComboBox;
+    bCppW64Library: TButton;
+    ecCppW64Include: TComboBox;
+    bCppW64Include: TButton;
+    ecCppW64Browsing: TComboBox;
+    bCppW64Browsing: TButton;
     tsLibrary: TTabSheet;
     gbGeneral: TGroupBox;
     lbLabel3: TLabel;
@@ -254,6 +264,10 @@ type
     aListCppLibrary: TAction;
     aListCppInclude: TAction;
     aListCppBrowsing: TAction;
+    { the C++ Library | Win64 (RAD Studio) page }
+    aListCppW64Library: TAction;
+    aListCppW64Include: TAction;
+    aListCppW64Browsing: TAction;
     aListBrowsing: TAction;
     aDirBpl: TAction;
     aDirDcp: TAction;
@@ -410,6 +424,9 @@ begin
   PathBox(ecCppBpl, True);
   PathBox(ecCppDcp, True);
   PathListBox(ecCppBrowsing, '');
+  PathListBox(ecCppW64Library, '');
+  PathListBox(ecCppW64Include, '');
+  PathListBox(ecCppW64Browsing, '');
   PathListBox(ecLibraryPath, '');
   PathListBox(ecBrowsing, '');
   PathListBox(ecWin64Library, '');
@@ -548,6 +565,14 @@ begin
   ecCppBpl.Text := E.CppBplOutputDir;
   ecCppDcp.Text := E.CppDcpOutputDir;
   ecCppBrowsing.Text := E.CppBrowsingPath;
+  { C++ Library | Win64: shown while a RAD Studio with bcc64 is there; '' = RAD Studio's own }
+  gbCppWin64.Visible := RadStudioRoot <> '';
+  LoadHistory(Settings, 'hlCppW64LibraryPath', ecCppW64Library.Items);
+  LoadHistory(Settings, 'hlCppW64IncludePath', ecCppW64Include.Items);
+  LoadHistory(Settings, 'hlCppW64BrowsingPath', ecCppW64Browsing.Items);
+  ecCppW64Library.Text := E.CppWin64LibraryPath;
+  ecCppW64Include.Text := E.CppWin64IncludePath;
+  ecCppW64Browsing.Text := E.CppWin64BrowsingPath;
   { Library }
   LoadHistory(Settings, 'hlLibraryPath', ecLibraryPath.Items);
   LoadHistory(Settings, 'hlDPLOutput', ecDLLOutput.Items);
@@ -693,6 +718,12 @@ begin
   E.CppBplOutputDir := Trim(ecCppBpl.Text);
   E.CppDcpOutputDir := Trim(ecCppDcp.Text);
   E.CppBrowsingPath := Trim(ecCppBrowsing.Text);
+  E.CppWin64LibraryPath := Trim(ecCppW64Library.Text);
+  E.CppWin64IncludePath := Trim(ecCppW64Include.Text);
+  E.CppWin64BrowsingPath := Trim(ecCppW64Browsing.Text);
+  AddHistory(Settings, 'hlCppW64LibraryPath', E.CppWin64LibraryPath);
+  AddHistory(Settings, 'hlCppW64IncludePath', E.CppWin64IncludePath);
+  AddHistory(Settings, 'hlCppW64BrowsingPath', E.CppWin64BrowsingPath);
   AddHistory(Settings, 'hlCppLibraryPath', E.CppLibraryPath);
   AddHistory(Settings, 'hlCppIncludePath', E.CppIncludePath);
   AddHistory(Settings, 'hlCppBplOutput', E.CppBplOutputDir);
@@ -872,6 +903,9 @@ begin
   if Sender = aListCppLibrary then EditPathListText(ecCppLibrary, 'Directories', True, '')
   else if Sender = aListCppInclude then EditPathListText(ecCppInclude, 'Directories', True, '')
   else if Sender = aListCppBrowsing then EditPathListText(ecCppBrowsing, 'Directories', True, '')
+  else if Sender = aListCppW64Library then EditPathListText(ecCppW64Library, 'Directories', True, '', ExpandRadMacros)
+  else if Sender = aListCppW64Include then EditPathListText(ecCppW64Include, 'Directories', True, '', ExpandRadMacros)
+  else if Sender = aListCppW64Browsing then EditPathListText(ecCppW64Browsing, 'Directories', True, '', ExpandRadMacros)
   else if Sender = aListLibrary then EditPathListText(ecLibraryPath, 'Directories', True, '')
   else if Sender = aListWin64Library then EditPathListText(ecWin64Library, 'Directories', True, '', ExpandRadMacros)
   else if Sender = aListWin64Scopes then EditPathListText(ecWin64Scopes, 'Unit scope names', False, '')

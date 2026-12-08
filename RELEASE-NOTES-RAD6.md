@@ -7,6 +7,14 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.9.0.4] - 2026-12-08
+
+### Fixed
+
+- **Chinese, Japanese and Korean folders**: the modernized `SysUtils` keeps `LeadBytes` empty in UTF-8
+  mode, so `ExtractFileName`, `ExtractFilePath` and every walker of `ByteType` no longer split a CJK path
+  at the wrong byte. Saving a project into such a folder saves it there, and opening a project from one
+  works. (The 1.9.0.3 fix covered only the project's name.)
 ## [1.9.0.3] - 2026-12-08
 
 ### Fixed
@@ -631,4 +639,5 @@ RTL/VCL.
   debugger.
 - The optional D6 Studio AI assistant, Git expert and Windows 11 components are in the shared
   sources but are not installed by this setup.
+
 

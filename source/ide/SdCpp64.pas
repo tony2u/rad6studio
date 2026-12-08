@@ -243,7 +243,7 @@ begin
   end;
   Brcc := RadRoot + 'bin\brcc32.exe';
   Alias := ShortPathOf(HeaderAliases(RadRoot, Ver));
-  OutDir := ShortPathOf(IncludeTrailingPathDelimiter(P.Dir + PlatformNames[spWin64]));
+  OutDir := IncludeTrailingPathDelimiter(ShortPathOf(IncludeTrailingPathDelimiter(P.Dir + PlatformNames[spWin64])));
   ForceDirectories(OutDir);
   P.MakeOutputDirs;
 
@@ -251,7 +251,10 @@ begin
   Res := '';
   for I := 0 to P.ResScriptCount - 1 do
     if FileExists(P.ResScripts[I].ResFileName) then
-      Res := Res + ' ' + Quote(P.ResScripts[I].ResFileName);
+      begin
+        CopyFile(PChar(P.ResScripts[I].ResFileName), PChar(OutDir + ExtractFileName(P.ResScripts[I].ResFileName)), False);
+        Res := Res + ' ' + ExtractFileName(P.ResScripts[I].ResFileName);
+      end;
 
   { the forms: TFORM1 RCDATA "Unit1.dfm" -> Unit1.res; the .dfm beside the unit counts even
     when the .bpr names no form for it (ilink64 takes no .dfm) }
@@ -278,7 +281,7 @@ begin
       Message(c64Error, Dfm, 0, 0, 'the form''s resource could not be compiled: ' + OutDir + Name + '.res');
       Exit;
     end;
-    Res := Res + ' ' + Quote(OutDir + Name + '.res');
+    Res := Res + ' ' + Name + '.res';
   end;
 
   { the includes: the project's folder, the aliases, and the C++ Library | Win64 page's }
@@ -307,7 +310,7 @@ begin
     Name := ChangeFileExt(ExtractFileName(U.FileName), '');
     Cmd := Quote(Bcc) + ' -c -tWM' + S + ' -o ' + Quote(OutDir + Name + '.obj') + ' ' + Quote(ShortPathOf(U.FileName));
     if Run(Cmd, OutDir) <> 0 then Exit;
-    Objs := Objs + ' ' + Quote(OutDir + Name + '.obj');
+    Objs := Objs + ' ' + Name + '.obj';
   end;
 
   { the libraries: the C++ Library | Win64 page's folders and RAD Studio's, and the packages the
@@ -375,7 +378,7 @@ begin
     LibDirs.Free;
   end;
 
-  Cmd := Quote(Bcc) + ' -tWM -o ' + Quote(ShortPathOf(P.ExeName)) + ' ' + Objs + Res + Libs;
+  Cmd := Quote(Bcc) + ' -tWM -o ' + Quote(ExtractFileName(P.ExeName)) + ' ' + Objs + Res + Libs;
   if Run(Cmd, OutDir) <> 0 then Exit;
   Result := FileExists(P.ExeName);
   if not Result then
@@ -383,5 +386,6 @@ begin
 end;
 
 end.
+
 
 

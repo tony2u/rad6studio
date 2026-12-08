@@ -151,6 +151,7 @@ var
   Code: Cardinal;
   I, J, P2: Integer;
   HasCppRt: Boolean;
+  Forms: Integer;
   U: TProjectUnit;
   L, LibNames, LibDirs: TStringList;
   R: TSearchRec;
@@ -285,12 +286,16 @@ begin
     Res := Res + ' ' + Name + '.res';
   end;
 
-  { the .dfm files the units did not name: a project whose .bpr lists no form still has them }
+  { the .dfm files of the project: a project whose .bpr lists no form still has them; each is
+    copied into the Win64 folder too - ilink64 asks for the .dfm a unit's .obj names }
+  Forms := 0;
   if FindFirst(P.Dir + '*.dfm', faAnyFile, R) = 0 then
   try
     repeat
       Dfm := P.Dir + R.Name;
       Name := ChangeFileExt(R.Name, '');
+      Inc(Forms);
+      CopyFile(PChar(Dfm), PChar(OutDir + R.Name), False);
       if Pos(LowerCase(' ' + Name + '.res'), LowerCase(Res)) > 0 then Continue;
       L := TStringList.Create;
       try
@@ -311,6 +316,8 @@ begin
   finally
     FindClose(R);
   end;
+  if Forms = 0 then
+    Message(c64Info, '', 0, 0, '[Hint] no .dfm file found in ' + P.Dir);
 
   { the includes: the project's folder, the aliases, and the C++ Library | Win64 page's }
   S := ' -I' + Quote(ShortPathOf(P.Dir)) + ' -I' + Quote(Alias);

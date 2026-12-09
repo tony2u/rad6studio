@@ -7,6 +7,21 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.9.2.3] - 2026-12-09
+
+### Fixed
+
+- **Project Options | Version Info reaches the built program again**: the IDE wrote the project's
+  `.res` with the version information when a Delphi project was compiled, but a C++Builder project
+  was built through another path that did not - so the `.exe` had no version resource, however the
+  options said. The C++Builder build now writes the icon and the version information into the
+  project's `.res` before `bpr2mak` and `make` link it (and raises the build number first when
+  *Auto-increment build number* is on), as Delphi's build does.
+- **Tools | Configure Tools passes the header's name** while a C++Builder unit's header is shown
+  (`Unit1.h`, its tab): `$EDNAME` was the page's unit file (`Unit1.cpp`), and `$ROW`, `$COL` and
+  `$CURTOKEN` were empty because only the unit's code view counted. The macros now come from the
+  header - its file, its caret and its word - as C++Builder's IDE gives them.
+
 ## [1.9.2.2] - 2026-12-09
 
 ### Added

@@ -11309,12 +11309,27 @@ begin
   end;
   if P <> nil then
   begin
-    Put('$EDNAME', P.FileName);
-    if P.CodeView then
+{$IFDEF RAD6}
+    { a C++Builder unit's header, shown in the code slot: the file, the position and the word are
+      the header's while it is the one shown, as C++Builder's IDE gives them }
+    if P.IsCpp and P.HeaderView then
     begin
-      Put('$ROW', IntToStr(P.Editor.CaretLine + 1));
-      Put('$COL', IntToStr(P.Editor.CaretCol + 1));
-      Put('$CURTOKEN', P.WordAtCaret);
+      Put('$EDNAME', P.HeaderFile);
+      Put('$ROW', IntToStr(P.HeaderEditor.CaretLine + 1));
+      Put('$COL', IntToStr(P.HeaderEditor.CaretCol + 1));
+      Put('$CURTOKEN', EditorToAnsi(P.HeaderEditor.WordAt(P.HeaderEditor.CaretPos, A, B),
+        P.HeaderEditor.Encoding));
+    end
+    else
+{$ENDIF}
+    begin
+      Put('$EDNAME', P.FileName);
+      if P.CodeView then
+      begin
+        Put('$ROW', IntToStr(P.Editor.CaretLine + 1));
+        Put('$COL', IntToStr(P.Editor.CaretCol + 1));
+        Put('$CURTOKEN', P.WordAtCaret);
+      end;
     end;
   end;
   Put('$EDNAME', '');
@@ -16128,6 +16143,17 @@ begin
   if EnvOptions.AutosaveEditor then SaveAllPages;
   { the packages the included headers' classes come from, as C++Builder's IDE adds them }
   SyncCppPackages(P);
+  { the icon and the version information Project Options gave and the project has not saved yet, as
+    C++Builder writes them at a compile: the project's .res, which the linker takes - the build
+    number goes up first when AutoIncBuild is set, as Delphi 6's does }
+  try
+    P.WriteResChanges;
+    UpdateVersionInfo(P, True);
+  except
+    on E: Exception do
+      AddMessage(Format('[Warning] %s: the version information is not in %s (%s)',
+        [ExtractFileName(P.FileName), ExtractFileName(ChangeFileExt(P.FileName, '.res')), E.Message]), nil);
+  end;
   { the project's resource scripts: their .res beside the .rc, compiled by
     brcc32 first (the linker takes RESFILES) }
   if P.ResScriptCount > 0 then

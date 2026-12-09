@@ -47,11 +47,25 @@ RestartApplications=no
 [Files]
 ; the IDE: Bin, and the documents Setup installs beside it
 #include "payload-files-bcb6.iss"
+; the AI assistant and Git, the same experts D6 Studio's Setup installs into
+; Delphi 6: C++Builder 6's IDE loads them as its design packages
+Source: "payload-bcb6\Projects\Bpl\AiHarness.bpl"; DestDir: "{app}\Projects\Bpl"; Flags: ignoreversion; Tasks: aiharness
+Source: "payload-bcb6\Projects\Bpl\GitExpert.bpl"; DestDir: "{app}\Projects\Bpl"; Flags: ignoreversion; Tasks: gitexpert
 ; the patch and its applier stay under {app}\RAD6Studio: Setup applies them at
 ; the end of the installation and they put C++Builder 6's own files back at
 ; uninstall
 Source: "payload-bcb6\patch\*"; DestDir: "{app}\RAD6Studio\Patch"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "payload-bcb6\Apply-PatchBCB6.ps1"; DestDir: "{app}\RAD6Studio"; Flags: ignoreversion
+
+[Tasks]
+Name: "aiharness"; Description: "&AI assistant, an expert of the IDE (View > AI Assistant)"; GroupDescription: "Components:"
+Name: "gitexpert"; Description: "&Git, an expert of the IDE (View > Git, View > Git History)"; GroupDescription: "Components:"
+
+[Registry]
+; as Delphi 6's installed packages: both C++Builder 6's IDE and RAD Studio load
+; the design packages of this list (Components | Install Packages)
+Root: HKCU; Subkey: "Software\Borland\C++Builder\6.0\Known Packages"; ValueType: string; ValueName: "{app}\Projects\Bpl\AiHarness.bpl"; ValueData: "AI Harness"; Tasks: aiharness; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Borland\C++Builder\6.0\Known Packages"; ValueType: string; ValueName: "{app}\Projects\Bpl\GitExpert.bpl"; ValueData: "Git"; Tasks: gitexpert; Flags: uninsdeletevalue
 
 [InstallDelete]
 ; the desktop shortcut of RAD6 Studio (the name before the rename), so an

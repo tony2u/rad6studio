@@ -15,6 +15,10 @@ name carries.
   drawn in the code editor's font, changes allowed or denied under their lines, code blocks with Copy
   and Insert at Cursor, a composer for the mode, model and effort, questions answered with a click, a
   task list for longer work, and sub-agents that work on tasks at the same time.
+- **The AI Assistant and Git, installed for RAD Studio too**: Setup installs `AiHarness.bpl` and
+  `GitExpert.bpl` into C++Builder 6's `Projects\Bpl` and registers them as its design packages, so
+  RAD Studio's View menu has *AI Assistant*, *Git* and *Git History*; uninstalling takes them out
+  again. (D6 Studio's Setup installs the same experts into Delphi 6.)
 
 ### Changed
 

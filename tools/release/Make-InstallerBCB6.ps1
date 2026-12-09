@@ -81,6 +81,15 @@ foreach ($d in @(
   if (Test-Path -LiteralPath $f) { CopyTo $f $bin $d[1] }
 }
 
+# the experts D6 Studio's Setup installs into Delphi 6: RAD Studio loads them
+# as its design packages (View | AI Assistant, View | Git)
+$experts = Join-Path $payload 'Projects\Bpl'
+New-Item -ItemType Directory $experts -Force | Out-Null
+foreach ($e in 'source\experts\aiharness\AiHarness.bpl', 'source\experts\git\GitExpert.bpl') {
+  $f = Need (Join-Path $repo $e) (Split-Path $e -Leaf)
+  CopyTo $f.FullName $experts
+}
+
 # the patch (the payload of tools\pkg\Build-PatchBCB6.ps1) and its applier
 $patchSrc = Join-Path $repo 'patch\Update4'
 Need $patchSrc 'patch\Update4' | Out-Null

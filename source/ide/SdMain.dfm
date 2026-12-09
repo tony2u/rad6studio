@@ -14292,7 +14292,7 @@ object AppBuilder: TAppBuilder
     end
     object aFeatures: TAction
       Caption = 'RAD Studio in a &Nutshell'
-      Hint = 'Show what RAD Studio'#39's IDE has that Delphi 7'#39's IDE does not'
+      Hint = 'Show what RAD Studio'#39's IDE has that Delphi 6'#39's IDE does not'
       ImageIndex = 272
       OnExecute = ActTools
     end

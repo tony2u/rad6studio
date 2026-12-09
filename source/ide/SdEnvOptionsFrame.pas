@@ -4,12 +4,13 @@
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
+{     https://github.com/tony2u/rad6studio                   }
 {                                                          }
 {**********************************************************}
 
 unit SdEnvOptionsFrame;
 
-{ D6 Studio - Tools | Environment Options: Delphi 7's dialog, D6 Studio's additions on its pages
+{ D6 Studio - Tools | Environment Options: Delphi 6's dialog, D6 Studio's additions on its pages
   (Preferences: Auto close on successful compile under Show compiler progress, User interface -
   the UI font, the fixed-size font, the zoom key, the dialogs' background; Designer: Show form positioner,
   Snap lines) and its own pages Experts (SdExpertList), Components and Metrics. The values: SdEnvOptions, the form grid in
@@ -623,7 +624,7 @@ begin
   OverrideClick(nil);
   { Environment Variables }
   FVars.Fill(E.VarOverrides);
-  { Experts: Delphi 7's lists }
+  { Experts: Delphi 6's lists }
   FExperts.Fill;
   { Components }
   chkCompClassic.Checked := E.CompClassic;
@@ -1291,7 +1292,7 @@ end;
 
 { ---------------------------------------------------------------- Explorer: the categories }
 
-{ Delphi 7's list (TModuleExplorerPage): a row's check box makes the category a folder, its arrow
+{ Delphi 6's list (TModuleExplorerPage): a row's check box makes the category a folder, its arrow
   says whether the folder starts open (a click on it, Left or Right), a drag of its text moves it
   (the order of the folders); the four visibility categories in bold }
 

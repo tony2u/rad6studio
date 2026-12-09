@@ -15,7 +15,7 @@ Delphi/C++Builder IDE.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-1.9.1.0-setup.exe`
+`RADStudio-1.9.2.0-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -360,6 +360,13 @@ regressions.
 - **Fixes** - the main window reopens on the monitor it was closed on, and *Debug | Inspect...* (Alt+F5)
   opens the Inspect dialog again.
 
+The same page has **DXTools**, `DXTools-<version>-setup.exe` (with its `.sha256`): the AI assistant, Git
+and the Windows 11 components without D6 Studio, for the IDEs you choose on its *Select IDEs* page -
+Delphi 6 with the modernized RTL/VCL of D6 Studio's patch (where D6 Studio itself is installed, its own
+setup installs them), and the 32-bit and 64-bit IDE of the RAD Studio version they were built with, which
+that page names; the W11Demo gallery comes with the components and builds with either. An IDE must have started once.
+Uninstalling takes the packages and library paths out again.
+
 ## What you get
 
 - **C++Builder 6 projects** - open and manage `.bpr` projects, add or remove C++ sources and
@@ -439,7 +446,7 @@ Build the C++Builder 6 patch payload and the setup:
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` (the IDE from `work\p2\ide`
 and `cb6build.exe` from `work\cb6build`) and compiles `installer\RAD6Studio.iss`, producing
-`dist\RADStudio-1.9.1.0-setup.exe`.
+`dist\RADStudio-1.9.2.0-setup.exe`.
 
 ## This repository
 
@@ -448,7 +455,7 @@ and `cb6build.exe` from `work\cb6build`) and compiles `installer\RAD6Studio.iss`
   `source\designer`, `source\codeinsight` and `source\debugger` hold its parts. `source\runtime`
   holds the exception-report units, `source\testing` the DUnit test runner, `source\remote` the
   remote-debugger agent, and `source\help` the WinHelp sources.
-- `tools\merge\` - merges the Delphi 7/Delphi 6 RTL and VCL sources used by the modernization.
+- `tools\merge\` - merges the Delphi 6/Delphi 6 RTL and VCL sources used by the modernization.
 - `tools\pkg\` - builds the modernized packages, units, headers, patch payload and the patch
   applier (`Apply-PatchBCB6.ps1`).
 - `tools\port\` - builds the IDE with C++Builder 6 (`Build-IdeBCB6.ps1`), the command-line build

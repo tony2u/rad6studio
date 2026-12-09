@@ -4,15 +4,16 @@
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
+{     https://github.com/tony2u/rad6studio                   }
 {                                                          }
 {**********************************************************}
 
 unit SdEnvOptions;
 
-{ D6 Studio - the values of Tools | Environment Options (Delphi 7's pages) and
+{ D6 Studio - the values of Tools | Environment Options (Delphi 6's pages) and
   where they are kept ([Environment] ... in D6Studio.ini). The parts of the IDE read them here.
   The grid of the form designer stays in DesignEnv (SdFormDesigner), "Show compiler progress"
-  in SdSettings. The library folders and the environment variables are Delphi 7's own,
+  in SdSettings. The library folders and the environment variables are Delphi 6's own,
   read from and written to its registry key (SdDelphiDir.ReadDelphiValue): both IDEs share them. }
 
 interface
@@ -32,7 +33,7 @@ type
   TOIColor = (ocBackground, ocGutter, ocCategory, ocName, ocValue, ocNonDefault, ocReference,
     ocReadOnly);
 
-  { the categories of Environment Options | Explorer, Delphi 7's (its key Code Explorer: <Key>Visible
+  { the categories of Environment Options | Explorer, Delphi 6's (its key Code Explorer: <Key>Visible
     - a folder -, <Key>Expand - the folder starts open -, CategorySort - their order). The last four
     are the Browser's }
   TExpCategory = (ecPrivate, ecProtected, ecPublic, ecPublished, ecFields, ecProperties, ecMethods,
@@ -46,8 +47,8 @@ type
 
   TSdEnvOptions = class
   private
-    { the library's folders and the variables as they were read from Delphi 7's key: Save writes
-      only what changed here, so what Delphi 7's IDE or an installer changed meanwhile stays }
+    { the library's folders and the variables as they were read from Delphi 6's key: Save writes
+      only what changed here, so what Delphi 6's IDE or an installer changed meanwhile stays }
     FLibraryAsRead: TStringList;
     FVarsAsRead: string;
   public
@@ -68,7 +69,7 @@ type
     OIShowReadOnly, OIBoldNonDefault, OIRefExpand, OIRefOnEvents: Boolean;
     OIColors: array[TOIColor] of TColor;
     OISpeedSetting: Integer;
-    { Library: Delphi 7's, shared (its key's Library) }
+    { Library: Delphi 6's, shared (its key's Library) }
     LibraryPath, BplOutputDir, DcpOutputDir, BrowsingPath: string;
     { C++ Library: RAD Studio's own ([Environment]): the C++Builder compiler's,
       linker's and packager's folders, after each C++ project's own paths, and the
@@ -90,7 +91,7 @@ type
     TLSafeCall: Integer;
     TLIgnoreFlags: Boolean;
     TLFlags: array[0..3] of Boolean;    // Predefined, Restricted, Hidden, Can Create
-    { Environment Variables: the user's overrides (Name=Value) - Delphi 7's, shared (its key's
+    { Environment Variables: the user's overrides (Name=Value) - Delphi 6's, shared (its key's
       Environment Variables) }
     VarOverrides: TStringList;
     { Components (D6 Studio's view of the palette; kept in [Components] as before) }
@@ -129,7 +130,7 @@ const
     'Win64DcpOutputDir');
   OIColorNames: array[TOIColor] of string = ('Background', 'Gutter', 'Category', 'Property name',
     'Value', 'Non-default value', 'Reference', 'Read-only property');
-  { the Object Inspector colours of Delphi 7 (Default colors and settings) }
+  { the Object Inspector colours of Delphi 6 (Default colors and settings) }
   DefaultOIColors: array[TOIColor] of TColor = (clBtnFace, clBtnFace, clMaroon, clBtnText,
     clNavy, clNavy, clMaroon, clGrayText);
   { the categories' keys (Delphi's: CategorySort, <Key>Visible, <Key>Expand) }
@@ -146,7 +147,7 @@ const
     'Variables/Constants', 'Uses', 'Virtuals', 'Statics', 'Inherited', 'Introduced');
   { the rows in bold: their folders come first where an item could go into two }
   ExpBoldCategories = [ecPrivate, ecProtected, ecPublic, ecPublished];
-  { Delphi 7's defaults: every category a folder but Classes (and three of the Browser's), every
+  { Delphi 6's defaults: every category a folder but Classes (and three of the Browser's), every
     folder closed (but three of the Browser's) }
   DefaultExpVisible: array[TExpCategory] of Boolean = (True, True, True, True, True, True, True,
     False, True, True, True, True, True, False, False, True, False);
@@ -202,7 +203,7 @@ const
   Sec = 'Environment';
   CompSec = 'Components';
   MetricSec = 'Metrics';
-  { the subkeys of Delphi 7's key D6 Studio shares: the library's folders, the user's variables }
+  { the subkeys of Delphi 6's key D6 Studio shares: the library's folders, the user's variables }
   LibrarySec = 'Library';
   VariablesSec = 'Environment Variables';
   { RAD Studio's subkey of its Win64 library }
@@ -291,7 +292,7 @@ var
 begin
   L := TStringList.Create;
   try
-    { split at ';' only (DelimitedText of Delphi 7 also splits at blanks: "Program Files") }
+    { split at ';' only (DelimitedText of Delphi 6 also splits at blanks: "Program Files") }
     L.Text := StringReplace(ExpandPathMacros(Paths), ';', #13#10, [rfReplaceAll]);
     for I := 0 to L.Count - 1 do
     begin
@@ -427,7 +428,7 @@ begin
   inherited;
 end;
 
-{ the library's folders under their names in Delphi 7's key (Library) }
+{ the library's folders under their names in Delphi 6's key (Library) }
 function LibraryTable(E: TSdEnvOptions): TSdOptions;
 begin
   Result := nil;
@@ -552,7 +553,7 @@ begin
   RunTestsOnSave := False;
   NewProjectConfigs := False;
   ShowCompilerProgress := True;
-  { Delphi 7's dialog waits for OK after Compile, Build and Syntax Check }
+  { Delphi 6's dialog waits for OK after Compile, Build and Syntax Check }
   AutoCloseCompilerProgress := False;
   RepositoryDir := '';
   CheckForUpdates := True;
@@ -572,7 +573,7 @@ begin
   OIRefOnEvents := True;
   for C := Low(TOIColor) to High(TOIColor) do OIColors[C] := DefaultOIColors[C];
   OISpeedSetting := 1;
-  { the library: Delphi 7's defaults, for a Delphi 7 whose key has none }
+  { the library: Delphi 6's defaults, for a Delphi 6 whose key has none }
   LibraryPath := '$(DELPHI)\Lib;$(DELPHI)\Bin;$(DELPHI)\Imports;$(DELPHI)\Projects\Bpl';
   BplOutputDir := '$(DELPHI)\Projects\Bpl';
   DcpOutputDir := '$(DELPHI)\Projects\Bpl';
@@ -602,13 +603,13 @@ begin
     '$(BDS)\source\indy\implementation;$(BDS)\source\indyimpl;$(BDS)\source\LiveTile;$(BDS)\source\Property Editors\Indy10;$(BDS)\source\soap\wsdlimporter;$(BDS)\source\Visualizers;$(BDS)\source\xtab;' +
     '$(BDS)\source\DUnit\Contrib\XMLReporting;$(BDS)\source\DUnit\Contrib\XPGen';
   for W := Low(TWin64Option) to High(TWin64Option) do Win64Values[W] := '';
-  { Explorer: Delphi 7's defaults }
+  { Explorer: Delphi 6's defaults }
   ExAutoShow := True;
   ExHighlightIncomplete := True;
   ExShowSyntax := False;
   ExSortAlpha := True;
   ExFinishProperties := False;
-  ExSyncEditor := False;              // Delphi 7's explorer follows nothing
+  ExSyncEditor := False;              // Delphi 6's explorer follows nothing
   ExBrowserView := 0;
   ExBrowserScope := 0;
   ExCategorySort := DefaultExpCategorySort;
@@ -639,7 +640,7 @@ begin
   ReadOptions(MetricTable(Self), Settings, MetricSec, []);
   for M := Low(TMetricId) to High(TMetricId) do
     ReadMetricSetting(Settings.ReadString(MetricSec, MetricDefs[M].Id, ''), Metrics[M]);
-  { the library and the variables: Delphi 7's }
+  { the library and the variables: Delphi 6's }
   T := LibraryTable(Self);
   FLibraryAsRead.Clear;
   for I := 0 to High(T) do
@@ -667,7 +668,7 @@ begin
   WriteOptions(MetricTable(Self), Settings, MetricSec);
   for M := Low(TMetricId) to High(TMetricId) do
     Settings.WriteString(MetricSec, MetricDefs[M].Id, MetricSettingText(Metrics[M]));
-  { the library and the variables into Delphi 7's key: what changed here only }
+  { the library and the variables into Delphi 6's key: what changed here only }
   T := LibraryTable(Self);
   for I := 0 to High(T) do
     if PString(T[I].Value)^ <> FLibraryAsRead.Values[T[I].Key] then
@@ -834,7 +835,7 @@ begin
   end;
 end;
 
-{ Library's package folder with the subfolder Win64 (Delphi 7's Projects\Bpl when it has none) }
+{ Library's package folder with the subfolder Win64 (Delphi 6's Projects\Bpl when it has none) }
 function PlatformSubDir(const Dir: string): string;
 begin
   Result := Dir;

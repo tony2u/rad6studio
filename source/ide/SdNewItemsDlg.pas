@@ -4,12 +4,13 @@
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
+{     https://github.com/tony2u/rad6studio                   }
 {                                                          }
 {**********************************************************}
 
 unit SdNewItemsDlg;
 
-{ D6 Studio - Delphi 7's New Items, File | New | Other: the
+{ D6 Studio - Delphi 6's New Items, File | New | Other: the
   page New with the wizards and the pages of Delphi's Object Repository (Delphi32.dro: forms,
   dialogs, projects, data modules); and the
   page of the open project with its forms; Copy / Inherit / Use for a form of the repository,
@@ -128,7 +129,7 @@ const
     (N: 'C++ Unit'; K: nkCppUnit; I: iiUnit));
 {$ENDIF}
 
-  { the wizards of Delphi 7's own packages, by name: D6 Studio's icon in place of the package's glyph
+  { the wizards of Delphi 6's own packages, by name: D6 Studio's icon in place of the package's glyph
     (any other: iiWizard) }
   DelphiWizards: array[0..3] of record N: string; I: TSdIcon end = (
     (N: 'Service'; I: iiService),
@@ -136,7 +137,7 @@ const
     (N: 'Web Server Application'; I: iiWebServerApp),
     (N: 'XML Data Binding'; I: iiXmlBinding));
 
-{ the icon for a wizard of one of Delphi 7's own packages (its code in a package of Delphi's Bin - a
+{ the icon for a wizard of one of Delphi 6's own packages (its code in a package of Delphi's Bin - a
   Delphi 1-3 expert's that D6 Studio wraps too); False for any other wizard, which keeps its glyph }
 function DelphiWizardIcon(const W: IOTARepositoryWizard; const Name: string; var Icon: TSdIcon): Boolean;
 var
@@ -218,8 +219,8 @@ begin
       Items.Add(It);
     end;
     { the experts' repository wizards (Delphi 1-3's form and project experts among them): on
-      their page - none: Wizards, as in Delphi 7; New: after Delphi's items there -, without an
-      icon of their own the form's; those of Delphi 7's own packages with D6 Studio's icons }
+      their page - none: Wizards, as in Delphi 6; New: after Delphi's items there -, without an
+      icon of their own the form's; those of Delphi 6's own packages with D6 Studio's icons }
     AtNew := 0;
     while (AtNew < Items.Count) and
       ((TNewItem(Items[AtNew]).Page = NewPage)
@@ -292,7 +293,7 @@ begin
   if xPanel1.Height < RCopy.Top + RCopy.Height then xPanel1.Height := RCopy.Top + RCopy.Height;
   FItems := TList.Create;
   FIcons := TImageList.CreateSize(32, 32);
-  { 32-bit images: the icons have alpha (Delphi 7's TImageList has no ColorDepth) }
+  { 32-bit images: the icons have alpha (Delphi 6's TImageList has no ColorDepth) }
   FIcons.Handle := ImageList_Create(32, 32, ILC_COLOR32 or ILC_MASK, 0, 16);
   ItemList.LargeImages := FIcons;
 end;

@@ -1,15 +1,16 @@
 {**********************************************************}
 {                                                          }
-{     D7 Studio                                            }
+{     D6 Studio                                            }
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
+{     https://github.com/tony2u/rad6studio                   }
 {                                                          }
 {**********************************************************}
 
 unit SdEncTools;
 
-{ D7 Studio - Edit and Continue's work for the main window, Run | Apply Code Changes: the debugged project built
+{ D6 Studio - Edit and Continue's work for the main window, Run | Apply Code Changes: the debugged project built
   again from the editor's text into a folder of its own - the shadow build (TAppBuilder.CompileNow with ShadowDir:
   Run's debug information and a detailed map, every unit compiled; the project's program and units untouched) -, the
   routines it changed written into the program the debugger holds (TDebugger.ApplyCodeChanges, SdDbgPatch), what was
@@ -62,7 +63,7 @@ type
       A package or DLL of the group with Reserve room for Edit and Continue whose module has no room is finished as its
       own compile does (its TD32 information and map kept apart), or compiled again when it has no TD32 information }
     procedure ProgramCompiled(P: TSdProject);
-    { where the shadow builds of project P go: a folder of D7 Studio's data per project }
+    { where the shadow builds of project P go: a folder of D6 Studio's data per project }
     function ShadowFolder(P: TSdProject): string;
     { while a shadow build compiles: its folder; '' otherwise }
     property ShadowDir: string read FShadowDir;

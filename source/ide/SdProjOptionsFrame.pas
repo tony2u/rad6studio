@@ -4,12 +4,13 @@
 {                                                          }
 {     Copyright (c) 2026 iznoguuud                         }
 {     Licensed under the MIT License: see LICENSE.txt      }
+{     https://github.com/tony2u/rad6studio                   }
 {                                                          }
 {**********************************************************}
 
 unit SdProjOptionsFrame;
 
-{ D6 Studio - Project | Options: Delphi 7's dialog:
+{ D6 Studio - Project | Options: Delphi 6's dialog:
   Forms, Application, Compiler, Compiler Messages, Linker,
   Directories/Conditionals, Build Events, Version Info, Packages, and Default. The options live in the .dof
   with Delphi's keys (D6 Studio's own ones in its section); the Forms page and the title and help
@@ -1000,7 +1001,7 @@ begin
     { a C++Builder project is not the default options even though its .bpr is no Pascal source }
     if not P.IsDefaults then FTitle := 'Project Options for ' + ExtractFileName(P.ExeName)
     else FTitle := 'Default Project Options';
-    { the default options are what Default makes of a project's: checked and greyed, as Delphi 7 shows them }
+    { the default options are what Default makes of a project's: checked and greyed, as Delphi 6 shows them }
     chkDefault.Checked := not HasSource;
     chkDefault.Enabled := HasSource;
     { the Compiler, Compiler Messages, Linker, Directories/Conditionals and Build Events pages are the

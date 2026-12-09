@@ -9,16 +9,16 @@
 
 unit SdOtaD7;
 
-{ D6 Studio - Delphi 7's code-insight interfaces of the Open Tools API.
+{ D6 Studio - Delphi 6's code-insight interfaces of the Open Tools API.
 
-  Delphi 7's ToolsAPI.pas declares IOTACodeInsightManager and the types and
+  Delphi 6's ToolsAPI.pas declares IOTACodeInsightManager and the types and
   interfaces around it; Delphi 6's does not, and Delphi 6's designide.dll knows
   nothing of them. D6 Studio's own code completion is written against them
   (SdOtaCodeInsight, SdCompletion, SdEditorPage), so they are declared here for
   the IDE's own use: an expert package compiled against Delphi 6's ToolsAPI
   cannot see them or implement them.
 
-  The declarations below are Delphi 7's, unchanged (ToolsAPI.pas, 2002). }
+  The declarations below are Delphi 6's, unchanged (ToolsAPI.pas, 2002). }
 
 interface
 
@@ -27,13 +27,13 @@ uses
 
 type
 {$IFDEF RAD6}
-  { C++Builder 6's Open Tools API is Delphi 6's with Delphi 7's code insight
+  { C++Builder 6's Open Tools API is Delphi 6's with Delphi 6's code insight
     interfaces: ToolsAPI.pas already declares IOTACodeInsightManager and the
-    types around it, the tools filter and the message groups, with Delphi 7's
-    GUIDs. The IDE's code is written against Delphi 7's names, so here they are
+    types around it, the tools filter and the message groups, with Delphi 6's
+    GUIDs. The IDE's code is written against Delphi 6's names, so here they are
     aliases of the ones the compiler and designide60.bpl already know - one
     type, not two that merely look alike (a class that implements the alias
-    then implements the interface designide queries). Delphi 7's extended
+    then implements the interface designide queries). Delphi 6's extended
     layers (SetQueryContext, FindFilter) are still this build's own. }
   TOTAInvokeType = ToolsAPI.TOTAInvokeType;
   TOTACodeInsightType = ToolsAPI.TOTACodeInsightType;
@@ -49,7 +49,7 @@ type
   IOTACodeInsightViewer = ToolsAPI.IOTACodeInsightViewer;
   INTACustomDrawCodeInsightViewer = ToolsAPI.INTACustomDrawCodeInsightViewer;
 
-  { Delphi 7's IOTACodeInsightServices60: C++Builder 6 calls the same
+  { Delphi 6's IOTACodeInsightServices60: C++Builder 6 calls the same
     interface (same IID) IOTACodeInsightServices }
   IOTACodeInsightServices60 = ToolsAPI.IOTACodeInsightServices;
 
@@ -60,7 +60,7 @@ type
   end;
 
   IOTAToolsFilterNotifier = ToolsAPI.IOTAToolsFilterNotifier;
-  { Delphi 7's IOTAToolsFilter60: C++Builder 6's IOTAToolsFilter }
+  { Delphi 6's IOTAToolsFilter60: C++Builder 6's IOTAToolsFilter }
   IOTAToolsFilter60 = ToolsAPI.IOTAToolsFilter;
 
   IOTAToolsFilter = interface(IOTAToolsFilter60)
@@ -71,7 +71,7 @@ type
   IOTAMessageGroup = ToolsAPI.IOTAMessageGroup;
   IOTAMessageNotifier = ToolsAPI.IOTAMessageNotifier;
 
-  { Delphi 7's kinds of compiler message (IOTAMessageServices.AddCompilerMessage);
+  { Delphi 6's kinds of compiler message (IOTAMessageServices.AddCompilerMessage);
     C++Builder 6's message services have no compiler messages, the IDE's own
     build filter adds them. }
   TOTAMessageKind = (otamkHint, otamkWarn, otamkError, otamkFatal, otamkInfo);
@@ -427,7 +427,7 @@ type
       const CodeInsightManager: IOTACodeInsightManager);
   end;
 
-  { Delphi 7's tools filter: an expert registers an IOTAToolsFilterNotifier and is offered
+  { Delphi 6's tools filter: an expert registers an IOTAToolsFilterNotifier and is offered
     the compiler's output (SdOtaToolsFilter). Delphi 6's Open Tools API has none, so this
     build keeps the list for itself: no expert can see it. }
   IOTAToolsFilterNotifier = interface(IOTANotifier)
@@ -448,9 +448,8 @@ type
     function FindFilter(const Name: string): IUnknown;
   end;
 
-  { Delphi 7's message groups (IOTAMessageServices60): the Messages view shows a
-    tab per group. Delphi 6's IOTAMessageServices has no groups - it is Delphi
-    7's IOTAMessageServices50 -, so the IDE keeps the groups for its own message
+  { Delphi 6's message groups (IOTAMessageServices60): the Messages view shows a
+    tab per group. Delphi 6's IOTAMessageServices has no groups - it is Delphi$16's IOTAMessageServices50 -, so the IDE keeps the groups for its own message
     view and offers a D6 expert the D6 interface. }
   IOTAMessageGroup = interface(IUnknown)
     ['{233F4508-6022-4DDF-B6D3-D2108BAF80DB}']
@@ -464,7 +463,7 @@ type
     procedure MessageGroupDeleted(const Group: IOTAMessageGroup);
   end;
 
-  { Delphi 7's kinds of compiler message (IOTAMessageServices.AddCompilerMessage).
+  { Delphi 6's kinds of compiler message (IOTAMessageServices.AddCompilerMessage).
     Delphi 6 has no compiler messages in its message services; the IDE's own
     build filter adds them. }
   TOTAMessageKind = (otamkHint, otamkWarn, otamkError, otamkFatal, otamkInfo);

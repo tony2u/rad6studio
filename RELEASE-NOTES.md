@@ -198,7 +198,7 @@ D6 Studio builds, runs, debugs, profiles and tests 64-bit programs, using an ins
 ### Changed
 
 - **IDE**
-  - *Project ▸ Options* without an open project opens *Default Project Options*, as in Delphi 7: the Compiler,
+  - *Project ▸ Options* without an open project opens *Default Project Options*, as in Delphi 6: the Compiler,
     Compiler Messages, Linker, Directories/Conditionals and Packages pages, *Default* checked.
 - **Code editor**
   - *Tools ▸ Editor Options ▸ Inspections* has tabs: *General*, *Win64* and *Your Inspections*, which was a page of its
@@ -226,7 +226,7 @@ D6 Studio builds, runs, debugs, profiles and tests 64-bit programs, using an ins
   - Object Inspector
     - The *Spelling* fixes of a misspelled value were not reachable - a right click on the value showed
       Windows' menu of an edit, or no menu at all.
-    - A component without the property chosen last selects *Caption*, *Text* or *Name*, as Delphi 7 does, and the
+    - A component without the property chosen last selects *Caption*, *Text* or *Name*, as Delphi 6 does, and the
       chosen property comes back with the next component that has it.
     - Esc while editing *Caption* or *Text* puts the value back; the component no longer keeps what was typed.
 - **Debugger**
@@ -385,7 +385,7 @@ D6 Studio builds, runs, debugs, profiles and tests 64-bit programs, using an ins
 ### Fixed
 
 - **IDE**
-  - *Tools ▸ Import Delphi 7 Settings*: the imported editor font and colours were put back to D6 Studio's defaults when
+  - *Tools ▸ Import Delphi 6 Settings*: the imported editor font and colours were put back to D6 Studio's defaults when
     it closed after the import.
 
 ## [1.6.5.0] - 2026-12-04

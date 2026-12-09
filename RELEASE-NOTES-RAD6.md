@@ -7,6 +7,29 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.9.2.0] - 2026-12-09
+
+### Added
+
+- **The AI Assistant, reworked** (the shared source tree is D6 Studio 1.9.2.0's): a conversation view
+  drawn in the code editor's font, changes allowed or denied under their lines, code blocks with Copy
+  and Insert at Cursor, a composer for the mode, model and effort, questions answered with a click, a
+  task list for longer work, and sub-agents that work on tasks at the same time.
+
+### Changed
+
+- **Environment Options | Experts**: after OK with a changed list of experts, RAD Studio offers to
+  restart, as their changes apply at the next start.
+- **Minimap**: the lines with errors or warnings are marked in their colour.
+
+### Fixed
+
+- **AI Assistant and Git**: the icons' soft edges are no longer drawn too dark; Settings works with no
+  provider set up; the commands under `/` show their descriptions in one column; copied diffs, commit
+  messages and file names keep characters outside the system code page.
+
+The C++ side - `.bpr` projects, the C++ form designer, `cb6build` and the Win64 target - is unchanged.
+
 ## [1.9.1.0] - 2026-12-09
 
 ### Fixed
@@ -207,7 +230,7 @@ The 1.8.0.0 changes are kept.
 ### Added
 
 - **The IDE of d7studio 1.8.0.0** - *Project | Options* without an open project opens *Default Project
-  Options*, as Delphi 7 does; the Object Inspector's right click selects the row under the pointer and
+  Options*, as Delphi 6 does; the Object Inspector's right click selects the row under the pointer and
   its context menu has the *Spelling* fixes and Cut, Copy, Paste, Delete and Select All; the Object
   Inspector keeps its property across selections and Esc puts the value back; *Tools | Editor Options |
   Inspections* has tabs (*General*, *Win64*, *Your Inspections*); the Event Log names the code, Windows'
@@ -575,7 +598,7 @@ what reached RAD Studio and what is still Delphi-first.
 
 ### Changed
 
-- The main window class is `TAppBuilder`, as Delphi 6's and Delphi 7's IDE windows are, so OTA
+- The main window class is `TAppBuilder`, as Delphi 6's and Delphi 6's IDE windows are, so OTA
   experts that look for the IDE window by class find RAD Studio.
 - The file tab row, the Components view and the views' tool bars follow the 1.5 layout.
 - C++ builds still use `bpr2mak` + `make`; the compiler progress dialog, messages and error

@@ -7,6 +7,17 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.9.3.1] - 2026-12-09
+
+### Fixed
+
+- A C++Builder source's header (`.h`) is watched as its `.cpp` is: a change another program makes
+  to it asks to reload the module, whether or not the header's tab has been opened yet. Reloading
+  reads the header again and leaves the source's text - and its changes not saved - alone; a
+  header with changes not saved keeps them as a version of its history.
+
+The C++ side - `.bpr` projects, the C++ form designer, `cb6build` and the Win64 target - is unchanged.
+
 ## [1.9.3.0] - 2026-12-09
 
 ### Added

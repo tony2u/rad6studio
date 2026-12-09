@@ -8512,15 +8512,18 @@ begin
       if (P.FormOwner <> nil) or (P.FormTextPage <> nil) or not P.CheckFileChanged then
         Continue;
       P.CheckHistoryDisk;
-      Name := FromWide(DisplayPath(P.FileName), CP_ACP, Lost);
-      if P.Modified then
+      Name := FromWide(DisplayPath(P.ChangedFile), CP_ACP, Lost);
+      if P.ChangedFileModified then
         Msg := Format('Module %s''s time/date on disk has changed.  In-memory changes to this module ' +
           'have been detected as well.  Reloading the module from disk will overwrite these changes. ' +
           'Reload?', [Name])
       else
         Msg := Format('Module %s''s time/date changed. Reload?', [Name]);
       if MessageBox(Handle, PChar(Msg), AppTitle, MB_YESNO or MB_ICONQUESTION) <> IDYES then
+      begin
+        P.ClearFileChanged;
         Continue;
+      end;
       ReloadPage(P);
     end;
   finally

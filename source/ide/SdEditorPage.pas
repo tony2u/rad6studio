@@ -319,6 +319,9 @@ type
     FSlot: TSciSlot;                 // where the editor is shown
     FHeaderEditor: TSciEdit;         // a C++Builder source's header, shown in the code's slot
     FHeaderLoaded: Boolean;          // the header was read (the tab may have been shown)
+    FHeaderStamp: TSdFileStamp;      // the header as it was read or written (an outside change)
+    FChangedFile: string;            // the file another program wrote (CheckFileChanged): '' none
+    FChangedHeader: Boolean;         // ... and it is the header, not the source
     FViewTabs: TSdTabStrip;          // the tabs of the views (themed tabs, as the dock's)
     FViews: array[TPageViewKind] of TPageView;
     FView: TPageViewKind;            // the view shown
@@ -439,6 +442,7 @@ type
     function HeaderText: string;
     procedure SetHeaderText(const S: string);
     function HeaderModified: Boolean;
+    function CheckHeaderChanged: Boolean;
     function GetHeaderView: Boolean;
     procedure HeaderEditorModified(Sender: TObject; ModType, Position, Len, LinesAdded: Integer);
     procedure HeaderEditorSavePoint(Sender: TObject);
@@ -796,12 +800,22 @@ type
       debugger's dialogs may call what they evaluate), in the system code page }
     function DesignatorAtCaret: string;
     function CheckFileChanged: Boolean;
+    { the file CheckFileChanged found changed (ChangedFile) has changes not saved: the header's
+      (reloading it discards those) or the source's (a header's reload keeps them) }
+    function ChangedFileModified: Boolean;
+    { the header another program wrote since it was read: it is read again, the source's text stays }
+    procedure ReloadHeader;
+    { the question about a file another program wrote was answered No: asked again only after its next change }
+    procedure ClearFileChanged;
     procedure SimulateKey(Key: Word; Shift: TShiftState);    // automated tests
     property FileName: string read FFileName;
     { the ID of the expert's file system the file is read and written through ('' the disk):
       set, the next Save writes through it ('' the disk again) }
     property FileSystem: string read FFileSystem write SetFileSystem;
     property FileStamp: TSdFileStamp read FFileStamp;  // the file as it was read or last written
+    { the file another program wrote since it was read or saved (CheckFileChanged): a C++Builder
+      source's header when that is the one, else the source itself; '' when none }
+    property ChangedFile: string read FChangedFile;
     property TextVersion: Integer read FTextVersion;   // goes up with every change of the text
     { a number of its own: no other page of the session has it (a stamp of its text with TextVersion) }
     property Serial: Integer read FSerial;
@@ -2574,6 +2588,12 @@ begin
   FEncodingChanged := False;      // a conversion not saved is gone with the text
   FMarked := False;               // ... and an expert's mark (MarkModified)
   FFileStamp := FileStampU(FFileName);
+{$IFDEF RAD6}
+  { a C++Builder source's header, its other file: read when its tab is shown, watched from now on
+    (another program may write it) }
+  FillChar(FHeaderStamp, SizeOf(FHeaderStamp), 0);
+  if IsCpp then FHeaderStamp := FileStampU(HeaderFile);
+{$ENDIF}
   FHasForm := False;
   FDfmText := '';
   FDfmBinary := False;
@@ -2762,6 +2782,15 @@ var
   Design: Boolean;
 begin
   if FUntitled then Exit;
+  { only the header another program wrote: it is read again, and the source's text stays }
+  if FChangedHeader and (FChangedFile <> '') then
+  begin
+    ClearFileChanged;
+    if HeaderModified then KeepVersion(hkReloaded);
+    ReloadHeader;
+    Exit;
+  end;
+  ClearFileChanged;
   { the changes the reload lets go are kept as a version }
   if Modified then KeepVersion(hkReloaded);
   Design := FView = pvDesign;
@@ -3472,6 +3501,11 @@ begin
   FEditor.SetLanguageFromFile(FFileName);
   for K := Low(TPageViewKind) to High(TPageViewKind) do FViews[K].Renamed;
   UpdateViewTabs;
+{$IFDEF RAD6}
+  { the header of the new name, its stamp: the old one's says nothing about it }
+  FillChar(FHeaderStamp, SizeOf(FHeaderStamp), 0);
+  if IsCpp then FHeaderStamp := FileStampU(HeaderFile);
+{$ENDIF}
   MarkModified;
 end;
 
@@ -3521,6 +3555,8 @@ var
   Age: Integer;
 begin
   Result := False;
+  FChangedFile := '';
+  FChangedHeader := False;
   if FUntitled then Exit;
   { a file of an expert's file system: its age there (Delphi's rule) }
   if FFileSystem <> '' then
@@ -3533,7 +3569,11 @@ begin
         if not FS.FileExists(FFileName) then Exit;
         Age := FS.FileAge(FFileName);
         Result := Age <> FFsAge;
-        if Result then FFsAge := Age;
+        if Result then
+        begin
+          FFsAge := Age;
+          FChangedFile := FFileName;
+        end;
       finally
         FS.Free;
       end;
@@ -3544,7 +3584,35 @@ begin
   end;
   S := FileStampU(FFileName);
   Result := S.Exists and not SameFileStamp(S, FFileStamp);
-  if Result then FFileStamp := S;
+  if Result then
+  begin
+    FFileStamp := S;
+    FChangedFile := FFileName;
+  end
+  { a C++Builder source's header, its other file: written by another program too }
+  else if CheckHeaderChanged then
+  begin
+    Result := True;
+    FChangedHeader := True;
+    FChangedFile := HeaderFile;
+  end;
+end;
+
+{ the C++Builder source's header was written by another program since it was read or saved -
+  its stamp, taken when its text is read (its tab is shown) or when the page was, else the change
+  is taken when its text is next read }
+function TEditorPage.CheckHeaderChanged: Boolean;
+var
+  S: TSdFileStamp;
+  H: string;
+begin
+  Result := False;
+  if not IsCpp then Exit;
+  H := HeaderFile;
+  S := FileStampU(H);
+  if not S.Exists then Exit;
+  Result := not SameFileStamp(S, FHeaderStamp);
+  if Result then FHeaderStamp := S;
 end;
 
 procedure TEditorPage.GotoLine(Line, Col: Integer);
@@ -3795,6 +3863,11 @@ begin
       Dfm := CurrentDfm;
       if Dfm <> '' then HistoryKeep(FormFileName, FormBytesOf(Dfm), IdeEncoding, Kind);
     end;
+{$IFDEF RAD6}
+    { a C++Builder source's header, its other file, when it has changes not saved }
+    if HeaderModified then
+      HistoryKeep(HeaderFile, FHeaderEditor.FileBytes, FHeaderEditor.Encoding, Kind);
+{$ENDIF}
   finally
     HistoryEndMoment;
   end;
@@ -6656,6 +6729,7 @@ begin
   FHeaderEditor.LoadFromFile(H);
 {$ENDIF}
   FHeaderLoaded := True;
+  FHeaderStamp := FileStampU(H);
   FHeaderEditor.Sci(SCI_SETSAVEPOINT);
 end;
 
@@ -6738,7 +6812,35 @@ begin
   Bytes := FHeaderEditor.SaveToFile(HeaderFile);
   HistoryWritten(HeaderFile, Bytes, FHeaderEditor.Encoding, hkSaved);
   FHeaderEditor.SaveDone;
+  FHeaderStamp := FileStampU(HeaderFile);
   FHeaderEditor.Sci(SCI_SETSAVEPOINT);
+end;
+
+{ the header read again from disk, another program having written it: its tab may be showing, the
+  source keeps its text (and its changes, if the source was not the file reloaded) }
+procedure TEditorPage.ReloadHeader;
+var
+  H: string;
+begin
+  if not FHeaderLoaded then Exit;
+  H := HeaderFile;
+  if not FileExistsU(H) then Exit;
+  LoadCppSource(FHeaderEditor, H);
+  FHeaderStamp := FileStampU(H);
+  FHeaderEditor.Sci(SCI_SETSAVEPOINT);
+  if IDE <> nil then IDE.PageChanged(Self);
+end;
+
+procedure TEditorPage.ClearFileChanged;
+begin
+  FChangedFile := '';
+  FChangedHeader := False;
+end;
+
+function TEditorPage.ChangedFileModified: Boolean;
+begin
+  if FChangedHeader then Result := HeaderModified
+  else Result := Modified;
 end;
 
 procedure TEditorPage.HeaderEditorModified(Sender: TObject; ModType, Position, Len, LinesAdded: Integer);

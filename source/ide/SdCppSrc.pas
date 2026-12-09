@@ -76,6 +76,20 @@ function CppMacroValue(const Text, Name: string): string;
   not there) }
 function CppSetMacro(const Text, Name, Value: string): string;
 
+{ the value of "Application->Title = "...";" in a C++Builder project's main source (the
+  project source); '' when the program does not set it }
+function CppGetAppProp(const Source, Prop: string): string;
+{ that source with "Application->Prop = "..."" changed, or the line added after
+  Application->Initialize(); Value '' takes the line away }
+function CppSetAppProp(const Source, Prop, Value: string): string;
+
+{ the forms the program creates at start ("Application->CreateForm(__classid(TForm1), &Form1);"):
+  their class names (TForm1) and variables (Form1), in the order it creates them }
+procedure CppGetCreateForms(const Source: string; ClassNames, VarNames: TStrings);
+{ that source with its Application->CreateForm lines replaced by these, in this order,
+  after Application->Initialize(); }
+function CppSetCreateForms(const Source: string; ClassNames, VarNames: TStrings): string;
+
 { a Delphi parameter list ("Sender: TObject; X: Integer") as C++ declares it
   ("TObject *Sender, int X") - the Object Inspector's handlers are written so }
 function CppParamsFromDelphi(const Params: string): string;
@@ -638,6 +652,194 @@ begin
     end
     else
       Inc(I);
+  end;
+end;
+
+{ ---- a C++Builder project's main source: the application's title and help file, the forms the
+  program creates at start ---- }
+
+function CppEol(const S: string): string;
+begin
+  if Pos(#13#10, S) > 0 then Result := #13#10 else Result := #10;
+end;
+
+function CppIndent(const Line: string): string;
+begin
+  Result := Copy(Line, 1, Length(Line) - Length(TrimLeft(Line)));
+end;
+
+function CppTextOfLines(L: TStringList; const Eol: string): string;
+begin
+  if Eol = #10 then Result := StringReplace(L.Text, #13#10, #10, [rfReplaceAll])
+  else Result := L.Text;
+end;
+
+{ Line names "Application->Name" (the character after it is not a letter or a digit) }
+function CppIsAppLine(const Line, Name: string): Boolean;
+var
+  S: string;
+  C: Char;
+begin
+  Result := False;
+  S := Trim(Line);
+  if (Length(S) <= Length(Name)) or (CompareText(Copy(S, 1, Length(Name)), Name) <> 0) then Exit;
+  C := S[Length(Name) + 1];
+  Result := not (C in ['A'..'Z', 'a'..'z', '0'..'9', '_']);
+end;
+
+function CppGetAppProp(const Source, Prop: string): string;
+var
+  L: TStringList;
+  I, K: Integer;
+  S, Name: string;
+begin
+  Result := '';
+  Name := 'Application->' + Prop;
+  L := TStringList.Create;
+  try
+    L.Text := Source;
+    for I := 0 to L.Count - 1 do
+    begin
+      if not CppIsAppLine(L[I], Name) then Continue;
+      S := Trim(Copy(Trim(L[I]), Length(Name) + 1, MaxInt));
+      if (S = '') or (S[1] <> '=') then Continue;
+      S := Trim(Copy(S, 2, MaxInt));
+      if (S = '') or (S[1] <> '"') then Continue;
+      S := Copy(S, 2, MaxInt);
+      K := Pos('"', S);
+      if K > 0 then Result := Copy(S, 1, K - 1);
+      Exit;
+    end;
+  finally
+    L.Free;
+  end;
+end;
+
+function CppSetAppProp(const Source, Prop, Value: string): string;
+var
+  L: TStringList;
+  I, Ins: Integer;
+  Name, Eol, Indent: string;
+begin
+  Eol := CppEol(Source);
+  Name := 'Application->' + Prop;
+  Result := Source;
+  L := TStringList.Create;
+  try
+    L.Text := Source;
+    Ins := -1;
+    for I := 0 to L.Count - 1 do
+    begin
+      if (Ins < 0) and (Pos('Application->Initialize()', L[I]) > 0) then Ins := I + 1;
+      if not CppIsAppLine(L[I], Name) then Continue;
+      if Value = '' then
+      begin
+        L.Delete(I);
+        Result := CppTextOfLines(L, Eol);
+        Exit;
+      end;
+      L[I] := CppIndent(L[I]) + Name + ' = "' + Value + '";';
+      Result := CppTextOfLines(L, Eol);
+      Exit;
+    end;
+    if Value <> '' then
+    begin
+      if Ins < 0 then Ins := L.Count;
+      if Ins > 0 then Indent := CppIndent(L[Ins - 1]) else Indent := '        ';
+      L.Insert(Ins, Indent + Name + ' = "' + Value + '";');
+      Result := CppTextOfLines(L, Eol);
+    end;
+  finally
+    L.Free;
+  end;
+end;
+
+procedure CppGetCreateForms(const Source: string; ClassNames, VarNames: TStrings);
+const
+  Open = 'Application->CreateForm(';
+var
+  L: TStringList;
+  I, P, Q: Integer;
+  S, Cls, Rest: string;
+begin
+  ClassNames.Clear;
+  VarNames.Clear;
+  L := TStringList.Create;
+  try
+    L.Text := Source;
+    for I := 0 to L.Count - 1 do
+    begin
+      S := Trim(L[I]);
+      if (Length(S) <= Length(Open)) or (CompareText(Copy(S, 1, Length(Open)), Open) <> 0) then Continue;
+      P := Pos('__classid(', S);
+      if P = 0 then Continue;
+      Inc(P, Length('__classid('));
+      Rest := Copy(S, P, MaxInt);
+      Q := Pos(')', Rest);
+      if Q = 0 then Continue;
+      Cls := Trim(Copy(Rest, 1, Q - 1));
+      Rest := Copy(Rest, Q + 1, MaxInt);
+      P := Pos('&', Rest);
+      if P = 0 then Continue;
+      Rest := Copy(Rest, P + 1, MaxInt);
+      Q := Pos(')', Rest);
+      if Q = 0 then Continue;
+      ClassNames.Add(Cls);
+      VarNames.Add(Trim(Copy(Rest, 1, Q - 1)));
+    end;
+  finally
+    L.Free;
+  end;
+end;
+
+function CppSetCreateForms(const Source: string; ClassNames, VarNames: TStrings): string;
+const
+  Open = 'Application->CreateForm(';
+var
+  L: TStringList;
+  I, Ins, N: Integer;
+  Eol, Indent, S: string;
+begin
+  Eol := CppEol(Source);
+  Result := Source;
+  L := TStringList.Create;
+  try
+    L.Text := Source;
+    Ins := -1;
+    Indent := '';
+    for I := 0 to L.Count - 1 do
+    begin
+      if (Ins < 0) and (Pos('Application->Initialize()', L[I]) > 0) then Ins := I + 1;
+      S := Trim(L[I]);
+      if (Length(S) > Length(Open)) and (CompareText(Copy(S, 1, Length(Open)), Open) = 0) then
+      begin
+        if Ins < 0 then Ins := I;
+        if Indent = '' then Indent := CppIndent(L[I]);
+      end;
+    end;
+    { the creates go where the first one was, else after Application->Initialize() }
+    if Ins < 0 then Exit;
+    for I := L.Count - 1 downto 0 do
+    begin
+      S := Trim(L[I]);
+      if (Length(S) > Length(Open)) and (CompareText(Copy(S, 1, Length(Open)), Open) = 0) then
+      begin
+        if I < Ins then Dec(Ins);
+        L.Delete(I);
+      end;
+    end;
+    if Indent = '' then
+    begin
+      if Ins > 0 then Indent := CppIndent(L[Ins - 1]) else Indent := '        ';
+    end;
+    N := ClassNames.Count;
+    if VarNames.Count < N then N := VarNames.Count;
+    for I := 0 to N - 1 do
+      L.Insert(Ins + I, Indent + 'Application->CreateForm(__classid(' + ClassNames[I] +
+        '), &' + VarNames[I] + ');');
+    Result := CppTextOfLines(L, Eol);
+  finally
+    L.Free;
   end;
 end;
 

@@ -2495,6 +2495,62 @@ begin
   if IDE <> nil then IDE.PageChanged(Self);
 end;
 
+{$IFDEF RAD6}
+{ a C/C++ source or header: bcc32 has no Unicode encodings - it reads a file's bytes in the system
+  code page }
+function IsCppSourceFile(const FileName: string): Boolean;
+var
+  E: string;
+begin
+  E := LowerCase(ExtractFileExt(FileName));
+  Result := (E = '.cpp') or (E = '.c') or (E = '.cc') or (E = '.cxx') or (E = '.h') or
+    (E = '.hpp') or (E = '.hh') or (E = '.hxx');
+end;
+
+{ how a C/C++ source is held: in the system code page when its characters fit it - the IDE writes it
+  so for bcc32, as C++Builder's IDE wrote its sources -, else as UTF-8 without a byte order mark
+  (bcc32 takes one for characters). Stored: Text in that encoding }
+function CppStoredText(const FileName, Text: string; const E: TSdEncoding; out Stored: string): TSdEncoding;
+var
+  Lost: Boolean;
+begin
+  Stored := Text;
+  Result := E;
+  if not IsCppSourceFile(FileName) or not IsUnicodeEncoding(E) then Exit;
+  if ConvertText(Text, E, SystemEncoding, Stored, Lost) and not Lost then
+    Result := SystemEncoding
+  else
+  begin
+    Stored := Text;
+    Result := MakeEncoding(CP_UTF8, False);
+  end;
+end;
+
+{ Editor reads the C/C++ source FileName: the text as the file's encoding has it, held in
+  CppStoredText's encoding - and the file written that way when that is not its encoding (so that
+  bcc32 reads the characters the page shows) }
+procedure LoadCppSource(Editor: TSciEdit; const FileName: string);
+var
+  Bytes, Text, Src: string;
+  E, Held: TSdEncoding;
+  Lost: Boolean;
+begin
+  Bytes := ReadFileU(FileName);
+  E := DetectEncoding(Bytes);
+  Src := DecodeFile(Bytes, E, False);
+  Text := '';
+  Held := CppStoredText(FileName, Src, E, Text);
+  Editor.LoadFromStringAs(Text, Held);
+  if SameEncoding(Held, E) then Exit;
+  try
+    Bytes := EncodeFile(Text, Held, Lost);
+    WriteFileU(FileName, Bytes);
+  except
+    { a file that cannot be written keeps its encoding (the page shows it in the code page) }
+  end;
+end;
+{$ENDIF}
+
 procedure TEditorPage.LoadFromFile(const AFileName: string);
 var
   Dfm, N, C: string;
@@ -2509,6 +2565,11 @@ begin
   if ChosenEncoding(E) then
     FEditor.LoadFromFileAs(FFileName, E)
   else
+{$IFDEF RAD6}
+  if IsCppSourceFile(FFileName) then
+    LoadCppSource(FEditor, FFileName)
+  else
+{$ENDIF}
     FEditor.LoadFromFile(FFileName);
   FEncodingChanged := False;      // a conversion not saved is gone with the text
   FMarked := False;               // ... and an expert's mark (MarkModified)
@@ -3299,6 +3360,9 @@ end;
 function TEditorPage.Save: Boolean;
 var
   Dfm, Bytes, FormBytes: string;
+{$IFDEF RAD6}
+  Lost: Boolean;
+{$ENDIF}
 begin
   Result := False;
   if FFormOwner <> nil then
@@ -3331,6 +3395,12 @@ begin
           { a binary .dfm stays binary (Delphi: Text DFM off, or New forms as text off); the form's
             versions: the disk's before, the text written }
           FormBytes := FormBytesOf(Dfm);
+{$IFDEF RAD6}
+          { a C++Builder form's text: it holds the characters of the system code page, as bcc32's
+            DFM reader reads them (the designer's text is D6 Studio's, UTF-8) }
+          if IsCpp and not FDfmBinary and HasHighBytes(FormBytes) then
+            FormBytes := FromWide(ToWide(FormBytes, CP_UTF8), SystemEncoding.CodePage, Lost);
+{$ENDIF}
           HistoryBeforeWrite(FormFileName, IdeEncoding);
           WriteFileU(FormFileName, FormBytes);
           HistoryWritten(FormFileName, FormBytes, IdeEncoding, hkSaved);
@@ -6580,7 +6650,11 @@ begin
   if not FileExistsU(H) then Exit;
   FHeaderEditor.SetLanguageFromFile(H);
   FHeaderEditor.ApplyOptions;
+{$IFDEF RAD6}
+  LoadCppSource(FHeaderEditor, H);
+{$ELSE}
   FHeaderEditor.LoadFromFile(H);
+{$ENDIF}
   FHeaderLoaded := True;
   FHeaderEditor.Sci(SCI_SETSAVEPOINT);
 end;

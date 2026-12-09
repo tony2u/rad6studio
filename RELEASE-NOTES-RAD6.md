@@ -7,6 +7,33 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.9.2.2] - 2026-12-09
+
+### Added
+
+- **Project Options | Forms works for C++Builder projects**: *Auto-create forms* lists the
+  `Application->CreateForm` calls of the project's main `.cpp` and *Available forms* the project's
+  other forms (frames stay out); `<`, `>`, `<<` and `>>` move them, and OK writes the calls back.
+- **Project Options | Application** edits a C++Builder project's `Application->Title` and
+  `Application->HelpFile`, and its icon.
+- **Project Options | Version Info changes the built `.exe`**: the version options (build number,
+  *Include version information*, the keys) are kept in the `.bpr`'s `[IDEOPTIONS]`, as C++Builder
+  keeps them, and the project's `.res` gets them before a compile and when the project is saved -
+  the linker then writes them into the program. `cb6build` writes them too.
+- A `.bpr` that has no `[IDEOPTIONS]` block (RAD Studio's new C++Builder projects have none) gets
+  one when an option is saved.
+
+### Fixed
+
+- **A C++Builder source that is not in the system code page**: a `.cpp`, `.c` or header that is
+  UTF-8 (with or without a byte order mark) or UTF-16 opens in the system code page when its
+  characters fit it, and is written so - `bcc32` has no Unicode encodings, and read a UTF-8 file's
+  bytes as the code page (a byte order mark made it fail with *E2206 Illegal character*). Text the
+  code page cannot hold stays UTF-8 without a byte order mark. New C++Builder units and form files
+  are written in the system code page too, as C++Builder's IDE wrote them.
+- **A C++Builder form's text** (`.dfm`) is written with the characters of the system code page, as
+  `bcc32` reads it.
+
 ## [1.9.2.1] - 2026-12-09
 
 ### Changed

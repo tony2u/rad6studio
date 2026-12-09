@@ -78,7 +78,7 @@ function CppBprRemoveRes(const Text, RelRes: string): string;
 implementation
 
 uses
-  SysUtils;
+  Windows, SysUtils, SdEncoding, SdFileNames;
 
 function CppProjectBpr(const ProjName, UnitName: string): string;
 begin
@@ -483,15 +483,13 @@ end;
 
 procedure WriteText(const FileName, Text: string);
 var
-  L: TStringList;
+  Bytes: string;
+  Lost: Boolean;
 begin
-  L := TStringList.Create;
-  try
-    L.Text := Text;
-    L.SaveToFile(FileName);
-  finally
-    L.Free;
-  end;
+  { bcc32 reads a source in the system code page: written so, as C++Builder's IDE writes its
+    sources (the templates' text is D6 Studio's, UTF-8) }
+  Bytes := FromWide(ToWide(Text, CP_UTF8), SystemEncoding.CodePage, Lost);
+  WriteFileU(FileName, Bytes);
 end;
 
 procedure WriteCppApplication(const Dir, ProjName, UnitName, FormName: string);

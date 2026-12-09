@@ -13753,12 +13753,37 @@ end;
 procedure TAppBuilder.SetSourceOf(const FileName, Source: string);
 var
   P: TEditorPage;
+{$IFDEF RAD6}
+  E: TSdEncoding;
+  Lost: Boolean;
+  Txt, S: string;
+{$ENDIF}
 begin
   P := FindPage(FileName);
   if (P = nil) and FileExistsU(FileName) then
     P := OpenFile(FileName, False);
   if P <> nil then
     P.SetSourceUndoable(Source)
+{$IFDEF RAD6}
+  else if IsCppSource(FileName) then
+  begin
+    { a C++Builder source the compiler reads in the system code page (bcc32 has no Unicode
+      encodings): written so when its characters fit, else as UTF-8 without a byte order mark }
+    Txt := Source;
+    E := SourceEncoding(FileName);
+    if IsUnicodeEncoding(E) then
+    begin
+      if ConvertText(Txt, E, SystemEncoding, S, Lost) and not Lost then
+      begin
+        Txt := S;
+        E := SystemEncoding;
+      end
+      else
+        E := MakeEncoding(CP_UTF8, False);
+    end;
+    WriteSourceFile(FileName, Txt, E);
+  end
+{$ENDIF}
   else
     WriteSourceFile(FileName, Source, SourceEncoding(FileName));
 end;
@@ -22393,6 +22418,29 @@ begin
   ShowProjectOptionsOf(FProject, Page);
 end;
 
+{$IFDEF RAD6}
+{ a C++Builder project's main source: the .cpp the .bpr's MAINSOURCE names, else its first C++ source,
+  else the .bpr (ViewProjectSource and the Options dialog's Forms and Application pages edit it) }
+function CppMainFileOf(P: TSdProject): string;
+var
+  I: Integer;
+begin
+  Result := P.CppMacro('MAINSOURCE');
+  if Result <> '' then Result := ExpandFileName(ExtractFilePath(P.FileName) + Result);
+  if (Result = '') or not FileExistsU(Result) then
+  begin
+    Result := '';
+    for I := 0 to P.UnitCount - 1 do
+      if IsCppSource(P.Units[I].FileName) then
+      begin
+        Result := P.Units[I].FileName;
+        Break;
+      end;
+  end;
+  if Result = '' then Result := P.FileName;
+end;
+{$ENDIF}
+
 { the options of P, a project of the group - the active one, or another (the Project Manager's
   Options, an expert's IOTAProjectOptions.EditOptions); nil: the default options }
 procedure TAppBuilder.ShowProjectOptionsOf(P: TSdProject; Page: Integer);
@@ -22415,9 +22463,10 @@ begin
       on EInOutError do;
     end;
   OldVersion := VersionOptionsText(P);
-  { a C++Builder project's source is XML: the Forms and Application pages do not edit it }
+  { a C++Builder project's main source (the .bpr's MAINSOURCE): the Forms and Application pages
+    edit it - the CreateForm calls, Application->Title and Application->HelpFile }
   if Cpp then
-    Src := ''
+    Src := SourceOf(CppMainFileOf(P))
   else if P <> nil then
     Src := SourceOf(P.FileName)
   else
@@ -22439,6 +22488,7 @@ begin
     if Cpp then
     begin
 {$IFDEF RAD6}
+      if Src <> Old then SetSourceOf(CppMainFileOf(P), Src);
       SyncCppOptions(P);
 {$ENDIF}
     end

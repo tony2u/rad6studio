@@ -262,6 +262,15 @@ begin
     end;
     Exit;
   end;
+  { the version resource as the options have it (the .bpr's [Version Info], the .res) - the build
+    number is never raised by a command-line build }
+  try
+    UpdateVersionInfo(P, False);
+  except
+    on E: Exception do
+      CiWrite(CiMessage(Format, mkWarning, P.FileName, 0, 0,
+        'the version information is not in the .res (' + E.Message + ')'));
+  end;
   { the project's resource scripts: their .res beside the .rc, compiled by brcc32 first (the linker
     takes RESFILES) }
   if P.ResScriptCount > 0 then

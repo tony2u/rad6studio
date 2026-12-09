@@ -312,7 +312,7 @@ implementation
 
 uses
   {$WARN UNIT_PLATFORM OFF} FileCtrl, {$WARN UNIT_PLATFORM ON}
-  Graphics, SdUI, SdFormSrc, SdSettings, SdDiag, SdFileNames, SdDesignHost, SdDelphiDir, SdDialogs, SdEnvOptions,
+  Graphics, SdUI, SdFormSrc, SdCppSrc, SdSettings, SdDiag, SdFileNames, SdDesignHost, SdDelphiDir, SdDialogs, SdEnvOptions,
   SdFormDesigner, SdBuildConfigs;
 
 {$R *.dfm}
@@ -979,6 +979,93 @@ begin
   if (V >= UD.Min) and (V <= UD.Max) then UD.Position := V else UD.Associate := nil;
 end;
 
+{ the text of a C++Builder unit's header: Unit1.h, or Unit1.hpp for a unit that has only that }
+function CppUnitHeaderText(const FileName: string): string;
+var
+  H: string;
+begin
+  H := ChangeFileExt(FileName, '.h');
+  if not FileExistsU(H) then H := ChangeFileExt(FileName, '.hpp');
+  if FileExistsU(H) then Result := ReadFileU(H) else Result := '';
+end;
+
+{ the class a C++Builder header declares and its base: "class TForm1 : public TForm" gives TForm1, TForm }
+function CppClassAndBase(const Header: string; out Cls, Base: string): Boolean;
+var
+  A, K: Integer;
+  S: string;
+begin
+  Result := False;
+  Cls := '';
+  Base := '';
+  A := Pos('class ', Header);
+  while A > 0 do
+  begin
+    S := Copy(Header, A + 6, MaxInt);
+    K := 1;
+    while (K <= Length(S)) and (S[K] in ['A'..'Z', 'a'..'z', '0'..'9', '_']) do Inc(K);
+    Cls := Copy(S, 1, K - 1);
+    S := TrimLeft(Copy(S, K, MaxInt));
+    if (Length(S) > 0) and (S[1] = ':') then
+    begin
+      K := Pos('public', S);
+      if (K > 0) and (K <= 12) then
+      begin
+        S := TrimLeft(Copy(S, K + 6, MaxInt));
+        K := 1;
+        while (K <= Length(S)) and (S[K] in ['A'..'Z', 'a'..'z', '0'..'9', '_']) do Inc(K);
+        Base := Copy(S, 1, K - 1);
+        Result := Base <> '';
+        Exit;
+      end;
+    end;
+    A := A + 6;
+    K := Pos('class ', Copy(Header, A, MaxInt));
+    if K = 0 then Exit;
+    A := A + K - 1;
+  end;
+end;
+
+{ the class of a C++Builder project derives from TFrame: a frame, which a program cannot create at
+  start (its header says "class TFrame2 : public TFrame", or names a frame of the project as the base) }
+function CppClassIsFrame(P: TSdProject; const ClassName: string; Depth: Integer): Boolean;
+var
+  I: Integer;
+  Cls, Base: string;
+  Found: Boolean;
+begin
+  Result := False;
+  if (P = nil) or (ClassName = '') or (Depth > 8) then Exit;
+  Base := '';
+  Found := False;
+  for I := 0 to P.UnitCount - 1 do
+    if CppClassAndBase(CppUnitHeaderText(P.Units[I].FileName), Cls, Base) and SameText(Cls, ClassName) then
+    begin
+      Found := True;
+      Break;
+    end;
+  if not Found then Exit;
+  if SameText(Base, 'TFrame') then Result := True
+  else Result := CppClassIsFrame(P, Base, Depth + 1);
+end;
+
+{ P's form FormName is a frame }
+function UnitIsCppFrame(P: TSdProject; const FormName: string): Boolean;
+var
+  I: Integer;
+  Cls, Base: string;
+begin
+  Result := False;
+  if P = nil then Exit;
+  for I := 0 to P.UnitCount - 1 do
+    if SameText(P.Units[I].FormName, FormName) then
+    begin
+      if CppClassAndBase(CppUnitHeaderText(P.Units[I].FileName), Cls, Base) then
+        Result := CppClassIsFrame(P, Cls, 0);
+      Exit;
+    end;
+end;
+
 procedure TProjOptionsFrame.LoadValues(const DprSource: string);
 var
   P: TSdProject;
@@ -996,8 +1083,8 @@ begin
   OldVars := TStringList.Create;
   Keys := TStringList.Create;
   try
-    { a C++Builder project's source is XML: the Forms and Application pages edit no source there }
-    HasSource := not P.IsDefaults and not P.IsCpp;
+    { a C++Builder project's source is its main .cpp, which the Forms and Application pages edit }
+    HasSource := not P.IsDefaults;
     { a C++Builder project is not the default options even though its .bpr is no Pascal source }
     if not P.IsDefaults then FTitle := 'Project Options for ' + ExtractFileName(P.ExeName)
     else FTitle := 'Default Project Options';
@@ -1010,11 +1097,14 @@ begin
     { Forms }
     if HasSource then
     begin
-      DprGetCreateForms(DprSource, OldClasses, OldVars);
+      if P.IsCpp then CppGetCreateForms(DprSource, OldClasses, OldVars)
+      else DprGetCreateForms(DprSource, OldClasses, OldVars);
       AutoCreateForms.Items.Assign(OldVars);
       for I := 0 to P.UnitCount - 1 do
         if (P.Units[I].FormName <> '') and (OldVars.IndexOf(P.Units[I].FormName) < 0) and
-          (Pos(LowerCase('{' + P.Units[I].FormName + ': tframe}'), LowerCase(DprSource)) = 0) then
+          (Pos(LowerCase('{' + P.Units[I].FormName + ': tframe}'), LowerCase(DprSource)) = 0) and
+          { a C++Builder frame is a form in the .bpr too, but the program cannot create one at start }
+          not (P.IsCpp and UnitIsCppFrame(P, P.Units[I].FormName)) then
           AvailableForms.Items.Add(P.Units[I].FormName);
     end;
     if AutoCreateForms.Items.Count > 0 then AutoCreateForms.Selected[0] := True;     // multi-select lists
@@ -1023,8 +1113,16 @@ begin
     { Application }
     if HasSource then
     begin
-      AppTitle.Text := DprGetAppProp(DprSource, 'Title');
-      AppHelpFile.Text := DprGetAppProp(DprSource, 'HelpFile');
+      if P.IsCpp then
+      begin
+        AppTitle.Text := CppGetAppProp(DprSource, 'Title');
+        AppHelpFile.Text := CppGetAppProp(DprSource, 'HelpFile');
+      end
+      else
+      begin
+        AppTitle.Text := DprGetAppProp(DprSource, 'Title');
+        AppHelpFile.Text := DprGetAppProp(DprSource, 'HelpFile');
+      end;
       if P.ReadIcon(FIcon) then
       begin
         IconImage.Picture.Icon.LoadFromStream(FIcon);
@@ -1161,6 +1259,7 @@ procedure TProjOptionsFrame.SaveOptions(var DprSource: string);
 var
   P: TSdProject;
   OldClasses, OldVars: TStringList;
+  NewClasses, NewVars: TStringList;
   I, K, Map, Objs: Integer;
   Src, Cls, S, Old: string;
 begin
@@ -1247,9 +1346,41 @@ begin
     P.IconChanged(FIcon);
     P.OptionsChanged;
   end;
-  { the project source: the forms it creates, the title and help file of the application (a
-    C++Builder project's .bpr is XML and stays as it is) }
-  if P.IsCpp then Exit;
+  { the project source: the forms it creates, the title and help file of the application - a
+    C++Builder project's in its main source (the .bpr's MAINSOURCE), a Delphi one's in the .dpr }
+  if P.IsCpp then
+  begin
+    Src := DprSource;
+    OldClasses := TStringList.Create;
+    OldVars := TStringList.Create;
+    NewClasses := TStringList.Create;
+    NewVars := TStringList.Create;
+    try
+      CppGetCreateForms(Src, OldClasses, OldVars);
+      if AutoCreateForms.Items.Text <> OldVars.Text then
+      begin
+        for I := 0 to AutoCreateForms.Items.Count - 1 do
+        begin
+          K := OldVars.IndexOf(AutoCreateForms.Items[I]);
+          if K >= 0 then Cls := OldClasses[K] else Cls := FormClassOf(P, AutoCreateForms.Items[I]);
+          NewClasses.Add(Cls);
+          NewVars.Add(AutoCreateForms.Items[I]);
+        end;
+        Src := CppSetCreateForms(Src, NewClasses, NewVars);
+      end;
+    finally
+      OldClasses.Free;
+      OldVars.Free;
+      NewClasses.Free;
+      NewVars.Free;
+    end;
+    if CppGetAppProp(Src, 'Title') <> AppTitle.Text then
+      Src := CppSetAppProp(Src, 'Title', AppTitle.Text);
+    if CppGetAppProp(Src, 'HelpFile') <> AppHelpFile.Text then
+      Src := CppSetAppProp(Src, 'HelpFile', AppHelpFile.Text);
+    DprSource := Src;
+    Exit;
+  end;
   Src := DprSource;
   OldClasses := TStringList.Create;
   OldVars := TStringList.Create;

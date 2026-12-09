@@ -77,6 +77,7 @@ type
     FUnits: TObjectList;
     FUnitFiles, FUnitNames: TTextMap;        // FUnits by file and by name (the first of each): FindUnit, FindUnitByName
     FDof: TMemIniFile;
+    FIdeFile: string;                        // a C++Builder project's [IDEOPTIONS] in a scratch file FDof reads
     FOptionsModified: Boolean;               // FDof changed since it was read or written (OptionsChanged)
     FNewIcon: TMemoryStream;                 // an icon for the .res, not written yet (IconChanged); nil none
     FIconChanges: Integer;                   // ... counted: IconKey
@@ -97,6 +98,12 @@ type
     { a C++Builder project (.bpr): its FILELIST, RESFILES and the macros the build needs }
 {$IFDEF RAD6}
     procedure ParseBpr(const AFileName: string);
+    { a C++Builder project's options that the .bpr keeps as an INI text: its [IDEOPTIONS] block -
+      the version information, the run parameters, the debugging folders - into FDof (a scratch
+      file, TextWithIdeOptions writes it back) }
+    procedure LoadIdeOptions;
+    function TextWithIdeOptions(const Text: string): string;
+    procedure WriteIdeOptions;
 {$ENDIF}
     { a folder option of Directories/Conditionals as the compiler needs it: $(DELPHI), $(NAME)
       ... expanded (Delphi expands them when it writes the .cfg; dcc32 does not know them) }
@@ -2602,6 +2609,7 @@ end;
 destructor TSdProject.Destroy;
 begin
   FDof.Free;
+  if FIdeFile <> '' then DeleteFile(FIdeFile);
   FNewIcon.Free;
   FUnits.Free;
   FUnitFiles.Free;
@@ -2711,8 +2719,8 @@ begin
       Pascal side of the IDE asks for (OutputDir ...), which stay at their
       defaults. }
     FCpp := True;
-    FDof := TMemIniFile.Create(ChangeFileExt(FFileName, '.dof'));
     ParseBpr(FFileName);
+    LoadIdeOptions;
     Exit;
   end;
 {$ENDIF}
@@ -3158,6 +3166,9 @@ begin
   E := FileEncoding(FFileName, Bytes);
   S := DecodeFile(Bytes, E, False);
   S := CppSetMacro(S, Name, Value);
+  { the .bpr's [IDEOPTIONS] (the version information, the run parameters) goes with it: a macro
+    written takes the current options, not the ones the file had }
+  S := TextWithIdeOptions(S);
   WriteFileU(FFileName, S);
   Load(FFileName);
 end;
@@ -4013,11 +4024,89 @@ begin
   end;
 end;
 
+{ the .bpr's [IDEOPTIONS] text - the INI the IDE keeps there (the version information, the run
+  parameters, the debugging folders) - into a scratch file FDof reads: TextWithIdeOptions and
+  WriteIdeOptions put it back into the .bpr. A .bpr without one (RAD Studio writes none) gets an
+  empty options file: the first option written adds the block to the .bpr }
+procedure TSdProject.LoadIdeOptions;
+var
+  S, Block, Dir: string;
+  A, B: Integer;
+begin
+  if FIdeFile <> '' then
+  begin
+    FreeAndNil(FDof);
+    DeleteFile(FIdeFile);
+    FIdeFile := '';
+  end;
+  S := ReadFileU(FFileName);
+  A := Pos('<IDEOPTIONS>', S);
+  B := Pos('</IDEOPTIONS>', S);
+  if (A > 0) and (B > A) then
+    Block := Copy(S, A + Length('<IDEOPTIONS>'), B - A - Length('<IDEOPTIONS>'))
+  else
+    Block := '';
+  Dir := GetEnvironmentVariable('TEMP');
+  if Dir = '' then Dir := ExtractFileDir(FFileName);
+  FIdeFile := IncludeTrailingPathDelimiter(Dir) + 'd6studio-' + IntToHex(GetTickCount, 8) + '-' +
+    ChangeFileExt(ExtractFileName(FFileName), '.ini');
+  WriteFileU(FIdeFile, Block);
+  FDof := TMemIniFile.Create(FIdeFile);
+end;
+
+{ the .bpr text with its [IDEOPTIONS] block replaced by the options FDof holds - the block made
+  before </PROJECT> when the .bpr has none and options were written }
+function TSdProject.TextWithIdeOptions(const Text: string): string;
+var
+  A, B, P: Integer;
+  Block, S: string;
+begin
+  Result := Text;
+  if (FDof = nil) or (FIdeFile = '') then Exit;
+  FDof.UpdateFile;
+  Block := ReadFileU(FIdeFile);
+  A := Pos('<IDEOPTIONS>', Text);
+  B := Pos('</IDEOPTIONS>', Text);
+  if (A > 0) and (B > A) then
+  begin
+    Result := Copy(Text, 1, A + Length('<IDEOPTIONS>') - 1) + #13#10 + Block + Copy(Text, B, MaxInt);
+    Exit;
+  end;
+  if Trim(Block) = '' then Exit;
+  P := Pos('</PROJECT>', Text);
+  if P = 0 then
+  begin
+    S := Text;
+    if (S <> '') and (S[Length(S)] <> #10) then S := S + #13#10;
+    Result := S + '  <IDEOPTIONS>'#13#10 + Block + '  </IDEOPTIONS>'#13#10;
+    Exit;
+  end;
+  Result := Copy(Text, 1, P - 1) + '  <IDEOPTIONS>'#13#10 + Block + '  </IDEOPTIONS>'#13#10 +
+    Copy(Text, P, MaxInt);
+end;
+
+{ the project's options written where a C++Builder project keeps them: the .bpr's [IDEOPTIONS] }
+procedure TSdProject.WriteIdeOptions;
+var
+  Text: string;
+begin
+  if (FDof = nil) or (FIdeFile = '') then Exit;
+  Text := ReadFileU(FFileName);
+  Text := TextWithIdeOptions(Text);
+  WriteFileU(FFileName, Text);
+end;
+
 procedure TSdProject.SaveOptions;
 begin
   if FDof = nil then Exit;
   { a C++Builder project keeps its options in the .bpr, not a .dof }
-  if FCpp then Exit;
+  if FCpp then
+  begin
+    WriteIdeOptions;
+    WriteResChanges;
+    FOptionsModified := False;
+    Exit;
+  end;
   if IsDefaults then
   begin
     ForceDirectories(ExtractFilePath(DefaultOptionsFile));
@@ -4054,7 +4143,10 @@ end;
 
 procedure TSdProject.RecordChanged;
 begin
-  if (FDof <> nil) and not FOptionsModified then WriteSystemIniFile(FDof);
+  if (FDof <> nil) and not FOptionsModified then
+  begin
+    if FCpp then WriteIdeOptions else WriteSystemIniFile(FDof);
+  end;
 end;
 
 procedure TSdProject.DiscardOptions;

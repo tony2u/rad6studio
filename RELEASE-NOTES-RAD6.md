@@ -7,6 +7,14 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.9.1.0] - 2026-12-09
+
+### Fixed
+
+- **The shared source tree follows D6 Studio 1.9.1.0**: a `TW11AdaptiveTrigger` deleted in the form
+  designer, or freed in code, no longer reads its states after freeing them (the owner's removal
+  notice reaches `Destroy` again inside `inherited Destroy`). RAD Studio's Setup does not install
+  the Windows 11 components - `components\W11` is shared with D6 Studio - so nothing else changed.
 ## [1.9.0.4] - 2026-12-08
 
 ### Fixed

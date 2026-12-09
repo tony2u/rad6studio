@@ -7,6 +7,27 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.9.3.0] - 2026-12-09
+
+### Added
+
+- **The AI Assistant at work in the project** (the shared source tree is D6 Studio 1.9.3.0's): command
+  lines under rules in `.d7ai\settings.json`, with hooks and the project's own tools; web search and
+  web pages; Git staging and commits; skills; notes in `AGENTS.md`; a picture of the running
+  program's window; messages sent while it works; history in the message box; tables and find in the
+  conversation; each turn's figures; the taskbar signal.
+- **Ask About the Exception** in the code editor's AI Assistant submenu and at the end of the Run
+  menu, and `/exception`: why the program stopped in the debugger.
+- **Floating views** have *Maximize* / *Restore* and *Dock* buttons on the caption; a desktop keeps a
+  maximized window maximized.
+
+### Fixed
+
+- Views take a new code editor font at once; a component added from a unit the form did not use yet
+  goes into the unit's uses clause at once; RAD Studio's light theme keeps links and the spinner
+  readable.
+
+The C++ side - `.bpr` projects, the C++ form designer, `cb6build` and the Win64 target - is unchanged.
 ## [1.9.2.3] - 2026-12-09
 
 ### Fixed

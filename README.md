@@ -15,7 +15,7 @@ Delphi/C++Builder IDE.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-1.9.2.3-setup.exe`
+`RADStudio-1.9.3.0-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -369,6 +369,7 @@ Uninstalling takes the packages and library paths out again.
 
 ## What you get
 
+
 - **C++Builder 6 projects** - open and manage `.bpr` projects, add or remove C++ sources and
   resource scripts, build with `bpr2mak` + `make`, compile and run, with the compiler progress
   dialog, compiler messages and error navigation.
@@ -391,6 +392,7 @@ Uninstalling takes the packages and library paths out again.
   code page, per-monitor DPI awareness, the current Windows file and folder dialogs and the Windows
   API from Windows XP up to Windows 11, while remaining binary compatible with C++Builder 6
   packages and existing DCUs.
+
 
 The optional AI assistant, Git expert and Windows 11 components of D6 Studio are in the shared
 sources but are **not installed by the RAD Studio setup**. C++Builder 6 is 32-bit only: there is
@@ -446,7 +448,7 @@ Build the C++Builder 6 patch payload and the setup:
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` (the IDE from `work\p2\ide`
 and `cb6build.exe` from `work\cb6build`) and compiles `installer\RAD6Studio.iss`, producing
-`dist\RADStudio-1.9.2.3-setup.exe`.
+`dist\RADStudio-1.9.3.0-setup.exe`.
 
 ## This repository
 

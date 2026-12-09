@@ -7,6 +7,18 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.9.2.1] - 2026-12-09
+
+### Changed
+
+- **Autosave before a compile** (*Environment Options | Preferences | Autosave options | Editor
+  files*) writes the project options and resources that changed, and a project group that has a
+  file - so the files on disk agree with what the compile used, also for a build from the command
+  line (`cb6build`). A C++Builder project keeps its options in the `.bpr`, which the Project Options
+  dialog writes when it closes.
+- **A compile stops when a file cannot be written**: the Messages view says why and nothing is
+  compiled.
+
 ## [1.9.2.0] - 2026-12-09
 
 ### Added

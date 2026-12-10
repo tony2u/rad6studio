@@ -623,21 +623,25 @@ begin
   Nodes := TList.Create;
   Bases := TStringList.Create;
   try
+    { the classes are the root's children (C++), or under the 'Classes' category (Pascal) }
     if Root <> nil then
       for I := 0 to Root.Count - 1 do
-        for J := 0 to Root[I].Count - 1 do
-          if Root[I][J].Kind in [ckClass, ckInterface, ckRecord] then Nodes.Add(Root[I][J]);
+        if Root[I].Kind in [ckClass, ckInterface, ckRecord] then
+          Nodes.Add(Root[I])
+        else
+          for J := 0 to Root[I].Count - 1 do
+            if Root[I][J].Kind in [ckClass, ckInterface, ckRecord] then Nodes.Add(Root[I][J]);
     for I := 0 to Nodes.Count - 1 do
     begin
       N := TCIStructNode(Nodes[I]);
       if N.Plain <> '' then Name := N.Plain else Name := N.Caption;
-      Box := AddBox(Name, KindName(N.Kind), KindIcon(N.Kind), False, '', N.Line, N.Col);
+      Box := AddBox(Name, KindName(N.Kind), KindIcon(N.Kind), False, N.FileName, N.Line, N.Col);
       for C := 0 to 2 do
         for K := 0 to N.Count - 1 do
           if Compartment(N[K].Kind) = C then
           begin
             if N[K].Plain <> '' then Name := N[K].Plain else Name := N[K].Caption;
-            AddMember(Box, C, N[K].Caption, Name, KindIcon(N[K].Kind), '', N[K].Line, N[K].Col);
+            AddMember(Box, C, N[K].Caption, Name, KindIcon(N[K].Kind), N[K].FileName, N[K].Line, N[K].Col);
           end;
     end;
     for I := 0 to Nodes.Count - 1 do

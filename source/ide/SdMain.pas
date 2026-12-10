@@ -117,6 +117,9 @@ type
     function PageProject(Page: TEditorPage): TSdProject;
   public
     function CodeInsight: TCodeInsight; override;
+    procedure CppIndexDirs(Dirs: TStrings); override;
+    procedure CppIndexDefines(Defines: TStrings); override;
+    function CppToolRoot: string; override;
     function ProjectExeBase: string; override;
     procedure OpenFileAt(const FileName: string; Line, Col: Integer); override;
     procedure PageChanged(Page: TEditorPage); override;
@@ -2057,6 +2060,8 @@ type
       False: Cancel, or the save failed }
     function ConfirmSaveOptions(P: TSdProject): Boolean;
     function CIGetSource(const FileName: string; var Source: string): Boolean;
+    { Error Insight's C++ check finished for that file: the page asks again }
+    procedure CppDiagReady(const FileName: string);
     procedure CIGetPendingUses(const FileName: string; Units: TStrings);
     { Name - a file's name in D6 Studio's text - as text of the project source SourceFile, whose
       encoding is E (a code page's text is its bytes). False, after a message, when E has no
@@ -3502,6 +3507,31 @@ begin
   Result := FMain.FCodeInsight;
 end;
 
+{ the C++ provider's host services: the include folders and macros the project builds with, and
+  where the C++Builder tools (cpp32) are }
+procedure TMainServices.CppIndexDirs(Dirs: TStrings);
+begin
+  FMain.CppIncludeDirs(FMain.FProject, Dirs);
+end;
+
+procedure TMainServices.CppIndexDefines(Defines: TStrings);
+var
+  P: TSdProject;
+begin
+  Defines.Clear;
+  P := FMain.FProject;
+  if P <> nil then
+  begin
+    Defines.Add(P.CppMacro('USERDEFINES'));
+    Defines.Add(P.CppMacro('SYSDEFINES'));
+  end;
+end;
+
+function TMainServices.CppToolRoot: string;
+begin
+  Result := ExcludeTrailingPathDelimiter(DelphiRoot);
+end;
+
 function TMainServices.ProjectExeBase: string;
 begin
   if FMain.FProject <> nil then
@@ -4144,6 +4174,12 @@ begin
   FUnitCache := FBuilder.Cache;
   FCodeInsight := TCodeInsight.Create;
   FCodeInsight.OnStamp := LensStamp;
+  { the C++ index has no factory in the other products: this creates its provider, whose timer
+    builds the VCL header index while the IDE is idle (the first C++ completion then need not) }
+  FCodeInsight.Cpp;
+  { ... and Error Insight's background check tells the page when its errors are there }
+  if FCodeInsight.Cpp <> nil then
+    FCodeInsight.Cpp.OnDiagnosticsReady := CppDiagReady;
   FCIStates := TStringList.Create;
   UseCIState(nil);
   FLensPlaces := TList.Create;
@@ -7443,6 +7479,8 @@ begin
   end
   else if Verb = 'menus' then // menus <file> [path]: the items with their states
     DumpMenu(A1, A2)
+  else if Verb = 'expand' then // expand <file>: its text with the Tools macros of the page shown, in <file>.out
+    WriteFileU(Arg + '.out', ExpandTransferMacros(ReadFileU(Arg)))
   else if Verb = 'lasthelp' then // lasthelp <file>: the last help request (F1, the Help
   begin // menu), which the test instance does not show
     Names := TStringList.Create;
@@ -7541,17 +7579,29 @@ begin
   end
   else if Verb = 'drop' then                 // drop <hwnd> <file>|<file>...: the files dropped on that window
     TestDropFiles(HWND(StrToIntDef(A1, 0)), A2)     // as from Explorer (WM_DROPFILES)
+  {$IFDEF RAD6}
+  else if Verb = 'viewheader' then // viewheader 0|1: the header tab of a C++Builder source
+  begin
+    if Page <> nil then
+      Page.ShowHeader(Arg <> '0');
+  end
+{$ENDIF}
+  else if Verb = 'viewdiagram' then // viewdiagram 0|1: the Diagram tab (the structure view)
+  begin
+    if Page <> nil then
+      Page.ShowDiagram(Arg <> '0');
+  end
   else if Verb = 'dwell' then                // dwell <offset> [<x> <y>]: the mouse rests there (the debugger's
   begin                                      // value, the hint of code insight - an expert's or D6 Studio's own;
                                              // x y: at that client point, a folded line's box with -1 as offset)
-    if (Page <> nil) and Assigned(Page.Editor.OnDwellStart) then
-      Page.Editor.OnDwellStart(Page.Editor, StrToIntDef(A1, 0), StrToIntDef(Copy(A2, 1, Pos(' ', A2 + ' ') - 1), 0),
+    if (Page <> nil) and Assigned(Page.ShownEditor.OnDwellStart) then
+      Page.ShownEditor.OnDwellStart(Page.ShownEditor, StrToIntDef(A1, 0), StrToIntDef(Copy(A2, 1, Pos(' ', A2 + ' ') - 1), 0),
         StrToIntDef(Copy(A2, Pos(' ', A2 + ' ') + 1, MaxInt), 0));
   end
   else if Verb = 'dwellend' then // dwellend: the mouse moved on (the code tip goes)
   begin
-    if (Page <> nil) and Assigned(Page.Editor.OnDwellEnd) then
-      Page.Editor.OnDwellEnd(Page.Editor);
+    if (Page <> nil) and Assigned(Page.ShownEditor.OnDwellEnd) then
+      Page.ShownEditor.OnDwellEnd(Page.ShownEditor);
   end
   else if Verb = 'tooltip' then // tooltip <i>: the hint of the main tool bar's button i as
     TestToolTip(StrToIntDef(Arg, -1)) // the VCL shows it, below the button (-1: hidden)
@@ -8662,6 +8712,8 @@ begin
   Code := (P <> nil) and P.CodeView;
   if Code then
     Ed := P.Editor
+  else if (P <> nil) and P.HeaderView then
+    Ed := P.HeaderEditor        // a C++ page's .h tab: the same commands act on it
   else
     Ed := nil;
   HasProj := FProject <> nil;
@@ -9095,19 +9147,27 @@ procedure TAppBuilder.UpdateStatus;
 var
   P: TEditorPage;
   ZV: ISdZoomView;
+  Ed: TSciEdit;
 begin
   if StatusBar = nil then
     Exit;
   P := ActivePage;
-  if (P = nil) or not P.CodeView then
+  { the editor shown: the code's, or a C++ page's header the .h tab shows }
+  Ed := nil;
+  if P <> nil then
+    if P.CodeView then
+      Ed := P.Editor
+    else if P.HeaderView then
+      Ed := P.HeaderEditor;
+  if Ed = nil then
   begin
     StatusBar.Panels[spPosition].Text := '';
     StatusBar.Panels[spMode].Text := '';
   end
   else
   begin
-    StatusBar.Panels[spPosition].Text := Format('%d: %d', [P.Editor.CaretLine + 1, P.Editor.CaretCol + 1]);
-    if P.Editor.Overwrite then
+    StatusBar.Panels[spPosition].Text := Format('%d: %d', [Ed.CaretLine + 1, Ed.CaretCol + 1]);
+    if Ed.Overwrite then
       StatusBar.Panels[spMode].Text := 'Overwrite'
     else
       StatusBar.Panels[spMode].Text := 'Insert';
@@ -11351,12 +11411,110 @@ const
   );
 var
   P: TEditorPage;
-  I, A, B: Integer;
-  Arg, V: string;
+  A, B: Integer;
 
   procedure Put(const Macro, Value: string);
   begin
     Result := StringReplace(Result, Macro, Value, [rfReplaceAll, rfIgnoreCase]);
+  end;
+
+  { the ')' that closes the '(' at OpenPos: one inside quotes, or a pair inside (a folder named
+    'New folder (2)'), is no end }
+  function CloseParen(const Text: string; OpenPos: Integer): Integer;
+  var
+    K, Depth: Integer;
+    Quote: Char;
+  begin
+    Result := 0;
+    Depth := 0;
+    Quote := #0;
+    K := OpenPos;
+    while K <= Length(Text) do
+    begin
+      if Quote <> #0 then
+      begin
+        if Text[K] = Quote then
+        begin
+          if (K < Length(Text)) and (Text[K + 1] = Quote) then Inc(K)
+          else Quote := #0;
+        end;
+      end
+      else if (Text[K] = '"') or (Text[K] = '''') then
+        Quote := Text[K]
+      else if Text[K] = '(' then
+        Inc(Depth)
+      else if Text[K] = ')' then
+      begin
+        Dec(Depth);
+        if Depth = 0 then
+        begin
+          Result := K;
+          Exit;
+        end;
+      end;
+      Inc(K);
+    end;
+  end;
+
+  { a macro argument without the quotes it may come with ($EDNAME is quoted): an argument that
+    was quoted stays one value, as the path functions want it }
+  function Dequoted(const Text: string): string;
+  var
+    Q: Char;
+  begin
+    Result := Text;
+    if Length(Result) < 2 then Exit;
+    Q := Result[1];
+    if ((Q = '"') or (Q = '''')) and (Result[Length(Result)] = Q) then
+    begin
+      Result := Copy(Result, 2, Length(Result) - 2);
+      Result := StringReplace(Result, Q + Q, Q, [rfReplaceAll]);
+    end;
+  end;
+
+  { the file macros, the first one in the text at each pass; its argument is expanded first, so
+    that $PATH($EDNAME) and the like take the value of the variable }
+  function ExpandFunctions(const Text: string): string;
+  var
+    Best, BestMacro, K, E: Integer;
+    Upper, Arg, V: string;
+  begin
+    Result := Text;
+    repeat
+      Upper := UpperCase(Result);
+      Best := 0;
+      BestMacro := -1;
+      for K := Low(FileMacros) to High(FileMacros) do
+      begin
+        E := Pos(FileMacros[K], Upper);
+        if (E > 0) and ((Best = 0) or (E < Best)) then
+        begin
+          Best := E;
+          BestMacro := K;
+        end;
+      end;
+      if BestMacro < 0 then Break;
+      K := Best + Length(FileMacros[BestMacro]);         // after '('
+      E := CloseParen(Result, K - 1);
+      if E = 0 then Break;                               // nothing closes it: leave the text
+      Arg := Dequoted(ExpandFunctions(Copy(Result, K, E - K)));
+      case BestMacro of
+        0, 1:
+          V := ExtractFilePath(Arg);
+        2:
+          V := ExtractFileName(Arg);
+        3:
+          V := ChangeFileExt(ExtractFileName(Arg), '');
+      else
+        V := ExtractFileExt(Arg);
+      end;
+      if (Pos(' ', V) > 0) or (Pos(#9, V) > 0) then
+        { the text already puts it between quotes: they keep it one argument, no second pair }
+        if not ((Best > 1) and (Result[Best - 1] = '"') and (E < Length(Result)) and
+          (Result[E + 1] = '"')) then
+          V := AnsiQuotedStr(V, '"');
+      Result := Copy(Result, 1, Best - 1) + V + Copy(Result, E + 1, MaxInt);
+    until False;
   end;
 
 begin
@@ -11410,27 +11568,7 @@ begin
   Put('$SAVEALL', '');
   Put('$SAVE', '');
   Put('$PROMPT', '');
-  for I := Low(FileMacros) to High(FileMacros) do
-    repeat
-      A := Pos(FileMacros[I], UpperCase(Result));
-      if A = 0 then
-        Break;
-      B := A + Length(FileMacros[I]);
-      while (B <= Length(Result)) and (Result[B] <> ')') do
-        Inc(B);
-      Arg := Copy(Result, A + Length(FileMacros[I]), B - A - Length(FileMacros[I]));
-      case I of
-        0, 1:
-          V := ExtractFilePath(Arg);
-        2:
-          V := ExtractFileName(Arg);
-        3:
-          V := ChangeFileExt(ExtractFileName(Arg), '');
-      else
-        V := ExtractFileExt(Arg);
-      end;
-      Result := Copy(Result, 1, A - 1) + V + Copy(Result, B + 1, MaxInt);
-    until False;
+  Result := ExpandFunctions(Result);
   Result := Trim(Result);
 end;
 
@@ -15518,6 +15656,7 @@ end;
 function TAppBuilder.CIGetSource(const FileName: string; var Source: string): Boolean;
 var
   P: TEditorPage;
+  I: Integer;
 begin
   { called on the UI thread only: the engine is never used from a worker here }
   P := FindPage(FileName);
@@ -15526,7 +15665,28 @@ begin
     Source := P.GetSource
     { a refactoring reads the files it reaches as the editor would: offsets of their decoded texts }
   else if (FRefs.Files <> nil) and (FRefs.Files.IndexOf(FileName) >= 0) then
-    Result := FRefs.RefGetSource(FileName, Source);
+    Result := FRefs.RefGetSource(FileName, Source)
+  else
+  begin
+    { a C++ form's header is a second text of its page: the C++ index must see the editor's
+      version of it, unsaved changes too (it is not a page of its own) }
+    for I := 0 to FPages.Count - 1 do
+      if SameText(Pages[I].HeaderFile, FileName) and Pages[I].HeaderTextForInsight(Source) then
+      begin
+        Result := True;
+        Break;
+      end;
+  end;
+end;
+
+{ Error Insight's C++ check finished: the page asks for its result again (the marks are put there) }
+procedure TAppBuilder.CppDiagReady(const FileName: string);
+var
+  P: TEditorPage;
+begin
+  P := FindPage(FileName);
+  if P <> nil then
+    P.RefreshErrors;
 end;
 
 { the units of the components placed on an open page's form since its last save, which the save
@@ -23879,5 +24039,6 @@ begin
 end;
 
 end.
+
 
 

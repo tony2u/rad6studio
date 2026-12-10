@@ -1865,7 +1865,7 @@ end;
 
 function TSdPascalCIManager.HandlesPage(Page: TEditorPage): Boolean;
 begin
-  Result := (Page <> nil) and Page.IsPascal;
+  Result := (Page <> nil) and (Page.IsPascal or Page.IsCppInsight);
 end;
 
 function TSdPascalCIManager.GetName: string;
@@ -1943,11 +1943,12 @@ begin
   if OtaHost <> nil then P := OtaHost.FindPage(AFileName);
   if P <> nil then
   begin
-    Result := P.IsPascal;
+    Result := P.IsPascal or P.IsCppInsight;
     Exit;
   end;
   I := EditorFileTypeIndex(AFileName);
-  Result := (I >= 0) and SameText(EditorOptions.FileTypes[I].ID, 'Borland.EditOptions.Pascal');
+  Result := ((I >= 0) and SameText(EditorOptions.FileTypes[I].ID, 'Borland.EditOptions.Pascal'))
+    or IsCppInsightFile(AFileName);
 end;
 
 function TSdPascalCIManager.GetLongestItem: string;

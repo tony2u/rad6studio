@@ -348,7 +348,9 @@ begin
   begin
     It := FItems[I];
     { the names' starts compared in place (as SameText: ASCII letters in either case) - no copy
-      of each name at every key }
+      of each name at every key. A C++ list keeps both cases (Foo and foo are different names)
+      and selects the one typed in its own case below; matching still ignores the case, so that
+      'b' finds BiDiMode }
     if (L = 0) or (StrLIComp(PChar(It^.Name), PChar(Prefix), L) = 0) then
     begin
       if (Exact < 0) and (L > 0) and (Length(It^.Name) = L) then Exact := FFiltered.Count;
@@ -942,3 +944,4 @@ initialization
 finalization
   FreeStyleFonts;
 end.
+

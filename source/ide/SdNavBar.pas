@@ -291,7 +291,7 @@ end;
 
 { the item chosen in Box: a class goes to its declaration and the Methods box lists its routines
   ((global): the plain routines, the caret stays); a routine goes to its implementation, else its
-  declaration }
+  declaration. A class or a member declared in the file's header opens that header. }
 procedure TNavigationBar.Choose(Box: TComboBox);
 var
   It: TCINavItem;
@@ -302,6 +302,12 @@ begin
   begin
     ListMethods(It);
     SetIndex(MethodBox, -1);
+  end;
+  if (It <> nil) and (It.FileName <> '') and ((FPage = nil) or not SameText(It.FileName, FPage.FileName)) then
+  begin
+    { its declaration is in another file (the class's header): that page shows it }
+    if IDE <> nil then IDE.OpenFileAt(It.FileName, It.Line, It.Col);
+    Exit;
   end;
   if (It <> nil) and Assigned(FOnGoto) then FOnGoto(Self, It.Line, It.Col)
   else FocusEditor;

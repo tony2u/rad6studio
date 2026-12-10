@@ -12,7 +12,7 @@
   Usage:  .\Make-Release.ps1 [-Version 1.9.0.2] [-SkipSetup]
 #>
 param(
-  [string]$Version = '1.9.3.1',
+  [string]$Version = '1.9.3.4',
   [switch]$SkipSetup
 )
 $ErrorActionPreference = 'Stop'
@@ -47,3 +47,4 @@ git -C $repo archive --format=zip "--prefix=rad6studio-$Version/" -o $zip HEAD
 "zip:   " + (Write-Sha $zip)
 
 Get-ChildItem -LiteralPath $dist -Filter "RADStudio-$Version*" | Select-Object Name, Length
+

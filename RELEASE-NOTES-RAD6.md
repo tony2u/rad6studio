@@ -7,6 +7,48 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.9.3.4] - 2026-12-10
+
+The shared source tree is D6 Studio 1.9.3.3's (d7studio 1.9.3.2).
+
+### Added
+
+- **C++ code insight** (issue #2), on the IDE's own index - no extra installation.
+  - **Completion** after `.`, `->`, `::` and a plain prefix in `.cpp` and `.h` files, case
+    insensitive with case-matching names first; overloads on one row each; `this->`; the members a
+    class inherits; a call's return type; a cast's type; the classes of the unit's own header
+    (with changes not saved).
+  - **Parameter hints** with the parameters as declared - their names, types and default values.
+  - **Find Declaration** (and Ctrl+Click) for a member, a type, a variable or a routine, in the VCL
+    headers and the file's own declarations.
+  - **Tooltip symbol insight**: the declaration under the pointer with its file and line, in the
+    code and in the header tab.
+  - **Error Insight in C++**: `bcc32 -c` runs in the background for the text on disk, its errors and
+    warnings marked where they are; a result that belongs to another text is never shown. The
+    status bar counts the errors; the Error List lists the errors and, after them, the warnings.
+  - **The navigation bar** for C++: the classes and their methods - also a class the file only
+    implements, such as a form's `TForm1`; choosing a class opens the header its declaration is in.
+  - **The Diagram tab** for C++: the classes of the file and of its header, with their bases,
+    fields, properties and methods; a double click opens the declaration, the header included.
+  - **The VCL header index** made once from the umbrella header (`vcl.h` with the extension macros,
+    then simpler header sets when that fails), kept in `%LOCALAPPDATA%\RADStudio\CppIndex` and built
+    in the background at the first start. When the headers cannot be indexed, the open file's own
+    types still answer and the status bar says so once.
+
+### Fixed
+
+- **Tools | Configure Tools's macro functions take a macro variable as their argument**:
+  `$PATH($EDNAME)`, `$NAME($EDNAME)`, `$NAMEONLY($EDNAME)` and `$EXT($EDNAME)` give that function's
+  value - also when the path holds a blank or parentheses (a folder named `New folder (2)`), and
+  nested (`$PATH($DIR($EDNAME))`). A value with a blank is quoted, as C++Builder 6 quotes it.
+- **A bcc32 warning is not an error**: the Error List shows it as `[Warning]` after the errors, the
+  list's tab does not turn red and the status bar does not count it; its line in the editor and its
+  tip come from the warning list.
+- **A hover tip in a C++ unit's header tab** shows the declaration, and C++ code has the symbol
+  insight tip too; **Cut, Copy and Paste** in a header's tab are enabled and act on the header.
+
+The `.bpr` project model, the C++ form designer, `cb6build` and the Win64 target are unchanged.
+
 ## [1.9.3.3] - 2026-12-10
 
 The shared source tree is D6 Studio 1.9.3.3's (d7studio 1.9.3.2).

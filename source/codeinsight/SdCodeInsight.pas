@@ -77,6 +77,7 @@ type
     Caption: string;
     Kind: TCIKind;
     Line, Col: Integer;
+    FileName: string;        // where it is declared ('' - the page's own file)
     Plain: string;           // the name alone (Caption may carry parameters and type)
     Visibility: Integer;     // of a class member: Ord(TVisibility), 0 = none
     Incomplete: Boolean;     // a method of a class without an implementation
@@ -139,6 +140,8 @@ type
     Kind: TCIKind;
     Line, Col: Integer;           // where it is: a class's declaration, a routine's implementation
                                   // (else its declaration) - Col as code insight counts (bytes + 1)
+    FileName: string;             // where that is ('' - the page's own file: another file's
+                                  // header holds the declaration)
     FirstLine, LastLine: Integer; // what it covers: a class's declaration, a routine's implementation
                                   // from its heading to its end (0: none)
     DeclFirst, DeclLast: Integer; // a routine's declaration - in its class, in the interface (0: none)
@@ -223,12 +226,56 @@ type
 
   { an error of Error Insight: its place in the text (0-based offset and length; Len 0: a place
     without a token of its own - the end of the text, an include directive), its line and column
-    (1-based), the message as Delphi 6's compiler words it }
+    (1-based), the message as Delphi 6's compiler words it; Kind - an error or a warning (the C++
+    provider can tell them apart); FileName - '' for the file being checked, else the include
+    that the message belongs to }
+  TCIErrorKind = (ekError, ekWarning);
   TCIError = record
     Start, Len, Line, Col: Integer;
     Msg: string;
+    Kind: TCIErrorKind;
+    FileName: string;
   end;
   TCIErrors = array of TCIError;
+
+  { a C++ provider, which TCodeInsight asks first for a C++ file (the IDE's own C++ index:
+    SdCppInsight in this product). It is declared here - in the unit both languages share - so
+    that its implementation can live in a unit of its own, which needs TCIItem and these types;
+    the other products register no factory and see no change at all }
+  TCppDiagNotify = procedure(const FileName: string) of object;
+  TCICppInsight = class
+  public
+    { the text of an open file, when the IDE has it (an unsaved header, an editor's text);
+      TCodeInsight fills this in, the provider reads it before it reads the file }
+    OnGetSource: TCIGetSourceEvent;
+    { a background check is done for that file: the page should ask Diagnose again }
+    OnDiagnosticsReady: TCppDiagNotify;
+    { virtual: a class reference's Create must reach the provider's own constructor }
+    constructor Create; virtual;
+    function Handles(const FileName: string): Boolean; virtual; abstract;
+    function GetCompletions(const FileName, Source: string; Pos: Integer;
+      List: TCIItemList; out PrefixStart: Integer): Boolean; virtual; abstract;
+    function GetParamHints(const FileName, Source: string; Pos: Integer;
+      out Hints: TCIParamHintArray; out ActiveParam: Integer): Boolean; virtual; abstract;
+    function FindDeclaration(const FileName, Source: string; Pos: Integer;
+      out Item: TCIItem): Boolean; virtual; abstract;
+    function GetHintDoc(const FileName, Source: string; Pos: Integer; out HintText: string;
+      out Doc: TDocComment; WithDoc: Boolean = True): Boolean; virtual; abstract;
+    function GetStructure(const FileName, Source: string): TCIStructNode; virtual; abstract;
+    function GetExplorer(const FileName, Source: string): TCIExpNode; virtual; abstract;
+    function GetNavigation(const FileName, Source: string): TCINavigation; virtual; abstract;
+    function Diagnose(const FileName, Source: string; out Errors: TCIErrors;
+      out Count: Integer): Boolean; virtual; abstract;
+    procedure InvalidateFile(const FileName: string); virtual; abstract;
+  end;
+  TCICppInsightClass = class of TCICppInsight;
+
+var
+  { the C++ provider's class, when the product has one (SdCppInsight's initialization);
+    nil: this product has no C++ code insight and every entry below stays Pascal only }
+  CICppInsightFactory: TCICppInsightClass = nil;
+
+type
 
   { a place of a symbol's name (TCodeInsight.SymbolPlaces): the file, the name's 0-based offset
     and length, its line and column (1-based, the column in bytes + 1), the line's text; Decl - the
@@ -302,6 +349,7 @@ type
 
   TCodeInsight = class
   private
+    FCpp: TCICppInsight;         // nil: no C++ provider in this product
     FLock: TRTLCriticalSection;
     FEng: TCIEngine;
     FOnGetSource: TCIGetSourceEvent;
@@ -329,7 +377,11 @@ type
     function EngGetSource(const FileName: string; var Source: string): Boolean;
     function SourceFor(const FileName: string; out Source: string): Boolean;
     function LoadWhole(const FileName: string; out Source: string): TUnitInfo;
+    function GetCpp: TCICppInsight;
   public
+    { the C++ provider, created on first use (nil: this product has none); d6studio and d7studio
+      register no factory, so this is always nil there and every entry point below stays as it was }
+    property Cpp: TCICppInsight read GetCpp;
     constructor Create;
     destructor Destroy; override;
     procedure InvalidateFile(const FileName: string);
@@ -450,6 +502,7 @@ type
       nil - not known (no source of the unit) }
     procedure UnitsDeclare(const FromFile: string; Units, Names: TStrings; Hits: TList);
     { a file's text as code insight reads it: the editor's, else the file's }
+    procedure SetOnGetSource(const Value: TCIGetSourceEvent);
     function ReadText(const FileName: string; out Text: string): Boolean;
     { every member of the type of the expression in A .. B is known - what a with statement on it
       brings into scope: a structured type (a class reference's class) whose ancestors are found }
@@ -457,7 +510,8 @@ type
     property SearchPath: TStrings read GetSearchPath;
     property Defines: TStrings read GetDefines;
     property UnitFiles: TStrings read GetUnitFiles;
-    property OnGetSource: TCIGetSourceEvent read FOnGetSource write FOnGetSource;
+    { the C++ provider is made before the IDE sets this (SdMain): its own copy follows it }
+    property OnGetSource: TCIGetSourceEvent read FOnGetSource write SetOnGetSource;
     { the stamps of files as code insight reads them (the IDE's); FileStamp '' while it is not set }
     property OnStamp: TCIStampFunc read FOnStamp write FOnStamp;
     function FileStamp(const FileName: string): string;
@@ -4399,6 +4453,11 @@ end;
 { ---------------------------------------------------------------------------- }
 { TCodeInsight }
 
+constructor TCICppInsight.Create;
+begin
+  inherited Create;
+end;
+
 constructor TCodeInsight.Create;
 begin
   inherited Create;
@@ -4416,9 +4475,28 @@ var
   I: Integer;
 begin
   for I := 0 to High(FDocUnits) do FDocUnits[I].Free;
+  FCpp.Free;
   FEng.Free;
   DeleteCriticalSection(FLock);
   inherited Destroy;
+end;
+
+function TCodeInsight.GetCpp: TCICppInsight;
+begin
+  if (FCpp = nil) and (CICppInsightFactory <> nil) then
+  begin
+    FCpp := CICppInsightFactory.Create;
+    FCpp.OnGetSource := FOnGetSource;
+  end;
+  Result := FCpp;
+end;
+
+{ the provider is made before the IDE sets this (SdMain): the provider's copy follows it }
+procedure TCodeInsight.SetOnGetSource(const Value: TCIGetSourceEvent);
+begin
+  FOnGetSource := Value;
+  if FCpp <> nil then
+    FCpp.OnGetSource := Value;
 end;
 
 function TCodeInsight.GetSearchPath: TStrings;
@@ -4523,7 +4601,12 @@ begin
 end;
 
 procedure TCodeInsight.InvalidateFile(const FileName: string);
+var
+  C: TCICppInsight;
 begin
+  C := GetCpp;
+  if (C <> nil) and C.Handles(FileName) then
+    C.InvalidateFile(FileName);
   EnterCriticalSection(FLock);
   try
     try
@@ -4583,10 +4666,18 @@ function TCodeInsight.GetCompletions(const FileName, Source: string; Pos: Intege
   List: TCIItemList; out PrefixStart: Integer): Boolean;
 var
   Ctx: TCIContext;
+  C: TCICppInsight;
 begin
   Result := False;
   PrefixStart := Pos;
   if List = nil then Exit;
+  C := GetCpp;
+  if (C <> nil) and C.Handles(FileName) then
+  begin
+    List.Clear;
+    Result := C.GetCompletions(FileName, Source, Pos, List, PrefixStart);
+    Exit;
+  end;
   EnterCriticalSection(FLock);
   try
     try
@@ -4611,10 +4702,17 @@ function TCodeInsight.GetParamHints(const FileName, Source: string; Pos: Integer
   out Hints: TCIParamHintArray; out ActiveParam: Integer): Boolean;
 var
   Ctx: TCIContext;
+  C: TCICppInsight;
 begin
   Result := False;
   Hints := nil;
   ActiveParam := 0;
+  C := GetCpp;
+  if (C <> nil) and C.Handles(FileName) then
+  begin
+    Result := C.GetParamHints(FileName, Source, Pos, Hints, ActiveParam);
+    Exit;
+  end;
   EnterCriticalSection(FLock);
   try
     try
@@ -4648,10 +4746,17 @@ function TCodeInsight.FindDeclaration(const FileName, Source: string; Pos: Integ
   out Item: TCIItem): Boolean;
 var
   Ctx: TCIContext;
+  C: TCICppInsight;
 begin
   Result := False;
   Finalize(Item);
   FillChar(Item, SizeOf(Item), 0);     // empty texts, ckUnknown, cvNone, no place
+  C := GetCpp;
+  if (C <> nil) and C.Handles(FileName) then
+  begin
+    Result := C.FindDeclaration(FileName, Source, Pos, Item);
+    Exit;
+  end;
   EnterCriticalSection(FLock);
   try
     try
@@ -4741,7 +4846,14 @@ function TCodeInsight.GetHintDoc(const FileName, Source: string; Pos: Integer; o
 var
   Item: TCIItem;
   Loc: string;
+  C: TCICppInsight;
 begin
+  C := GetCpp;
+  if (C <> nil) and C.Handles(FileName) then
+  begin
+    Result := C.GetHintDoc(FileName, Source, Pos, HintText, Doc, WithDoc);
+    Exit;
+  end;
   HintText := '';
   Doc := NoDocComment;
   Result := FindDeclaration(FileName, Source, Pos, Item);
@@ -4763,7 +4875,14 @@ end;
 function TCodeInsight.GetStructure(const FileName, Source: string): TCIStructNode;
 var
   U: TUnitInfo;
+  C: TCICppInsight;
 begin
+  C := GetCpp;
+  if (C <> nil) and C.Handles(FileName) then
+  begin
+    Result := C.GetStructure(FileName, Source);
+    Exit;
+  end;
   Result := nil;
   EnterCriticalSection(FLock);
   try
@@ -4841,7 +4960,14 @@ end;
 function TCodeInsight.GetExplorer(const FileName, Source: string): TCIExpNode;
 var
   U: TUnitInfo;
+  C: TCICppInsight;
 begin
+  C := GetCpp;
+  if (C <> nil) and C.Handles(FileName) then
+  begin
+    Result := C.GetExplorer(FileName, Source);
+    Exit;
+  end;
   Result := nil;
   EnterCriticalSection(FLock);
   try
@@ -4861,7 +4987,14 @@ end;
 function TCodeInsight.GetNavigation(const FileName, Source: string): TCINavigation;
 var
   U: TUnitInfo;
+  C: TCICppInsight;
 begin
+  C := GetCpp;
+  if (C <> nil) and C.Handles(FileName) then
+  begin
+    Result := C.GetNavigation(FileName, Source);
+    Exit;
+  end;
   Result := nil;
   EnterCriticalSection(FLock);
   try
@@ -5500,10 +5633,17 @@ var
   N: TPasName;
   E: TPasError;
   Name: string;
+  C: TCICppInsight;
 begin
   Errors := nil;
   Count := 0;
   Result := False;
+  C := GetCpp;
+  if (C <> nil) and C.Handles(FileName) then
+  begin
+    Result := C.Diagnose(FileName, Source, Errors, Count);
+    Exit;
+  end;
   EnterCriticalSection(FLock);
   try
     try
@@ -7219,3 +7359,4 @@ begin
 end;
 
 end.
+

@@ -3,7 +3,9 @@
 **RAD Studio** is a C++Builder 6 IDE built from the [D6 Studio](https://github.com/iznoguuud/d6studio)
 sources with C++Builder 6's `dcc32`, running on a modernized RTL/VCL. It opens, builds, designs and
 debugs C++Builder 6 projects (`.bpr`) while keeping the layout and the familiar workflow of the
-Delphi/C++Builder IDE.
+Delphi/C++Builder IDE. C++ code insight works on the VCL headers and the project's own files:
+completion, parameter hints, Find Declaration, tooltips, Error Insight from `bcc32`, the navigation
+bar and the Diagram, with the unit's header declarations merged in.
 
 ![RAD Studio: the main window with the C++ form designer and the Components view](screenshots/rad6-designer.png)
 
@@ -15,7 +17,7 @@ Delphi/C++Builder IDE.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-1.9.3.1-setup.exe`
+`RADStudio-1.9.3.4-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -448,7 +450,7 @@ Build the C++Builder 6 patch payload and the setup:
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` (the IDE from `work\p2\ide`
 and `cb6build.exe` from `work\cb6build`) and compiles `installer\RAD6Studio.iss`, producing
-`dist\RADStudio-1.9.3.1-setup.exe`.
+`dist\RADStudio-1.9.3.4-setup.exe`.
 
 ## This repository
 
@@ -496,3 +498,4 @@ licenses, which [THIRD-PARTY-NOTICES.md](source/THIRD-PARTY-NOTICES.md) lists. D
 C++Builder 6 are not part of RAD Studio: it needs
 your own licensed C++Builder 6 installation, and the setup patches that installation in place.
 RAD Studio is not affiliated with, endorsed or sponsored by Borland or Embarcadero.
+

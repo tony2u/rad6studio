@@ -83,6 +83,17 @@ uses
   SdRefactorMove in 'codeinsight\SdRefactorMove.pas',
   SdMetrics in 'codeinsight\SdMetrics.pas',
   SdCodeInsight in 'codeinsight\SdCodeInsight.pas',
+{$IFDEF RAD6}
+  { the C++ index: M1 - its own lexer, declaration parser and model, and the provider }
+  SdCppPrep in 'codeinsight\SdCppPrep.pas',
+  SdCppLex in 'codeinsight\SdCppLex.pas',
+  SdCppDecl in 'codeinsight\SdCppDecl.pas',
+  SdCppModel in 'codeinsight\SdCppModel.pas',
+  SdCppIndex in 'codeinsight\SdCppIndex.pas',
+  SdCppDiag in 'codeinsight\SdCppDiag.pas',
+  SdCppNav in 'codeinsight\SdCppNav.pas',
+  SdCppInsight in 'codeinsight\SdCppInsight.pas',
+{$ENDIF}
   SdFormSrc in 'codeinsight\SdFormSrc.pas',
   SdDfmText in 'codeinsight\SdDfmText.pas',
   SdNamedLib in 'codeinsight\SdNamedLib.pas',

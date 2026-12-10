@@ -53,6 +53,12 @@ type
   TIDEServices = class
   public
     function CodeInsight: TCodeInsight; virtual; abstract;
+    { the include folders and the macros the C++ index preprocesses with (the project's, the
+      environment's, $(BCB)'s own): what the C++ provider needs and cannot find by itself }
+    procedure CppIndexDirs(Dirs: TStrings); virtual; abstract;
+    procedure CppIndexDefines(Defines: TStrings); virtual; abstract;
+    { the C++Builder root ($(BCB)), where cpp32 lives }
+    function CppToolRoot: string; virtual; abstract;
     function ProjectExeBase: string; virtual; abstract;
     procedure OpenFileAt(const FileName: string; Line, Col: Integer); virtual; abstract;
     procedure PageChanged(Page: TEditorPage); virtual; abstract;
@@ -367,6 +373,8 @@ type
     FDocKey: string;                   // the declaration of the documentation last read (CachedDoc) ...
     FDoc: TDocComment;                 // ... and it
     FErrorCount: Integer;
+    FWarningCount: Integer;             // C++: bcc32's warnings - the list shows them, the tab does not
+    FWarnings: TCIErrors;               // ... the warnings of the last check
     FErrorsVersion: Integer;           // ... the text they were found in (-1: none)
     FErrorsGen: Integer;               // ... the declarations of every page then (PagesDeclGen)
     FErrorsStamp: Integer;             // a new number for every new list of errors (ErrorsStampGen)
@@ -478,9 +486,14 @@ type
     procedure ClearParamNames;
     procedure ErrorsChanged;
     function ErrorsWanted: Boolean;
+    { its text is one code insight reads (Pascal, or C++ when this product has the provider) }
+    function CIWanted: Boolean;
     function Snapshot: TCISnapshot;
     function TakeDeclHash: Boolean;
     procedure TakeErrors(const Source: string);
+    { C++: the warnings of the check out of FErrors, so that the errors alone count (ErrorCount,
+      the Error List's tab) and the warnings follow them in the list }
+    procedure SplitCppWarnings;
     procedure UnusedWanted(Notify: Boolean);
     procedure ProblemsChanged;
     procedure ClearUnused;
@@ -512,6 +525,8 @@ type
     procedure EditorCtrlClick(Sender: TObject; Position: Integer);
     procedure EditorDwellStart(Sender: TObject; Position, X, Y: Integer);
     procedure EditorDwellEnd(Sender: TObject);
+    { the editor that raised an event: the code's, or the one the page shows in its slot }
+    function EditorOf(Sender: TObject): TSciEdit;
     { the hover tips shown for this page's editor go: the code tip, and with Value the value tip }
     procedure HideTips(Value: Boolean);
     procedure EditorFocusChange(Sender: TObject);
@@ -673,6 +688,20 @@ type
       changed and saved, or the file's - the include the build reads is right then }
     procedure HealCppHeader(Dirs: TStrings);
     function IsPascal: Boolean;
+    { this page's text is one the C++ provider reads: the code of a C++ project, or its header
+      (always False in a product without a C++ provider) }
+    function IsCppInsight: Boolean;
+    { the editor the user is looking at: the code, or the header shown in the code's slot }
+    function CodeEditor: TSciEdit;
+    { ... as the events see it (the code's when the sender is not an editor) }
+    function ShownEditor: TSciEdit;
+    { ... and its file, its text }
+    function CodeFile: string;
+    function CodeText: string;
+    { the header's text when the header was read (False: not read yet - the caller reads the file) }
+    function HeaderTextForInsight(out Text: string): Boolean;
+    { Error Insight asked again (a C++ check finished in the background) }
+    procedure RefreshErrors;
     function IsSql: Boolean;                        // a .sql file's (the Data Explorer runs it)
     function UnitName: string;
     { the title of its file tab (a modified file's tab shows a dot: SetTabModified) }
@@ -721,6 +750,10 @@ type
     procedure FocusView;
     { Value: the design view; else the code (also from the other views) }
     procedure ShowDesign(Value: Boolean; TakeFocus: Boolean = True);
+{$IFDEF RAD6}
+    { the header tab of a C++Builder source (its .h; False: the code) }
+    procedure ShowHeader(Value: Boolean; TakeFocus: Boolean = True);
+{$ENDIF}
     { the Diagram tab: Value - the unit's classes, made again from its text; else the code }
     procedure ShowDiagram(Value: Boolean; TakeFocus: Boolean = True);
     function CanDiagram: Boolean;          // a Pascal unit, program or package
@@ -964,6 +997,15 @@ procedure SpellingFixes(const Source: string; const E: TCIError; CodePage: Integ
 { problem E may have quick fixes: a misspelled word always (its dictionary), another by its message
   (SdQuickFix.HasQuickFixes) }
 function ProblemHasFixes(const E: TCIError): Boolean;
+
+var
+  { True when this product has a C++ provider: SdCppInsight sets it in its initialization. d6studio
+    and d7studio do not compile that unit, so it stays False there and every check below that reads
+    it behaves exactly as before }
+  CppInsightAvailable: Boolean = False;
+
+{ the C++ files code insight can read: a source or a header (the header view of a C++ form too) }
+function IsCppInsightFile(const AFileName: string): Boolean;
 
 implementation
 
@@ -2052,11 +2094,21 @@ begin
   FSlot.Parent := FCodeArea;
   FSlot.Align := alClient;
   FSlot.Edit := FEditor;
-  { the header of a C++Builder source: its own editor, shown in the code's slot under its tab }
+  { the header of a C++Builder source: its own editor, shown in the code's slot under its tab;
+    the same handlers as the code's, so that hinting works there too (the handlers read the
+    editor they are given: CodeEditor) }
   FHeaderEditor := TSciEdit.Create(Self);
   FHeaderEditor.OnModified := HeaderEditorModified;
   FHeaderEditor.OnSavePointChange := HeaderEditorSavePoint;
   FHeaderEditor.OnUpdateUI := HeaderEditorUpdateUI;
+  FHeaderEditor.OnCharAdded := EditorCharAdded;
+  FHeaderEditor.OnKeyDown := EditorKeyDown;
+  FHeaderEditor.OnKeyPress := EditorKeyPress;
+  FHeaderEditor.OnCtrlClick := EditorCtrlClick;
+  FHeaderEditor.OnMouseUp := EditorMouseUp;
+  FHeaderEditor.OnDwellStart := EditorDwellStart;
+  FHeaderEditor.OnDwellEnd := EditorDwellEnd;
+  FHeaderEditor.OnFocusChange := EditorFocusChange;
   FEditor.OnCharAdded := EditorCharAdded;
   FEditor.OnUpdateUI := EditorUpdateUI;
   FEditor.OnViewApplied := EditorViewApplied;
@@ -2149,6 +2201,82 @@ begin
   Result := FEditor.Language = slPascal;
 end;
 
+function IsCppInsightFile(const AFileName: string): Boolean;
+var
+  E: string;
+begin
+  Result := False;
+  if not CppInsightAvailable or (AFileName = '') then Exit;
+  E := LowerCase(ExtractFileExt(AFileName));
+  Result := (E = '.cpp') or (E = '.c') or (E = '.cc') or (E = '.cxx') or
+    (E = '.h') or (E = '.hpp') or (E = '.hh') or (E = '.hxx');
+end;
+
+function TEditorPage.IsCppInsight: Boolean;
+begin
+  Result := IsCppInsightFile(FFileName) or
+    (FHeaderLoaded and IsCppInsightFile(HeaderFile));
+end;
+
+function TEditorPage.CodeEditor: TSciEdit;
+begin
+  if FHeaderLoaded and (FSlot.Edit = FHeaderEditor) then
+    Result := FHeaderEditor
+  else
+    Result := FEditor;
+end;
+
+function TEditorPage.ShownEditor: TSciEdit;
+begin
+{$IFDEF RAD6}
+  Result := CodeEditor;
+{$ELSE}
+  Result := FEditor;
+{$ENDIF}
+end;
+
+function TEditorPage.EditorOf(Sender: TObject): TSciEdit;
+begin
+  if Sender is TSciEdit then
+    Result := TSciEdit(Sender)
+  else
+    Result := FEditor;
+end;
+
+function TEditorPage.CodeFile: string;
+begin
+  if FHeaderLoaded and (FSlot.Edit = FHeaderEditor) then
+    Result := HeaderFile
+  else
+    Result := FFileName;
+end;
+
+function TEditorPage.CodeText: string;
+begin
+  if FHeaderLoaded and (FSlot.Edit = FHeaderEditor) then
+    Result := FHeaderEditor.GetText
+  else
+    Result := FEditor.GetText;
+end;
+
+function TEditorPage.HeaderTextForInsight(out Text: string): Boolean;
+begin
+  Result := FHeaderLoaded;
+  if Result then
+    Text := FHeaderEditor.GetText
+  else
+    Text := '';
+end;
+
+procedure TEditorPage.RefreshErrors;
+begin
+  { the check that just finished: ask for its result again (the text did not change, so the
+    version test alone would keep the page from asking) }
+  FErrorsVersion := -1;
+  ErrorTimer.Enabled := False;
+  ErrorTimer.Enabled := True;
+end;
+
 function TEditorPage.IsSql: Boolean;
 begin
   Result := FEditor.Language = slSql;
@@ -2173,7 +2301,8 @@ end;
 
 function TEditorPage.IsUnitFile: Boolean;
 begin
-  Result := SameText(ExtractFileExt(FFileName), '.pas') or IsProjectFile(FFileName);
+  Result := SameText(ExtractFileExt(FFileName), '.pas') or IsProjectFile(FFileName) or
+    (CppInsightAvailable and (LowerCase(ExtractFileExt(FFileName)) = '.cpp'));
 end;
 
 {$IFDEF RAD6}
@@ -3715,6 +3844,13 @@ begin
   if Value then ShowPageView(pvDesign, TakeFocus) else ShowPageView(pvCode, TakeFocus);
 end;
 
+{$IFDEF RAD6}
+procedure TEditorPage.ShowHeader(Value: Boolean; TakeFocus: Boolean);
+begin
+  ShowViewOf(pvHeader, Value, TakeFocus);
+end;
+{$ENDIF}
+
 { the view Kind shown (Value), or the code in its place while it is shown }
 procedure TEditorPage.ShowViewOf(Kind: TPageViewKind; Value, TakeFocus: Boolean);
 begin
@@ -3739,7 +3875,12 @@ end;
 
 function TEditorPage.CanDiagram: Boolean;
 begin
+{$IFDEF RAD6}
+  { the C++ structure view too: the classes of the file and of its header, with their members }
+  Result := (IsPascal or IsCppInsight) and IsUnitFile;
+{$ELSE}
   Result := IsPascal and IsUnitFile;
+{$ENDIF}
 end;
 
 function TEditorPage.CanHistory: Boolean;
@@ -3921,7 +4062,8 @@ end;
 
 function TEditorPage.NavigationWanted: Boolean;
 begin
-  Result := IsPascal and EditorOptions.NavigationBar;
+  { C++ too: SdCppNav answers with classes and routines, and GetNavigation is never nil }
+  Result := (IsPascal or IsCppInsight) and EditorOptions.NavigationBar;
 end;
 
 function TEditorPage.ZoomView: ISdZoomView;
@@ -4287,19 +4429,22 @@ begin
     end;
     Exit;
   end;
-  if not IsPascal or (IDE = nil) or (IDE.CodeInsight = nil) or (CompletionPopup = nil) then Exit;
+  if not CIWanted or (IDE = nil) or (IDE.CodeInsight = nil) or (CompletionPopup = nil) then Exit;
   { completion while typing: only while D6 Studio's own code insight is the file's (the other
     ways here asked IDE.CIInvoke first) }
   if Auto and not IDE.CIOwnAllowed(Self) then Exit;
   List := TCIItemList.Create;
   try
-    if IDE.CodeInsight.GetCompletions(FFileName, GetSource, FEditor.CaretPos, List, Start) and (List.Count > 0) then
+    if IDE.CodeInsight.GetCompletions(CodeFile, CodeText, CodeEditor.CaretPos, List, Start) and
+      (List.Count > 0) then
     begin
-      { not after a dot (a member), not in a uses clause (its list is of units) }
-      FUnitsWanted := EditorOptions.CompleteAllUnits and (List[0]^.Kind <> ckUnit) and not AfterDot(Start);
+      { not after a dot (a member), not in a uses clause (its list is of units); a C++ list has
+        no Pascal units to offer, and its items are case sensitive }
+      FUnitsWanted := EditorOptions.CompleteAllUnits and (List[0]^.Kind <> ckUnit) and
+        not AfterDot(Start) and not IsCppInsight;
       FUnitsAdded := FUnitsWanted and OfferUnitNames(Start, List);
       CompletionPopup.OnSelect := CompletionSelected;
-      CompletionPopup.Open(FEditor, List, Start, Auto);
+      CompletionPopup.Open(CodeEditor, List, Start, Auto);
       CompletionPopup.OnAccepted := CompletionAccepted;
       List := nil;      // owned by the popup now
     end;
@@ -4313,17 +4458,19 @@ end;
 function TEditorPage.AutoPrefixAtCaret(var StartPos: Integer): string;
 var
   P, S: Integer;
+  Ed: TSciEdit;
 begin
   Result := '';
-  P := FEditor.CaretPos;
+  Ed := CodeEditor;
+  P := Ed.CaretPos;
   S := P;
-  while (S > 0) and FEditor.IsIdentChar(FEditor.CharAt(S - 1)) do Dec(S);
+  while (S > 0) and Ed.IsIdentChar(Ed.CharAt(S - 1)) do Dec(S);
   StartPos := S;
-  if (S = P) or (FEditor.CharAt(S) in ['0'..'9']) then Exit;                 // nothing, or a number
-  if (S > 0) and (FEditor.CharAt(S - 1) in ['$', '#', '&']) then Exit;       // $FF, #13
-  if FEditor.IsIdentChar(FEditor.CharAt(P)) then Exit;                       // inside a word
-  if FEditor.IsCommentOrString(P - 1) then Exit;
-  Result := FEditor.GetRange(S, P);
+  if (S = P) or (Ed.CharAt(S) in ['0'..'9']) then Exit;                 // nothing, or a number
+  if (S > 0) and (Ed.CharAt(S - 1) in ['$', '#', '&']) then Exit;       // $FF, #13
+  if Ed.IsIdentChar(Ed.CharAt(P)) then Exit;                            // inside a word
+  if Ed.IsCommentOrString(P - 1) then Exit;
+  Result := Ed.GetRange(S, P);
 end;
 
 procedure TEditorPage.AutoTimerTick(Sender: TObject);
@@ -4332,10 +4479,16 @@ var
   S, P, LineStart: Integer;
 begin
   AutoTimer.Enabled := False;
-  if not EditorOptions.AutoComplete or DesignView or not Visible or not (IsPascal or IsSql) then Exit;
+  if not EditorOptions.AutoComplete or DesignView or not Visible or not (CIWanted or IsSql) then Exit;
   if (CompletionPopup = nil) or CompletionPopup.Active then Exit;
   W := AutoPrefixAtCaret(S);
   if IsSql then
+  begin
+    if (Length(W) >= 2) and (S <> FAutoDismissed) then OpenCompletion(True);
+    Exit;
+  end;
+  { C++: no Pascal keywords to keep out of a list that is case sensitive anyway }
+  if IsCppInsight then
   begin
     if (Length(W) >= 2) and (S <> FAutoDismissed) then OpenCompletion(True);
     Exit;
@@ -4421,23 +4574,27 @@ var
   Active, K: Integer;
   P: TPoint;
   Doc: TDocComment;
+  Delimiter: string;
 begin
   HintTimer.Enabled := False;
   if ParamHint = nil then Exit;
   if not Force and not ParamHint.Showing then Exit;
-  if not IsPascal or (IDE = nil) or (IDE.CodeInsight = nil) then Exit;
+  if not CIWanted or (IDE = nil) or (IDE.CodeInsight = nil) then Exit;
+  { C++ parameter lists separate their parameters with a comma, Pascal's with a semicolon }
+  if IsCppInsight then Delimiter := ', ' else Delimiter := '; ';
   { a hint shown is followed only while D6 Studio's own code insight is the file's (an expert's
     hint is its own; Force came through IDE.CIInvoke) }
   if not Force and not IDE.CIOwnAllowed(Self) then Exit;
-  if not Force and (FHintVersion = FTextVersion) and (FHintCaret = FEditor.CaretPos) then Exit;
+  if not Force and (FHintVersion = FTextVersion) and (FHintCaret = CodeEditor.CaretPos) then Exit;
   FHintVersion := FTextVersion;
-  FHintCaret := FEditor.CaretPos;
-  if IDE.CodeInsight.GetParamHints(FFileName, GetSource, FEditor.CaretPos, Hints, Active) and (Length(Hints) > 0) then
+  FHintCaret := CodeEditor.CaretPos;
+  if IDE.CodeInsight.GetParamHints(CodeFile, CodeText, CodeEditor.CaretPos, Hints, Active) and
+    (Length(Hints) > 0) then
   begin
-    P := FEditor.ScreenPointBelow(FEditor.CaretPos);
+    P := CodeEditor.ScreenPointBelow(CodeEditor.CaretPos);
     ParamHintDoc(Hints, Doc, K);
     ParamHint.SetDoc(Doc, K);
-    ParamHint.ShowHints(P, Hints, Active, FEditor.TextHeight + 4);
+    ParamHint.ShowHints(P, Hints, Active, CodeEditor.TextHeight + 4, Delimiter);
   end
   else
     ParamHint.HideHints;
@@ -4459,10 +4616,11 @@ procedure TEditorPage.CompletionTextChanged;
 var
   L: TCIItemList;
 begin
-  if (CompletionPopup = nil) or not CompletionPopup.Active or (CompletionPopup.Editor <> FEditor) then Exit;
-  if (FListVersion = FTextVersion) and (FListCaret = FEditor.CaretPos) then Exit;
+  if (CompletionPopup = nil) or not CompletionPopup.Active or
+    (CompletionPopup.Editor <> CodeEditor) then Exit;
+  if (FListVersion = FTextVersion) and (FListCaret = CodeEditor.CaretPos) then Exit;
   FListVersion := FTextVersion;
-  FListCaret := FEditor.CaretPos;
+  FListCaret := CodeEditor.CaretPos;
   CompletionPopup.TextChanged;
   { the prefix grown to two characters: the names of the units not used join the list }
   if FUnitsWanted and not FUnitsAdded and CompletionPopup.Active and Assigned(CompletionPopup.OnAccepted) then
@@ -4513,7 +4671,7 @@ var
 begin
   { an expert's code insight manager for the file browses itself (the Open Tools API) }
   if (IDE <> nil) and IDE.CIInvoke(Self, #2, Position) then Exit;
-  if not IsPascal or (IDE = nil) or (IDE.CodeInsight = nil) then Exit;
+  if not CIWanted or (IDE = nil) or (IDE.CodeInsight = nil) then Exit;
   if DeclarationAt(Position, Item) then IDE.OpenFileAt(Item.FileName, Item.Line, Item.Col)
   else MessageBeep(MB_ICONASTERISK);
 end;
@@ -4521,8 +4679,8 @@ end;
 function TEditorPage.DeclarationAt(Pos: Integer; out Item: TCIItem): Boolean;
 begin
   Result := (IDE <> nil) and (IDE.CodeInsight <> nil) and
-    IDE.CodeInsight.FindDeclaration(FFileName, GetSource, Pos, Item) and (Item.Line > 0);
-  if Result and (Item.FileName = '') then Item.FileName := FFileName;
+    IDE.CodeInsight.FindDeclaration(CodeFile, CodeText, Pos, Item) and (Item.Line > 0);
+  if Result and (Item.FileName = '') then Item.FileName := CodeFile;
 end;
 
 { ---------------------------------------------------------------- Peek Definition }
@@ -4685,23 +4843,33 @@ end;
 procedure TEditorPage.EditorCharAdded(Sender: TObject; Ch: Integer);
 var
   S: Integer;
+  Ed: TSciEdit;
 begin
   { the Open Tools API: an expert's list follows the text at once; '.' and '(' go to the file's
     code insight manager first, as Delphi's key mapping binds them to code completion }
+  Ed := CodeEditor;
   if IDE <> nil then
   begin
     IDE.CIChanged(Self);
     if ((Ch = Ord('.')) or (Ch = Ord('('))) and not IsSql and IDE.CIInvoke(Self, Chr(Ch), -1) then Exit;
   end;
-  if not (IsPascal or IsSql) then Exit;
+  if not (CIWanted or IsSql) then Exit;
   AutoTimer.Enabled := False;
   { an open list is filtered at once, not when the editor paints: a key typed ahead (Enter)
     must find it filtered for every character before it }
   if (CompletionPopup <> nil) and CompletionPopup.Active then
     CompletionTextChanged
-  else if (Ch = Ord('.')) and not FEditor.IsCommentOrString(FEditor.CaretPos - 2) then
+  else if IsCppInsight and (Ch = Ord('>')) and
+    (Ed.CharAt(Ed.CaretPos - 2) = '-') and
+    not Ed.IsCommentOrString(Ed.CaretPos - 3) then
+    OpenCompletion(False)                       // a-> (a C++ member)
+  else if IsCppInsight and (Ch = Ord(':')) and
+    (Ed.CharAt(Ed.CaretPos - 2) = ':') and
+    not Ed.IsCommentOrString(Ed.CaretPos - 3) then
+    OpenCompletion(False)                       // A:: (a C++ class member)
+  else if (Ch = Ord('.')) and not Ed.IsCommentOrString(Ed.CaretPos - 2) then
     OpenCompletion(False)
-  else if EditorOptions.AutoComplete and (Ch < 256) and FEditor.IsIdentChar(Chr(Ch)) then
+  else if EditorOptions.AutoComplete and (Ch < 256) and Ed.IsIdentChar(Chr(Ch)) then
   begin
     { completion while typing: asked for after a short pause, from the second character on,
       unless the list was dismissed with Esc for this very word }
@@ -4713,7 +4881,7 @@ begin
   end
   else
     FAutoDismissed := -1;
-  if not IsPascal then Exit;           // a .sql page has no parameter hints
+  if not CIWanted then Exit;           // a .sql page has no parameter hints
   if (Ch = Ord('(')) and EditorOptions.AutoParameters and not FEditor.IsCommentOrString(FEditor.CaretPos - 2) then
     UpdateParamHint(True)
   else if Ch in [Ord('('), Ord(','), Ord(')')] then
@@ -5190,10 +5358,18 @@ begin
   FDeclHashKnown := True;
 end;
 
-{ a Pascal text code insight reads: not larger than its passes over the text take (MaxNamesText) }
+{ a text code insight reads: not larger than its passes over the text take (MaxNamesText) }
 function TEditorPage.CodeInsightOn: Boolean;
 begin
-  Result := IsPascal and (FEditor.TextLength <= MaxNamesText) and (IDE <> nil) and (IDE.CodeInsight <> nil);
+  Result := CIWanted and (FEditor.TextLength <= MaxNamesText) and (IDE <> nil) and
+    (IDE.CodeInsight <> nil);
+end;
+
+{ this page's text is one code insight reads: Pascal, or a C++ file when this product has the
+  C++ provider (always Pascal only in d6studio and d7studio) }
+function TEditorPage.CIWanted: Boolean;
+begin
+  Result := IsPascal or IsCppInsight;
 end;
 
 { the page shown: its errors, when its text or another page's declarations changed since its last check - code
@@ -5208,13 +5384,21 @@ begin
     if not FEditor.Shown then Exit;
     if (FErrorsVersion = FTextVersion) and (FErrorsGen = PagesDeclGen(Self)) then
     begin
-      UnusedWanted(True);      // the options may have changed
-      LensWanted;
-      OverridesWanted;
+      { the passes below are Pascal's; a C++ page has its own check (Diagnose) }
+      if not IsCppInsight then
+      begin
+        UnusedWanted(True);    // the options may have changed
+        LensWanted;
+        OverridesWanted;
+      end;
       Exit;
     end;
-    Source := Snapshot.Source;
-    IDE.CodeInsight.Diagnose(FFileName, Source, FErrors, FErrorCount);   // none when it cannot check
+    if IsCppInsight then
+      Source := CodeText                       // C++: the editor's text, parsed by its own index
+    else
+      Source := Snapshot.Source;
+    IDE.CodeInsight.Diagnose(CodeFile, Source, FErrors, FErrorCount);   // none when it cannot check
+    SplitCppWarnings;
     FErrorsVersion := FTextVersion;
     FErrorsGen := PagesDeclGen(Self);
   end
@@ -5223,12 +5407,17 @@ begin
     if FErrorsVersion < 0 then Exit;     // none marked
     FErrors := nil;
     FErrorCount := 0;
+    FWarnings := nil;
+    FWarningCount := 0;
     FErrorsVersion := -1;
   end;
   TakeErrors(Source);
-  UnusedWanted(False);
-  LensWanted;
-  OverridesWanted;
+  if not IsCppInsight then
+  begin
+    UnusedWanted(False);
+    LensWanted;
+    OverridesWanted;
+  end;
   ProblemsChanged;
 end;
 
@@ -5779,34 +5968,85 @@ end;
   include directive) under the last character before it that is not blank, the directive's text }
 procedure TEditorPage.TakeErrors(const Source: string);
 var
-  Starts, Lens: array of Integer;
-  I, S, E: Integer;
+  Starts, Lens, WStarts, WLens: array of Integer;
+  I, S, E, N, W: Integer;
+
+  { the text a diagnostic covers: its token, a directive's braces, else the end of the line }
+  procedure Extent(const AError: TCIError; out StartPos, EndPos: Integer);
+  begin
+    StartPos := AError.Start;
+    EndPos := StartPos + AError.Len;
+    if EndPos <= StartPos then
+      if (StartPos < Length(Source)) and (Source[StartPos + 1] = '{') then
+      begin
+        { a directive: to its closing brace on its line }
+        EndPos := StartPos + 1;
+        while (EndPos < Length(Source)) and not (Source[EndPos + 1] in ['}', #13, #10]) do Inc(EndPos);
+        if (EndPos < Length(Source)) and (Source[EndPos + 1] = '}') then Inc(EndPos);
+      end
+      else
+      begin
+        if StartPos > Length(Source) then StartPos := Length(Source);
+        while (StartPos > 0) and (Source[StartPos] in [#0..' ']) do Dec(StartPos);
+        if StartPos > 0 then Dec(StartPos);
+        EndPos := StartPos + 1;
+      end;
+  end;
+
 begin
   SetLength(Starts, FErrorCount);
   SetLength(Lens, FErrorCount);
   for I := 0 to FErrorCount - 1 do
   begin
-    S := FErrors[I].Start;
-    E := S + FErrors[I].Len;
-    if E <= S then
-      if (S < Length(Source)) and (Source[S + 1] = '{') then
-      begin
-        { a directive: to its closing brace on its line }
-        E := S + 1;
-        while (E < Length(Source)) and not (Source[E + 1] in ['}', #13, #10]) do Inc(E);
-        if (E < Length(Source)) and (Source[E + 1] = '}') then Inc(E);
-      end
-      else
-      begin
-        if S > Length(Source) then S := Length(Source);
-        while (S > 0) and (Source[S] in [#0..' ']) do Dec(S);
-        if S > 0 then Dec(S);
-        E := S + 1;
-      end;
+    Extent(FErrors[I], S, E);
     Starts[I] := S;
     Lens[I] := E - S;
   end;
-  FEditor.ShowErrors(Starts, Lens, FErrorCount);
+  N := FErrorCount;
+  W := 0;
+  if IsCppInsight then
+  begin
+    { bcc32's warnings have a wavy line of their own }
+    SetLength(WStarts, FWarningCount);
+    SetLength(WLens, FWarningCount);
+    for I := 0 to FWarningCount - 1 do
+    begin
+      Extent(FWarnings[I], S, E);
+      WStarts[I] := S;
+      WLens[I] := E - S;
+    end;
+    W := FWarningCount;
+    FEditor.ShowWarnings(WStarts, WLens, W);
+  end;
+  FEditor.ShowErrors(Starts, Lens, N);
+end;
+
+{ C++: the check's warnings are not errors - the Error List's tab, the status bar and ErrorCount
+  take the errors alone; the warnings follow the errors in the list and have their own lines }
+procedure TEditorPage.SplitCppWarnings;
+var
+  I, N, W: Integer;
+begin
+  FWarnings := nil;
+  FWarningCount := 0;
+  if not IsCppInsight or (FErrorCount = 0) then Exit;
+  N := 0;
+  W := 0;
+  for I := 0 to FErrorCount - 1 do
+    if FErrors[I].Kind = ekWarning then
+    begin
+      SetLength(FWarnings, W + 1);
+      FWarnings[W] := FErrors[I];
+      Inc(W);
+    end
+    else
+    begin
+      if I <> N then FErrors[N] := FErrors[I];
+      Inc(N);
+    end;
+  FErrorCount := N;
+  SetLength(FErrors, N);
+  FWarningCount := W;
 end;
 
 { Identifier matching: the places of the symbol at the caret, found after a pause of the caret
@@ -6257,7 +6497,13 @@ begin
         Result := FErrorCount;
       end;
     pkWarning:
-      if FInspect <> nil then
+      if IsCppInsight then
+      begin
+        { bcc32's warnings: its own check (SplitCppWarnings), not the code inspections }
+        List := FWarnings;
+        Result := FWarningCount;
+      end
+      else if FInspect <> nil then
       begin
         List := FInspect.Warnings;
         Result := FInspect.Count;
@@ -6407,6 +6653,8 @@ end;
 
 procedure TEditorPage.EditorDwellStart(Sender: TObject; Position, X, Y: Integer);
 var
+  Ed: TSciEdit;
+  HoverFile, HoverText: string;
   S, E, K, ES, EE: Integer;
   W, Expr, Hint: string;
   Doc: TDocComment;
@@ -6415,27 +6663,38 @@ var
   R: TRect;
   Ground: TColor;
 begin
-  if (IDE = nil) or not FEditor.Shown then Exit;
+  { the editor the pointer is over: the code's, or the header shown in its slot }
+  Ed := EditorOf(Sender);
+  if (IDE = nil) or not Ed.Shown then Exit;
+  HoverFile := FFileName;
+  HoverText := GetSource;
+{$IFDEF RAD6}
+  if Ed = FHeaderEditor then
+  begin
+    HoverFile := HeaderFile;
+    HoverText := Ed.GetText;
+  end;
+{$ENDIF}
   if (CompletionPopup <> nil) and CompletionPopup.Active then Exit;
   if (ParamHint <> nil) and ParamHint.Showing then Exit;
   { the box at a folded line's end (past the line's end: no Position): the code it hides }
-  if (CodeTip <> nil) and FEditor.FoldPreview(X, Y, Lines, R, Ground) then
+  if (CodeTip <> nil) and Ed.FoldPreview(X, Y, Lines, R, Ground) then
   begin
     HideTips(False);
-    CodeTip.ShowLines(Lines, R, FEditor, Ground);
+    CodeTip.ShowLines(Lines, R, Ed, Ground);
     Exit;
   end;
   { the gutter's override marker or a test's mark: what it stands for, beside it }
-  if (Position < 0) and (CodeTip <> nil) and (FEditor.MarginAt(X) = MARGIN_SYMBOLS) then
+  if (Position < 0) and (CodeTip <> nil) and (Ed.MarginAt(X) = MARGIN_SYMBOLS) then
   begin
-    K := FEditor.LineFromPos(FEditor.Sci(SCI_POSITIONFROMPOINT, X, Y));
+    K := Ed.LineFromPos(Ed.Sci(SCI_POSITIONFROMPOINT, X, Y));
     Hint := OverrideNoteAt(K);
-    if (Hint = '') and (FEditor.LineIconAt(K) >= 0) and (IDE <> nil) then Hint := IDE.TestMarkNote(Self, K + 1);
+    if (Hint = '') and (Ed.LineIconAt(K) >= 0) and (IDE <> nil) then Hint := IDE.TestMarkNote(Self, K + 1);
     if Hint <> '' then
     begin
       HideTips(False);
-      S := FEditor.PosFromLine(K);
-      CodeTip.ShowLines(TextTipLines(Hint), FEditor.ScreenTextRect(S, S), FEditor);
+      S := Ed.PosFromLine(K);
+      CodeTip.ShowLines(TextTipLines(Hint), Ed.ScreenTextRect(S, S), Ed);
     end;
     Exit;
   end;
@@ -6445,28 +6704,33 @@ begin
   E := Position;
   { while debugging: value of the expression under the mouse - the selection, else the designator
     the word or the '^' under it ends (P^.Field, Items[I].Name, P^; TFoo(Sender).Caption: the
-    tip's evaluation makes no calls, so parentheses are taken too) }
-  if IsPascal and not FEditor.IsCommentOrString(Position) then W := FEditor.DesignatorAt(Position, True, S, E);
-  if W <> '' then
+    tip's evaluation makes no calls, so parentheses are taken too). A C++ file has no debugger
+    values yet: the word is only what the symbol insight tells about }
+  if IsPascal then
   begin
-    if (FEditor.SelEnd > FEditor.SelStart) and (Position >= FEditor.SelStart) and (Position <= FEditor.SelEnd) then
-      W := FEditor.SelText;
+    if not Ed.IsCommentOrString(Position) then W := Ed.DesignatorAt(Position, True, S, E);
+  end
+  else if not Ed.IsCommentOrString(Position) then W := Ed.WordAt(Position, S, E);
+  if IsPascal and (W <> '') then
+  begin
+    if (Ed.SelEnd > Ed.SelStart) and (Position >= Ed.SelStart) and (Position <= Ed.SelEnd) then
+      W := Ed.SelText;
     { Code Insight: Tooltip expression evaluation. The debugger reads and writes ANSI (the IDE's
       text); the tip shows the IDE's text too }
     Expr := EditorToAnsi(W, Encoding);
     { the value shown for this text already stays, with the items opened in it }
-    if (ValueTip <> nil) and ValueTip.TipShown and (ValueTip.Source = FEditor) and (ValueTip.Expr = Expr) then Exit;
+    if (ValueTip <> nil) and ValueTip.TipShown and (ValueTip.Source = Ed) and (ValueTip.Expr = Expr) then Exit;
     if EditorOptions.TooltipEval and (ValueTip <> nil) and IDE.EvaluateForTip(Expr, V) then
     begin
       HideTips(False);
-      ValueTip.ShowValue(V, FEditor.ScreenTextRect(S, E), FEditor.ScreenTextRect(S, S), FEditor,
+      ValueTip.ShowValue(V, Ed.ScreenTextRect(S, E), Ed.ScreenTextRect(S, S), Ed,
         IDE.ChildrenForTip);
       Exit;
     end;
   end;
   { a value shown stays while the pointer is on it or on its text, also when it rests on the way
     between them - it goes by itself once the pointer has left them (TSdValueTip) }
-  if (ValueTip <> nil) and ValueTip.TipShown and (ValueTip.Source = FEditor) then Exit;
+  if (ValueTip <> nil) and ValueTip.TipShown and (ValueTip.Source = Ed) then Exit;
   HideTips(False);
   if CodeTip = nil then Exit;
   { Tooltip symbol insight: an expert's code insight manager for the file (the Open Tools API)
@@ -6475,7 +6739,7 @@ begin
   { Error Insight: the message of the error under the pointer, at the error }
   Lines := nil;
   K := -1;
-  if EditorOptions.ErrorInsight then K := FEditor.ErrorAt(Position, ES, EE);
+  if EditorOptions.ErrorInsight then K := Ed.ErrorAt(Position, ES, EE);
   if (K >= 0) and (K < FErrorCount) then
   begin
     Lines := ErrorTipLines([EditorToAnsi(FErrors[K].Msg, Encoding)]);
@@ -6484,16 +6748,28 @@ begin
   else
   begin
     { ... or of the warning under it, or of the hint of the faded code under it }
-    if FInspect <> nil then K := FEditor.WarningAt(Position, ES, EE) else K := -1;
-    if (K >= 0) and (K < FInspect.Count) then
+    if IsCppInsight then
     begin
-      Lines := HintTipLines([EditorToAnsi(FInspect.Warnings[K].Msg, Encoding)]);
-      S := ES;
+      K := Ed.WarningAt(Position, ES, EE);
+      if (K >= 0) and (K < FWarningCount) then
+      begin
+        Lines := HintTipLines([EditorToAnsi(FWarnings[K].Msg, Encoding)]);
+        S := ES;
+      end;
     end
     else
     begin
+      if FInspect <> nil then K := Ed.WarningAt(Position, ES, EE) else K := -1;
+      if (K >= 0) and (K < FInspect.Count) then
+      begin
+        Lines := HintTipLines([EditorToAnsi(FInspect.Warnings[K].Msg, Encoding)]);
+        S := ES;
+      end;
+    end;
+    if Lines = nil then
+    begin
       { ... or of the misspelled word under it }
-      if FSpellCount > 0 then K := FEditor.SpellingAt(Position, ES, EE) else K := -1;
+      if FSpellCount > 0 then K := Ed.SpellingAt(Position, ES, EE) else K := -1;
       if (K >= 0) and (K < FSpellCount) then
       begin
         Lines := HintTipLines([EditorToAnsi(FSpell[K].Msg, Encoding)]);
@@ -6501,16 +6777,16 @@ begin
       end
       else if FUnused <> nil then
       begin
-        K := FEditor.UnusedAt(Position);
+        K := Ed.UnusedAt(Position);
         if (K >= 0) and (K < FUnused.Count) then Lines := HintTipLines([EditorToAnsi(FUnused.Hints[K].Msg, Encoding)]);
       end;
     end;
   end;
   { ... and D6 Studio's own symbol insight: the declaration and its place (below the error's) }
   if EditorOptions.TooltipDecl and (W <> '') and (IDE.CodeInsight <> nil) and
-    IDE.CodeInsight.GetHintDoc(FFileName, GetSource, Position, Hint, Doc, EditorOptions.DocComments) and (Hint <> '') then
+    IDE.CodeInsight.GetHintDoc(HoverFile, HoverText, Position, Hint, Doc, EditorOptions.DocComments) and (Hint <> '') then
     AppendTipLines(Lines, DeclTipLines(EditorToAnsi(Hint, Encoding), EditorToAnsi(DocCommentText(Doc), Encoding)));
-  if Lines <> nil then CodeTip.ShowLines(Lines, FEditor.ScreenTextRect(S, S), FEditor);
+  if Lines <> nil then CodeTip.ShowLines(Lines, Ed.ScreenTextRect(S, S), Ed);
 end;
 
 { the mouse moved, or a key was pressed: the code tip goes. The value tip stays while the pointer is
@@ -6522,19 +6798,26 @@ end;
 
 procedure TEditorPage.HideTips(Value: Boolean);
 begin
+  { the tips of the code's editor and, in a C++Builder build, of the header shown in its slot }
   if (CodeTip <> nil) and CodeTip.TipShown and (CodeTip.Source = FEditor) then CodeTip.HideTip;
+{$IFDEF RAD6}
+  if (CodeTip <> nil) and CodeTip.TipShown and (CodeTip.Source = FHeaderEditor) then CodeTip.HideTip;
+{$ENDIF}
   if Value and (ValueTip <> nil) and ValueTip.TipShown and (ValueTip.Source = FEditor) then ValueTip.HideTip;
+{$IFDEF RAD6}
+  if Value and (ValueTip <> nil) and ValueTip.TipShown and (ValueTip.Source = FHeaderEditor) then ValueTip.HideTip;
+{$ENDIF}
 end;
 
 procedure TEditorPage.EditorFocusChange(Sender: TObject);
 begin
-  if not FEditor.Focused then CloseCodePopups;
+  if not EditorOf(Sender).Focused then CloseCodePopups;
 end;
 
 procedure TEditorPage.EditorMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 begin
   if (Button = mbRight) and (IDE <> nil) then
-    IDE.EditorContextMenu(Self, FEditor.ClientToScreen(Point(X, Y)));
+    IDE.EditorContextMenu(Self, EditorOf(Sender).ClientToScreen(Point(X, Y)));
 end;
 
 { ---------------------------------------------------------------- the page's views }
@@ -6855,6 +7138,15 @@ end;
 
 procedure TEditorPage.HeaderEditorUpdateUI(Sender: TObject; Updated: Integer);
 begin
+  { the header's text changed (a key deleted, a paste): the list there follows it, as the code's }
+  if (Updated and (SC_UPDATE_SELECTION or SC_UPDATE_CONTENT)) <> 0 then
+  begin
+    HideTips(True);
+    CompletionTextChanged;
+    if IDE <> nil then IDE.CIChanged(Self);
+  end;
+  if (Updated and (SC_UPDATE_V_SCROLL or SC_UPDATE_H_SCROLL)) <> 0 then
+    CloseCodePopups;
   if IDE <> nil then IDE.PageChanged(Self);
 end;
 
@@ -7162,3 +7454,8 @@ initialization
 finalization
   FreeAndNil(DeclPages);
 end.
+
+
+
+
+

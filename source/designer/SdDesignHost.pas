@@ -24,9 +24,16 @@ uses SdTarget,
   TypInfo, DesignIntf, DesignEditors, VCLEditors, ToolsAPI, ExptIntf, PicEdit, SdDesignEnv;
 
 type
+  { which projects' components a palette item is for: any project's (plAny), a C++Builder project's
+    only (plCpp), or a Delphi project's only (plDelphi) - the sample controls, whose two sets differ:
+    C++Builder's TCCalendar, TCColorGrid ... (C++ units) against Delphi's TCalendar, TColorGrid ...
+    (Pascal units) }
+  TPaletteLanguage = (plAny, plCpp, plDelphi);
+
   TPaletteItem = class
   public
     ComponentClass: TComponentClass;
+    Lang: TPaletteLanguage;            // plAny: both; else the project language it is offered for
     Page: string;                      // the page it is on
     RegPage: string;                   // the page it was registered on
     Module: HMODULE;
@@ -50,7 +57,8 @@ type
       another group after it registered }
     function InFormGroup: Boolean;
     { offered on the palette (the Components view, the Open Tools API's palette, the component
-      list): not taken off it, and InFormGroup }
+      list): not taken off it, InFormGroup, and for the project language it is for (a sample
+      component: C++Builder's in a C++Builder project, Delphi's in a Delphi one) }
     function Offered: Boolean;
   end;
 
@@ -100,6 +108,7 @@ type
     FBitmaps: TStringList;
     FNotifications: TInterfaceList;
     FCurModule: HMODULE;
+    FCurLang: TPaletteLanguage;        // the project language of the package registering now
     FDefaultBitmap: TBitmap;
     FInitialized: Boolean;
     FOnLog: THostLogEvent;
@@ -120,6 +129,8 @@ type
     function UnloadEntry(E: TPackageEntry; var Error: string): Boolean;
     function CloseFormsOf(E: TPackageEntry): Boolean;
     procedure SeedPackages(Names: TStrings);
+    { a Delphi 6 installed beside this build: its sample components into the palette, once }
+    procedure EnsureDelphiSamples;
     function GetPage(Index: Integer): TPalettePage;
     function GetPackage(Index: Integer): TPackageEntry;
     function FindPage(const AName: string): TPalettePage;
@@ -155,6 +166,11 @@ type
     procedure BeginPaletteUpdate;
     procedure EndPaletteUpdate;
     function PaletteUpdating: Boolean;
+    { the active project is a C++Builder one (RAD Studio's own) or a Delphi one: the palette offers
+      the project language's sample components (SetProjectKind; the IDE tells it when the active
+      project changes). A Delphi project's samples come from a Delphi 6 installed beside this build
+      (LoadInstalledPackages' dclsmp), C++Builder's from its own dclbcbsmp }
+    procedure SetProjectKind(Cpp: Boolean);
     { the package list of D6 Studio (Component | Install Packages) }
     function FindPackage(const FileName: string): TPackageEntry;
     function InstallPackage(const FileName: string; var Error: string): TPackageEntry;
@@ -252,6 +268,9 @@ function LayoutHiddenPage(const Name: string): string;
 
 var
   DesignHost: TDesignHost;
+  { the palette offers a C++Builder project's components (RAD Studio's own: plCpp items); a Delphi
+    project opened here gets Delphi's own instead (TDesignHost.SetProjectKind) }
+  CppProject: Boolean;
   { the Open Tools API (SdOtaServices): a wizard a package registers (RegisterPackageWizard); a
     package that is about to be unloaded (its wizards, notifiers and key bindings go first, while
     its code is there); a package that was loaded or unloaded (the IDE notifiers hear it) }
@@ -591,6 +610,11 @@ end;
 function TPaletteItem.Offered: Boolean;
 begin
   Result := not Hidden and InFormGroup;
+  if Result then
+    case Lang of
+      plCpp: Result := CppProject;
+      plDelphi: Result := not CppProject;
+    end;
 end;
 
 function TPalettePage.AnyOffered: Boolean;
@@ -629,6 +653,10 @@ end;
 constructor TDesignHost.Create;
 begin
   inherited Create;
+  { RAD Studio designs C++Builder projects: their sample controls are the palette's until a Delphi
+    project is active (SetProjectKind) }
+  CppProject := True;
+  FCurLang := plAny;
   FPages := TList.Create;
   FTemplates := TList.Create;
   FItems := TStringList.Create;
@@ -911,6 +939,7 @@ begin
       if Item.InFormGroup or not ClassInFormGroup(Classes[I]) then Continue;
       Item.ComponentClass := Classes[I];
       Item.Module := FCurModule;
+      Item.Lang := FCurLang;
       ForgetBitmap(Classes[I].ClassName);
       if not SameText(Item.Page, P.Name) then
       begin
@@ -924,6 +953,7 @@ begin
     end;
     Item := TPaletteItem.Create;
     Item.ComponentClass := Classes[I];
+    Item.Lang := FCurLang;
     Item.Page := P.Name;
     Item.RegPage := P.Name;
     Item.Module := FCurModule;
@@ -1485,6 +1515,11 @@ begin
           module, a property editor, components) is the package's and goes when it is unloaded -
           not the run-time package its class lives in or the group of the package loaded before }
         FCurModule := E.Module;
+        { the sample controls are two sets: C++Builder's (a C++ unit's, dclbcbsmp) and Delphi's
+          (dclsmp, a Delphi 6 installed beside this build) - each offered in its own project }
+        FCurLang := plAny;
+        if Pos('bcbsmp', LowerCase(Base)) > 0 then FCurLang := plCpp
+        else if SameText(Base, 'dclsmp' + DelphiLibSuffix) then FCurLang := plDelphi;
         E.Group := NewEditorGroup;
         try
           { UTF-8 mode: the package and the ones it brought along draw their text through the
@@ -1527,6 +1562,7 @@ begin
     CallRegister(E.Module, Base);
   finally
     FCurModule := 0;
+    FCurLang := plAny;
   end;
   E.Loaded := True;
   Result := True;
@@ -2037,6 +2073,46 @@ begin
     EndPaletteUpdate;
     Names.Free;
   end;
+end;
+
+{ a Delphi 6 installed beside this build: the sample components its Bin holds (TCalendar,
+  TColorGrid, TGauge, TDirectoryOutline ...), which a Delphi project opened here designs with. A
+  C++Builder project gets C++Builder's own samples instead (TPaletteItem.Offered): the same page,
+  the classes of the project language only. Loaded once; a package that cannot load is logged and
+  the project keeps what the palette has. }
+procedure TDesignHost.EnsureDelphiSamples;
+{$IFDEF RAD6}
+var
+  Dir, FileName: string;
+  E: TPackageEntry;
+begin
+  Dir := InstalledDelphi6;
+  if Dir = '' then Exit;
+  FileName := Dir + 'Bin\dclsmp' + DelphiLibSuffix + '.bpl';
+  if not FileExists(FileName) or (FindPackage(FileName) <> nil) then Exit;
+  BeginPaletteUpdate;
+  try
+    E := AddEntry(FileName, 'Delphi Sample Components', True);
+    E.BuiltIn := True;
+    LoadEntry(E);
+  finally
+    EndPaletteUpdate;
+  end;
+end;
+{$ELSE}
+begin
+end;
+{$ENDIF}
+
+{ the active project changed its language: the palette offers the sample components of Delphi
+  projects or of C++Builder ones (TPaletteItem.Offered), and a Delphi project brings Delphi's
+  samples in, once (EnsureDelphiSamples) }
+procedure TDesignHost.SetProjectKind(Cpp: Boolean);
+begin
+  if CppProject = Cpp then Exit;
+  CppProject := Cpp;
+  if not Cpp then EnsureDelphiSamples;
+  PaletteChanged;
 end;
 
 function TDesignHost.GetPage(Index: Integer): TPalettePage;

@@ -7,6 +7,27 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.9.3.3] - 2026-12-10
+
+The shared source tree is D6 Studio 1.9.3.3's (d7studio 1.9.3.2).
+
+### Added
+
+- **Project Manager**: *Install* and *Uninstall* on a package's node; *Open*, *Remove From Project*, *Save* and *Save As...* on a unit's node.
+
+### Changed
+
+- **Project Manager**: the context menu shows the chosen node's commands; its separators only where they separate visible items.
+- **AI Assistant**: the light colour scheme; the mode, the model and the effort as links in the status line; Ctrl+V and the context menu paste a screenshot.
+- **Git**: the Git, Git History and Git Diff views have a status line of their own.
+- **Code editor**: the default font is Courier New 9.
+
+### Fixed
+
+- **Tools | Configure Tools**: `$EDNAME` is quoted at both ends, as C++Builder 6's IDE gives it, so a file path with spaces stays one argument; the header's name, when its tab is shown, is quoted too.
+
+The C++ side - `.bpr` projects, the C++ form designer, `cb6build` and the Win64 target - is unchanged.
+
 ## [1.9.3.1] - 2026-12-09
 
 ### Fixed

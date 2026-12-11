@@ -7,6 +7,22 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.9.5.0] - 2026-12-11
+
+The shared source tree is D6 Studio 1.9.5.0's (d7studio 1.9.5.0).
+
+### Added
+
+- **AI Assistant**: chats named by their model, with *Rename This Chat* and *Regenerate Title*; the window follows the
+  active project; *Chats* groups the pinned, the active project's and the others by day, with *Pin This Chat* and
+  *Delete Old Chats*; an empty chat offers recent chats and new VCL, console or package projects. New tools
+  *list_packages*, *find_component* and *find_unit*, and *search_code* searches the library path. The changes are the
+  shared IDE's ([RELEASE-NOTES.md](RELEASE-NOTES.md), 1.9.5.0); no C++-specific change.
+
+### Changed
+
+- **AI Assistant**: its window first opens wider (826 pixels), so the welcome's lines and buttons fit.
+
 ## [1.9.4.2] - 2026-12-11
 
 The shared source tree is D6 Studio 1.9.4.2's (d7studio 1.9.4.2).

@@ -7,6 +7,27 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.9.4.0] - 2026-12-11
+
+The shared source tree is D6 Studio 1.9.4.0's (d7studio 1.9.4.0).
+
+### Added
+
+- **Inline suggestions in the code editor**, as in VS Code: the AI Assistant's completion shown in grey at the cursor
+  (Settings' *Inline completion*); Tab puts it in, Ctrl+Right its next word, Esc dismisses it, Alt+] / Alt+[ step
+  through others. *Search ▸ Trigger Inline Suggestion* (Alt+\) and *Search ▸ Inline Suggestions*.
+- **AI Assistant**: inline completion with the chat's provider and model, a model of your own, or a code model's
+  fill-in-the-middle endpoint (Ollama, LM Studio, Codestral).
+
+A C++Builder page has no inline suggestions: the completion is Delphi's, and it stays out of C++ sources.
+
+### Changed
+
+- **Code editor**: the default font is JetBrains Mono 9, which Setup installs; settings still at the earlier default,
+  Courier New 9, take it once.
+- **AI Assistant**: the conversation's default font is JetBrains Mono 9.
+- **Setup**: installs the JetBrains Mono font for all users; uninstalling leaves it installed.
+
 ## [1.9.3.4] - 2026-12-10
 
 The shared source tree is D6 Studio 1.9.3.3's (d7studio 1.9.3.2).

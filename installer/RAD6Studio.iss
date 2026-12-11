@@ -19,9 +19,9 @@
 
 [Setup]
 AppName=RAD Studio
-AppVerName=RAD Studio 1.9.3.4
+AppVerName=RAD Studio 1.9.4.0
 AppId={{3DD5CDA0-651E-436C-8E93-9EFD39F13E7E}
-AppVersion=1.9.3.4
+AppVersion=1.9.4.0
 AppPublisher=rad6studio
 SetupIconFile=..\source\RAD_Logo.ico
 AppPublisherURL=https://github.com/tony2u/rad6studio
@@ -29,7 +29,7 @@ AppSupportURL=https://github.com/tony2u/rad6studio/issues
 AppUpdatesURL=https://github.com/tony2u/rad6studio/releases
 DefaultDirName={code:BcbDir}
 DefaultGroupName=RAD Studio
-OutputBaseFilename=RADStudio-1.9.3.4-setup
+OutputBaseFilename=RADStudio-1.9.4.0-setup
 OutputDir=..\dist
 UninstallDisplayIcon={app}\Bin\RAD6Studio.exe
 UninstallDisplayName=RAD Studio
@@ -45,6 +45,11 @@ CloseApplications=yes
 RestartApplications=no
 
 [Files]
+; the JetBrains Mono font, the code editor's default: Windows' Fonts folder, kept when RAD Studio goes
+Source: "fonts\JetBrainsMono-Regular.ttf"; DestDir: "{commonfonts}"; FontInstall: "JetBrains Mono"; Flags: onlyifdoesntexist uninsneveruninstall
+Source: "fonts\JetBrainsMono-Bold.ttf"; DestDir: "{commonfonts}"; FontInstall: "JetBrains Mono"; Flags: onlyifdoesntexist uninsneveruninstall
+Source: "fonts\JetBrainsMono-Italic.ttf"; DestDir: "{commonfonts}"; FontInstall: "JetBrains Mono"; Flags: onlyifdoesntexist uninsneveruninstall
+Source: "fonts\JetBrainsMono-BoldItalic.ttf"; DestDir: "{commonfonts}"; FontInstall: "JetBrains Mono"; Flags: onlyifdoesntexist uninsneveruninstall
 ; the IDE: Bin, and the documents Setup installs beside it
 #include "payload-files-bcb6.iss"
 ; the AI assistant and Git, the same experts D6 Studio's Setup installs into

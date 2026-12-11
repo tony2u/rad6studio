@@ -11,6 +11,30 @@ installing in [README.md](source/README.md).
 
 ## [Unreleased]
 
+## [1.9.4.0] - 2026-12-11
+
+### Added
+
+- **Code editor**
+  - Inline suggestions, as in VS Code: code an expert suggests shown in grey at the cursor as you type; Tab puts it in,
+    Ctrl+Right its next word, Esc dismisses it, Alt+] / Alt+[ step through others; typing through it needs no new
+    request. *Search ▸ Trigger Inline Suggestion* (Alt+\) and *Search ▸ Inline Suggestions*; the status bar shows their
+    state.
+- **Experts**
+  - AI Assistant: inline suggestions in the code editor (Settings, *Inline completion*, off by default) - the chat's
+    provider and its model or one you choose, or a code model's fill-in-the-middle endpoint (Ollama, LM Studio,
+    Codestral); the unit's declarations and similar code of your open files sent with the code.
+
+### Changed
+
+- **Code editor**
+  - The default font is JetBrains Mono 9, which Setup installs; settings still at the earlier default, Courier New 9,
+    take it once.
+- **Experts**
+  - AI Assistant: the conversation's default font is JetBrains Mono 9, as the code editor's.
+- **Setup**
+  - Installs the JetBrains Mono font for all users; uninstalling leaves it installed.
+
 ## [1.9.3.3] - 2026-12-10
 
 ### Added

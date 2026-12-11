@@ -7,6 +7,32 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.9.5.2] - 2026-12-11
+
+The shared source tree is D6 Studio 1.9.5.2's (d7studio 1.9.5.2).
+
+### Added
+
+- **AI Assistant**: *program_input* gives the running program's window keys, typed text, mouse clicks, drags and the
+  wheel, then takes its picture; it works with C++ programs too. New tools *list_ide_commands* and *run_ide_command*
+  list and run the IDE's commands. Inline completion in the code editor's Pascal units, as in D6 Studio; a C++ source
+  still has no inline suggestions.
+- **Code editor**: an *Inline completion* check box on Editor Options' Code Insight page turns inline completion on
+  or off.
+
+### Changed
+
+- **AI Assistant**: changes are shown where they are made - the code editor at the changed line, the Form Designer
+  for a form - and a form's controls are put on the form in the Form Designer rather than created in code.
+- **Code editor**: the status bar says *Inline completion on* or *off*, a click turns it on or off, and Alt+\ asks
+  for a suggestion at once; typing what a suggestion goes on with keeps it while it is still arriving.
+
+### Fixed
+
+- **AI Assistant**: inline completion no longer shows a model's reasoning before the code, or its answer that nothing
+  fits, as the suggestion; *form_screenshot* shows a form's buttons, check boxes, combo boxes and edits as the Form
+  Designer does.
+
 ## [1.9.5.0] - 2026-12-11
 
 The shared source tree is D6 Studio 1.9.5.0's (d7studio 1.9.5.0).

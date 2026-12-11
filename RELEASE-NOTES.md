@@ -11,6 +11,57 @@ installing in [README.md](source/README.md).
 
 ## [Unreleased]
 
+## [1.9.5.2] - 2026-12-11
+
+### Added
+
+- **Code editor**
+  - Inline completion: an *Inline completion* check box on Editor Options' Code Insight page turns it on or off.
+- **Experts**
+  - AI Assistant:
+    - Inline completion in Delphi 6's and RAD Studio's code editors too (Settings, *Inline completion*): the suggestion in grey at the
+      end of the line or on the new line after Enter, Tab puts it in, Ctrl+Right its next word, Alt+] / Alt+[ other suggestions, Alt+\ asks at once;
+      the most similar code of the other open files goes with each request, as in D6 Studio.
+    - New tools *list_ide_commands* and *run_ide_command* - every command of the IDE's menus and windows,
+      the IDE's own and those of installed packages and experts, listed with the module it comes from, and run when you
+      allow it (a new kind of approval, *IDE commands*).
+
+### Changed
+
+- **Code editor**
+  - Inline completion: the status bar says *Inline completion on* or *off* (a click turns it on or off) and Alt+\ asks at once;
+    the Search menu's two items for it are gone; typing what a suggestion goes on with keeps it while it is still arriving;
+    a suggestion's lines are kept within the editor's right margin.
+
+### Fixed
+
+- **Experts**
+  - AI Assistant: inline completion no longer shows a model's reasoning before the code, or its answer that nothing fits,
+    as the suggestion.
+
+## [1.9.5.1] - 2026-12-11
+
+### Added
+
+- **Experts**
+  - AI Assistant: new tool *program_input* - it plays the running program as a user would: keys, typed text, clicks,
+    drags and the mouse wheel, then takes the window's picture. Without touching your mouse and keyboard, or with them
+    for a program that reads them directly.
+
+### Changed
+
+- **Experts**
+  - AI Assistant:
+    - Shows each change where it makes it: the code editor at the changed line, the Form Designer for a form.
+    - Puts a form's controls on the form in the Form Designer rather than creating them in code, unless you ask for
+      code.
+
+### Fixed
+
+- **Experts**
+  - AI Assistant: *form_screenshot* in Delphi 6 and D6 Studio shows the form's buttons, check boxes, combo boxes and
+    edits as the Form Designer does; they were missing from the picture.
+
 ## [1.9.5.0] - 2026-12-11
 
 ### Added
@@ -1753,9 +1804,11 @@ The first release.
   - Installs into Delphi 6 with Update 1 and patches its RTL/VCL from differences, after checking each
     file, with a backup; uninstalling gives Delphi 6 its files back.
   - Updates in place, keeping the settings.
-  - Installs Microsoft's WinHelp viewer for Delphi 7's help.
+  - Installs Microsoft's WinHelp viewer for Delphi 6's help.
 
-[Unreleased]: https://github.com/tony2u/d6studio/compare/v1.9.5.0...HEAD
+[Unreleased]: https://github.com/tony2u/d6studio/compare/v1.9.5.2...HEAD
+[1.9.5.2]: https://github.com/tony2u/d6studio/compare/v1.9.5.1...v1.9.5.2
+[1.9.5.1]: https://github.com/tony2u/d6studio/compare/v1.9.5.0...v1.9.5.1
 [1.9.5.0]: https://github.com/tony2u/d6studio/compare/v1.9.4.2...v1.9.5.0
 [1.9.4.2]: https://github.com/tony2u/d6studio/compare/v1.9.4.0...v1.9.4.2
 [1.9.4.0]: https://github.com/tony2u/d6studio/compare/v1.9.0.0...v1.9.4.0

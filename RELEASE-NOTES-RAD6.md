@@ -7,6 +7,15 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.9.5.3] - 2026-12-11
+
+The shared source tree is D6 Studio 1.9.5.3's (d7studio 1.9.5.2).
+
+### Changed
+
+- **Start-up screen**: the start-up picture is 450 x 300, as D7 Studio's; the copyright is at its
+  bottom right and the package loading at its bottom left.
+
 ## [1.9.5.2] - 2026-12-11
 
 The shared source tree is D6 Studio 1.9.5.2's (d7studio 1.9.5.2).

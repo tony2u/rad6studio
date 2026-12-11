@@ -7,6 +7,28 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.9.4.2] - 2026-12-11
+
+The shared source tree is D6 Studio 1.9.4.2's (d7studio 1.9.4.2).
+
+### Changed
+
+- **IDE**: Target Windows: a project made by C++Builder 6 keeps the system code page (*Windows Vista or later*)
+  until you choose otherwise; new projects are still *Windows 10 1903 or later (UTF-8 code page)*, now written into
+  their options.
+- **RTL/VCL**: the `FastMM4` unit uses FullDebugMode only while the program runs under the debugger of RAD Studio or
+  C++Builder 6; run any other way, the program keeps the normal memory manager at full speed. Libraries that list
+  `FastMM4` first for speed, such as mORMot, are no longer slowed down.
+- **Components**: the Windows 11 components' packages have a file name of their own - `W11Components60.bpl` and
+  `dclW11Components60.bpl`; a program built with run-time packages ships `W11Components60.bpl`.
+
+### Fixed
+
+- **Form designer**: collection editors (a status bar's *Panels*, a list view's *Columns* ...) no longer raise an
+  access violation at every change to the form while they are open, and their selection follows the form's again.
+- **Components**: RAD Studio's IDE no longer stops at start with "Entry Point Not Found" in
+  `dclW11Components60.bpl` when another IDE's build of the components comes first on the `PATH`.
+
 ## [1.9.4.0] - 2026-12-11
 
 The shared source tree is D6 Studio 1.9.4.0's (d7studio 1.9.4.0).

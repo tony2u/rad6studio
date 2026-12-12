@@ -7,6 +7,16 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.9.5.4] - 2026-12-12
+
+The shared source tree is D6 Studio 1.9.5.4's (d7studio 1.9.5.3).
+
+### Fixed
+
+- **Form designer**: an OpenGL control on a designed form is no longer black until it is moved; a
+  form's *BorderWidth* shows as on the running program, a band in the form's colour inside the frame
+  under the menu bar.
+
 ## [1.9.5.3] - 2026-12-11
 
 The shared source tree is D6 Studio 1.9.5.3's (d7studio 1.9.5.2).

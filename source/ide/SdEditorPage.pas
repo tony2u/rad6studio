@@ -198,6 +198,9 @@ type
     procedure TestMarksWanted; virtual;
     { Page was saved (the default does nothing) }
     procedure PageSaved(Page: TEditorPage); virtual;
+    { the breakpoints of Page into the markers of its editors: its code's, and a C++ page's header's
+      (the header's editor was not read when the breakpoints were marked before); the default does nothing }
+    procedure RefreshBreakMarkers(Page: TEditorPage); virtual;
   end;
 
   TPageBridge = class(TSdSourceBridge)
@@ -728,6 +731,8 @@ type
 {$IFDEF RAD6}
     { a C++Builder source: its form (if any) is designed from the .dfm beside it }
     function IsCpp: Boolean;
+    { the page is a source the debugger sets breakpoints in: a Delphi unit, a C++ source or header }
+    function CanBreakpoint: Boolean;
 {$ENDIF}
     { 1-based; Col is the column of code insight and the parser (the bytes of the line before
       the place + 1: tabs and characters of several bytes as they count there). A column as the
@@ -952,6 +957,7 @@ type
     { a C++Builder source's header (.h) and the view that shows it }
     property HeaderEditor: TSciEdit read FHeaderEditor;
     property HeaderFile: string read GetHeaderFile;
+    property HeaderLoaded: Boolean read FHeaderLoaded;
     property HeaderView: Boolean read GetHeaderView;
     property Designer: TFormDesigner read FDesigner;
     property HasForm: Boolean read FHasForm;
@@ -1269,6 +1275,10 @@ begin
 end;
 
 { ---------------------------------------------------------------- TIDEServices }
+
+procedure TIDEServices.RefreshBreakMarkers(Page: TEditorPage);
+begin
+end;
 
 function TIDEServices.FormBase(Page: TEditorPage; const ClassName: string; Dfms: TStrings): string;
 begin
@@ -2165,6 +2175,7 @@ begin
   FHeaderEditor.OnDwellStart := EditorDwellStart;
   FHeaderEditor.OnDwellEnd := EditorDwellEnd;
   FHeaderEditor.OnFocusChange := EditorFocusChange;
+  FHeaderEditor.OnMarginClick := EditorMarginClick;
   FEditor.OnCharAdded := EditorCharAdded;
   FEditor.OnUpdateUI := EditorUpdateUI;
   FEditor.OnViewApplied := EditorViewApplied;
@@ -2369,6 +2380,19 @@ var
 begin
   E := LowerCase(ExtractFileExt(FFileName));
   Result := (E = '.cpp') or (E = '.c') or (E = '.cc') or (E = '.cxx');
+end;
+
+{ a Delphi unit, a C++ source or a C++ header (opened alone or a page's .h tab): the debugger has
+  line information for them. A form's text page holds a .dfm's: not a source }
+function TEditorPage.CanBreakpoint: Boolean;
+var
+  E: string;
+begin
+  Result := IsPascal;
+  if Result then Exit;
+  E := LowerCase(ExtractFileExt(FFileName));
+  Result := (E = '.cpp') or (E = '.c') or (E = '.cc') or (E = '.cxx') or
+    (E = '.h') or (E = '.hpp') or (E = '.hh') or (E = '.hxx');
 end;
 {$ENDIF}
 
@@ -6555,15 +6579,19 @@ end;
 { a click in the gutter toggles a breakpoint; on the quick fixes' light bulb it opens their menu, on an override
   marker the menu of the methods it stands for, under the line }
 procedure TEditorPage.EditorMarginClick(Sender: TObject; Margin, Line: Integer; Shift: TShiftState);
+var
+  E: TSciEdit;
 begin
   if IDE = nil then Exit;
-  if (Margin = MARGIN_SYMBOLS) and (FEditor.MarkerGet(Line) and (1 shl MK_QUICKFIX) <> 0) then
-    IDE.QuickFixMenu(Self, FEditor.ScreenPointBelow(FEditor.PosFromLine(Line)))
-  else if (Margin = MARGIN_SYMBOLS) and (FEditor.MarkerGet(Line) and (1 shl MK_OVERRIDE) <> 0) then
-    IDE.OverrideMenu(Self, Line + 1, FEditor.ScreenPointBelow(FEditor.PosFromLine(Line)))
-  else if (Margin = MARGIN_SYMBOLS) and (FEditor.LineIconAt(Line) >= 0) and
-    (FEditor.MarkerGet(Line) and MK_SYMBOL_MASK = 0) then
-    IDE.TestMarkMenu(Self, Line + 1, FEditor.ScreenPointBelow(FEditor.PosFromLine(Line)))
+  { the code's gutter, or a C++ page's header's: its own editor's marks and place }
+  E := EditorOf(Sender);
+  if (Margin = MARGIN_SYMBOLS) and (E.MarkerGet(Line) and (1 shl MK_QUICKFIX) <> 0) then
+    IDE.QuickFixMenu(Self, E.ScreenPointBelow(E.PosFromLine(Line)))
+  else if (Margin = MARGIN_SYMBOLS) and (E.MarkerGet(Line) and (1 shl MK_OVERRIDE) <> 0) then
+    IDE.OverrideMenu(Self, Line + 1, E.ScreenPointBelow(E.PosFromLine(Line)))
+  else if (Margin = MARGIN_SYMBOLS) and (E.LineIconAt(Line) >= 0) and
+    (E.MarkerGet(Line) and MK_SYMBOL_MASK = 0) then
+    IDE.TestMarkMenu(Self, Line + 1, E.ScreenPointBelow(E.PosFromLine(Line)))
   else if Margin in [MARGIN_NUMBERS, MARGIN_SYMBOLS] then
     IDE.ToggleBreakpoint(Self, Line + 1);
 end;
@@ -7118,6 +7146,8 @@ begin
   FHeaderLoaded := True;
   FHeaderStamp := FileStampU(H);
   FHeaderEditor.Sci(SCI_SETSAVEPOINT);
+  { the breakpoints of the header into its markers: they could not be shown before it was read }
+  if IDE <> nil then IDE.RefreshBreakMarkers(Self);
 end;
 
 procedure TEditorPage.ResetHeader;

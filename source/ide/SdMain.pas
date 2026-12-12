@@ -128,6 +128,7 @@ type
     function EvaluateForTip(const Expr: string; out V: TDbgVar): Boolean; override;
     function ChildrenForTip(const Expr: string; out Vars: TDbgVarArray): Boolean; override;
     procedure ToggleBreakpoint(Page: TEditorPage; Line: Integer); override;
+    procedure RefreshBreakMarkers(Page: TEditorPage); override;
     procedure ShowMessage(const Text: string); override;
     procedure ShowStatus(const Text: string); override;
     procedure EditorContextMenu(Page: TEditorPage; const ScreenPt: TPoint); override;
@@ -3629,7 +3630,17 @@ end;
 procedure TMainServices.ToggleBreakpoint(Page: TEditorPage; Line: Integer);
 begin
   FMain.SyncBreakpoints(Page);
+{$IFDEF RAD6}
+  { the file of the editor the gutter is in: a C++ page's header tab has its own }
+  FMain.FDebug.ToggleBreakpoint(Page.CodeFile, Line);
+{$ELSE}
   FMain.FDebug.ToggleBreakpoint(Page.FileName, Line);
+{$ENDIF}
+  FMain.RefreshBreakMarkers(Page);
+end;
+
+procedure TMainServices.RefreshBreakMarkers(Page: TEditorPage);
+begin
   FMain.RefreshBreakMarkers(Page);
 end;
 
@@ -8759,7 +8770,7 @@ var
   Hv: TSdHistoryView;
   V: TSdPackageView;
   ZV: ISdZoomView;
-  HasProj, Code, Dbg, Paused, Pas, IsEdit, Writable, Cpp: Boolean;
+  HasProj, Code, Dbg, Paused, Pas, Src, IsEdit, Writable, Cpp: Boolean;
   I, N, Need: Integer;
   EditWnd: HWND;
   SelFrom, SelTo: DWORD;
@@ -8785,6 +8796,12 @@ begin
   Dbg := FDebug.Active;
   Paused := FDebug.ShownPaused; // the states of the last stop during a step
   Pas := Code and P.IsPascal;
+{$IFDEF RAD6}
+  { a line a breakpoint can be put on: a Delphi unit's, a C++ source's, a C++ page's .h tab }
+  Src := (P <> nil) and ((Code and P.CanBreakpoint) or P.HeaderView);
+{$ELSE}
+  Src := Pas;
+{$ENDIF}
   R := ActiveResPage;
   { a file tab marks its page modified ('*'): whatever changed or saved it, also in the background }
   for I := 0 to FDocs.Count - 1 do
@@ -9076,7 +9093,7 @@ begin
   aReopenEncoding.Enabled := (P <> nil) and not P.Untitled and (P.FormOwner = nil);
   aConvertEncoding.Enabled := (P <> nil) and (P.FormOwner = nil);
   { in the CPU view's disassembly: an address breakpoint (ActRun) }
-  aToggleBreak.Enabled := Pas or (Paused and FCpuView.DisasmFocused);
+  aToggleBreak.Enabled := Src or (Paused and FCpuView.DisasmFocused);
   { Delphi 6's commands }
   if HasProj then
   begin
@@ -17697,63 +17714,94 @@ begin
 end;
 
 procedure TAppBuilder.RefreshBreakMarkers(Page: TEditorPage);
-var
-  I: Integer;
-  BP: TDbgBreakpoint;
-  Ed: TSciEdit;
-begin
-  Ed := Page.Editor;
-  Ed.MarkerDeleteAll(MK_BREAK);
-  Ed.MarkerDeleteAll(MK_BREAK_DISABLED);
-  Ed.MarkerDeleteAll(MK_BREAK_INVALID);
-  Ed.MarkerDeleteAll(MK_BREAK_LINE);
-  Ed.MarkerDeleteAll(MK_BREAK_DISABLED_LINE);
-  Ed.MarkerDeleteAll(MK_BREAK_INVALID_LINE);
-  for I := 0 to FDebug.BreakpointCount - 1 do
+
+  procedure Mark(Ed: TSciEdit; const FileName: string);
+  var
+    I: Integer;
+    BP: TDbgBreakpoint;
   begin
-    BP := FDebug.Breakpoint(I);
-    if not SameText(BP.FileName, Page.FileName) or (BP.Line < 1) or (BP.Line > Ed.LineCount) then
-      Continue;
-    if not BP.Enabled then
+    Ed.MarkerDeleteAll(MK_BREAK);
+    Ed.MarkerDeleteAll(MK_BREAK_DISABLED);
+    Ed.MarkerDeleteAll(MK_BREAK_INVALID);
+    Ed.MarkerDeleteAll(MK_BREAK_LINE);
+    Ed.MarkerDeleteAll(MK_BREAK_DISABLED_LINE);
+    Ed.MarkerDeleteAll(MK_BREAK_INVALID_LINE);
+    for I := 0 to FDebug.BreakpointCount - 1 do
     begin
-      Ed.MarkerAdd(BP.Line - 1, MK_BREAK_DISABLED);
-      Ed.MarkerAdd(BP.Line - 1, MK_BREAK_DISABLED_LINE);
-    end
-    else if FDebug.Active and not BP.Valid then
-    begin
-      Ed.MarkerAdd(BP.Line - 1, MK_BREAK_INVALID);
-      Ed.MarkerAdd(BP.Line - 1, MK_BREAK_INVALID_LINE);
-    end
-    else
-    begin
-      Ed.MarkerAdd(BP.Line - 1, MK_BREAK);
-      Ed.MarkerAdd(BP.Line - 1, MK_BREAK_LINE);
+      BP := FDebug.Breakpoint(I);
+      if not SameText(BP.FileName, FileName) or (BP.Line < 1) or (BP.Line > Ed.LineCount) then
+        Continue;
+      if not BP.Enabled then
+      begin
+        Ed.MarkerAdd(BP.Line - 1, MK_BREAK_DISABLED);
+        Ed.MarkerAdd(BP.Line - 1, MK_BREAK_DISABLED_LINE);
+      end
+      else if FDebug.Active and not BP.Valid then
+      begin
+        Ed.MarkerAdd(BP.Line - 1, MK_BREAK_INVALID);
+        Ed.MarkerAdd(BP.Line - 1, MK_BREAK_INVALID_LINE);
+      end
+      else
+      begin
+        Ed.MarkerAdd(BP.Line - 1, MK_BREAK);
+        Ed.MarkerAdd(BP.Line - 1, MK_BREAK_LINE);
+      end;
     end;
   end;
+
+begin
+  Mark(Page.Editor, Page.FileName);
+{$IFDEF RAD6}
+  { a C++ page's .h tab has an editor of its own: its own file's breakpoints (once read) }
+  if Page.IsCpp and Page.HeaderLoaded then
+    Mark(Page.HeaderEditor, Page.HeaderFile);
+{$ENDIF}
 end;
 
 procedure TAppBuilder.SyncBreakpoints(Page: TEditorPage);
-const
-  Mask = (1 shl MK_BREAK) or (1 shl MK_BREAK_DISABLED) or (1 shl MK_BREAK_INVALID);
-var
-  Lines: TList;
-  L: Integer;
+
+  { the markers of Ed into the engine, as the file's breakpoints }
+  procedure Sync(Ed: TSciEdit; const FileName: string);
+  const
+    Mask = (1 shl MK_BREAK) or (1 shl MK_BREAK_DISABLED) or (1 shl MK_BREAK_INVALID);
+  var
+    Lines: TList;
+    L: Integer;
+  begin
+    Lines := TList.Create;
+    try
+      L := Ed.MarkerNext(0, Mask);
+      while L >= 0 do
+      begin
+        Lines.Add(Pointer(L + 1));
+        L := Ed.MarkerNext(L + 1, Mask);
+      end;
+      FDebug.SetFileBreakpoints(FileName, Lines);
+    finally
+      Lines.Free;
+    end;
+  end;
+
 begin
   { marker lines move while the text is edited: write them back to the engine }
-  if (Page = nil) or not Page.IsPascal then
+  if Page = nil then
     Exit;
-  Lines := TList.Create;
-  try
-    L := Page.Editor.MarkerNext(0, Mask);
-    while L >= 0 do
+{$IFDEF RAD6}
+  { a C++ source (a .h opened alone too): its markers and, for a .cpp page, its header's (once read) }
+  if not Page.IsPascal then
+  begin
+    if Page.CanBreakpoint then
     begin
-      Lines.Add(Pointer(L + 1));
-      L := Page.Editor.MarkerNext(L + 1, Mask);
+      Sync(Page.Editor, Page.FileName);
+      if Page.IsCpp and Page.HeaderLoaded then
+        Sync(Page.HeaderEditor, Page.HeaderFile);
     end;
-    FDebug.SetFileBreakpoints(Page.FileName, Lines);
-  finally
-    Lines.Free;
+    Exit;
   end;
+{$ENDIF}
+  if not Page.IsPascal then
+    Exit;
+  Sync(Page.Editor, Page.FileName);
 end;
 
 { the breakpoints of every open page into the engine (before a run, an attach, a close) }
@@ -23520,8 +23568,14 @@ begin
     { in the CPU view's disassembly: an address breakpoint on the chosen instruction (Delphi's) }
     if FDebug.Paused and FCpuView.DisasmFocused then
       FDebug.ToggleAddressBreakpoint(FCpuView.SelectedAddress)
+{$IFDEF RAD6}
+    { the code's line, or the .h tab's line of a C++ page - its file, its editor }
+    else if (P <> nil) and (P.CodeView or P.HeaderView) then
+      FServices.ToggleBreakpoint(P, P.CodeEditor.CaretLine + 1);
+{$ELSE}
     else if (P <> nil) and P.CodeView then
       FServices.ToggleBreakpoint(P, P.Editor.CaretLine + 1);
+{$ENDIF}
   end
   else if Sender = RunShowCSIPCommand then
   begin
@@ -23538,8 +23592,14 @@ begin
       Kind := bkData
     else
       Kind := bkModule;
+{$IFDEF RAD6}
+    { the code's line, or the .h tab's line of a C++ page }
+    if (P <> nil) and (P.CodeView or P.HeaderView) then
+      Added := FDebug.AddBreakpointDialog(Kind, P.CodeFile, P.CodeEditor.CaretLine + 1)
+{$ELSE}
     if (P <> nil) and P.CodeView then
       Added := FDebug.AddBreakpointDialog(Kind, P.FileName, P.Editor.CaretLine + 1)
+{$ENDIF}
     else
       Added := FDebug.AddBreakpointDialog(Kind, '', 0);
     if Added then

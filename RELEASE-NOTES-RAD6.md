@@ -7,6 +7,18 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.9.5.6] - 2026-12-12
+
+The shared source tree is D6 Studio 1.9.5.4's (d7studio 1.9.5.3).
+
+### Fixed
+
+- **Toggle Breakpoint**: *Run | Toggle Breakpoint*, F5 and the code editor's menu were enabled for
+  Delphi units only, so in a C++Builder project the command stayed grey and F5 did nothing. It now
+  works in C++ sources and headers, a page's *Header* tab included - a breakpoint on that tab belongs
+  to its .h. The gutter's click, *Run | Add Breakpoint | Source Breakpoint* and the markers follow the
+  editor shown, and breakpoints in the source and its header keep their lines when the text is edited.
+
 ## [1.9.5.5] - 2026-12-12
 
 The shared source tree is D6 Studio 1.9.5.4's (d7studio 1.9.5.3).

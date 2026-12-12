@@ -7,6 +7,18 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [1.9.5.5] - 2026-12-12
+
+The shared source tree is D6 Studio 1.9.5.4's (d7studio 1.9.5.3).
+
+### Fixed
+
+- **C++ console projects**: the new-project template linked a console program as a Windows GUI
+  program (`-aa`), so the program had no console: its output was lost and `getchar()` returned at
+  once instead of waiting for input. The template now uses `-ap` (console) with the static RTL, as
+  C++Builder 6's own console examples do. An existing project needs `-aa` changed to `-ap` in its
+  *Linker* options.
+
 ## [1.9.5.4] - 2026-12-12
 
 The shared source tree is D6 Studio 1.9.5.4's (d7studio 1.9.5.3).

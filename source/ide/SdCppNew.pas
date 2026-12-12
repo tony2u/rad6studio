@@ -314,13 +314,13 @@ begin
     '    <PFLAGS value="-$YD -v -JPHNE -M"/>'#13#10 +
     '    <RFLAGS value=""/>'#13#10 +
     '    <AFLAGS value="/mx /w2 /zd"/>'#13#10 +
-    '    <LFLAGS value="-D&quot;&quot; -aa -Tpe -x -Gn -v"/>'#13#10 +
+    '    <LFLAGS value="-D&quot;&quot; -ap -Tpe -x -Gn -v"/>'#13#10 +
     '    <OTHERFILES value=""/>'#13#10 +
     '  </OPTIONS>'#13#10 +
     '  <LINKER>'#13#10 +
     '    <ALLOBJ value="c0x32.obj $(OBJFILES)"/>'#13#10 +
     '    <ALLRES value="$(RESFILES)"/>'#13#10 +
-    '    <ALLLIB value="$(LIBFILES) $(LIBRARIES) import32.lib cw32mti.lib"/>'#13#10 +
+    '    <ALLLIB value="$(LIBFILES) $(LIBRARIES) import32.lib cw32mt.lib"/>'#13#10 +
     '    <OTHERFILES value=""/>'#13#10 +
     '  </LINKER>'#13#10 +
     '  <FILELIST>'#13#10 +

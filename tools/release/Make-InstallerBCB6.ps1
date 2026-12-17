@@ -9,7 +9,7 @@
 
   The IDE comes from a build made by tools\port\Build-IdeBCB6.ps1.
 
-  Usage:  .\Make-InstallerBCB6.ps1 [-IdeDir <folder>] [-Cb6BuildExe <file>] [-BugReportExe <file>] [-MaterialDir <folder>] [-Compile] [-Iscc <ISCC.exe>]
+  Usage:  .\Make-InstallerBCB6.ps1 [-IdeDir <folder>] [-Cb6BuildExe <file>] [-BugReportExe <file>] [-MaterialDir <folder>] [-W11Dir <folder>] [-Compile] [-Iscc <ISCC.exe>]
 
   Without -Compile the payload is assembled only. The command-line build is
   built by tools\port\Build-CB6Build.ps1; without -Cb6BuildExe it is taken from
@@ -20,6 +20,8 @@ param(
   [string]$Cb6BuildExe = '',
   [string]$BugReportExe = '',
   [string]$MaterialDir = '',
+  # the Windows 11 components' packages and units (W11Components.dpk and dclW11Components.dpk compiled)
+  [string]$W11Dir = '',
   [switch]$Compile,
   [string]$Iscc = ''
 )
@@ -30,6 +32,7 @@ if (-not $IdeDir) { $IdeDir = Join-Path $repo 'work\p2\ide' }
 if (-not $Cb6BuildExe) { $Cb6BuildExe = Join-Path $repo 'work\cb6build\cb6build.exe' }
 if (-not $BugReportExe) { $BugReportExe = Join-Path $repo 'work\bugreport\bugreport.exe' }
 if (-not $MaterialDir) { $MaterialDir = Join-Path $repo 'work\material' }
+if (-not $W11Dir) { $W11Dir = Join-Path $repo 'work\w11' }
 $installer = Join-Path $repo 'installer'
 $payload = Join-Path $installer 'payload-bcb6'
 
@@ -105,6 +108,8 @@ foreach ($e in 'source\experts\aiharness\AiHarness.bpl', 'source\experts\git\Git
 
 # the Material controls: their run-time and design-time packages (MaterialControls.dpk, dclMaterialControls.dpk
 # compiled for Windows) and the two units a Windows program uses, into Components\Android (the library path)
+$w11units = Join-Path $payload 'Components\W11'
+New-Item -ItemType Directory $w11units -Force | Out-Null
 $androidcomponents = Join-Path $payload 'Components\Android'
 New-Item -ItemType Directory $androidcomponents -Force | Out-Null
 foreach ($n in 'MaterialControls60.bpl', 'MaterialControls.dcp', 'dclMaterialControls60.bpl', 'dclMaterialControls.dcp') {
@@ -117,6 +122,17 @@ foreach ($n in 'MaterialRoles.dcu', 'MaterialCtrls.dcu') {
   $f = Need $f $n
   CopyTo $f.FullName $androidcomponents
 }
+
+# the Windows 11 components: their run-time and design-time packages, and the units a Windows program uses,
+# into Components\W11 (the library path)
+foreach ($n in 'W11Components60.bpl', 'W11Components.dcp', 'dclW11Components60.bpl') {
+  $f = Need (Join-Path $W11Dir $n) $n
+  CopyTo $f.FullName $experts
+}
+$dcus = @(Get-ChildItem -LiteralPath $W11Dir -Filter '*.dcu' -File |
+  Where-Object { $_.Name -like 'W11*.dcu' -and $_.Name -ne 'W11Components.dcu' })
+if ($dcus.Count -lt 40) { throw "not a Windows 11 units folder (few .dcu): $W11Dir" }
+foreach ($d in $dcus) { CopyTo $d.FullName $w11units }
 
 # the Android runtime's units, into C++Builder 6's Source\Android (the compiler compiles them)
 Get-ChildItem -LiteralPath (Join-Path $repo 'source\android\rtl') -File -Filter '*.pas' |
@@ -141,7 +157,9 @@ function Copy-Demo([string]$From, [string]$Name) {
 }
 Copy-Demo (Join-Path $repo 'demos\modern') 'ModernDemo'
 Copy-Demo (Join-Path $repo 'demos\ota') 'OtaDemo'
+Copy-Demo (Join-Path $repo 'components\W11\demo') 'W11Demo'
 $androidDemo = Join-Path $studioDemos 'AndroidDemo'
+$w11Demo = Join-Path $studioDemos 'W11Demo'
 New-Item -ItemType Directory $androidDemo -Force | Out-Null
 Get-ChildItem -LiteralPath (Join-Path $repo 'demos\android') -Recurse -File | Where-Object {
   $_.Extension -notin $demoSkip
@@ -184,14 +202,18 @@ Get-ChildItem -LiteralPath $androidsrc -File | Sort-Object Name | ForEach-Object
 Get-ChildItem -LiteralPath $androidcomponents -File | Sort-Object Name | ForEach-Object {
   $lines.Add('Source: "payload-bcb6\Components\Android\' + $_.Name + '"; DestDir: "{app}\Components\Android"; Flags: ignoreversion; Tasks: material')
 }
-foreach ($d in @(@($modernDemo, 'ModernDemo'), @($otaDemo, 'OtaDemo'), @($androidDemo, 'AndroidDemo'), @($androidCppDemo, 'AndroidDemoCpp'))) {
-  $from = $d[0]; $name = $d[1]
+# the Windows 11 components' units, into C++Builder 6's Components\W11 (on the library path)
+Get-ChildItem -LiteralPath $w11units -File | Sort-Object Name | ForEach-Object {
+  $lines.Add('Source: "payload-bcb6\Components\W11\' + $_.Name + '"; DestDir: "{app}\Components\W11"; Flags: ignoreversion; Tasks: w11')
+}
+foreach ($d in @(@($modernDemo, 'ModernDemo', ''), @($otaDemo, 'OtaDemo', ''), @($androidDemo, 'AndroidDemo', ''), @($androidCppDemo, 'AndroidDemoCpp', ''), @($w11Demo, 'W11Demo', '; Tasks: w11'))) {
+  $from = $d[0]; $name = $d[1]; $task = $d[2]
   Get-ChildItem -LiteralPath $from -Recurse -File | Sort-Object FullName | ForEach-Object {
     $rel = $_.FullName.Substring($from.Length + 1)
     $dir = Split-Path $rel -Parent
     $dest = '{app}\Demos\RAD6Studio\' + $name
     if ($dir -ne '') { $dest = $dest + '\' + $dir }
-    $lines.Add('Source: "payload-bcb6\Demos\RAD6Studio\' + $name + '\' + $rel + '"; DestDir: "' + $dest + '"; Flags: ignoreversion')
+    $lines.Add('Source: "payload-bcb6\Demos\RAD6Studio\' + $name + '\' + $rel + '"; DestDir: "' + $dest + '"; Flags: ignoreversion' + $task)
   }
 }
 # the Android runtime's C++ headers, into C++Builder 6's own Include\Android

@@ -11,10 +11,25 @@ installing in [README.md](source/README.md).
 
 ## [Unreleased]
 
+## [2.2.2.5]
+
+> **UTF-8 captions whole, forms as in Delphi 7.** Buttons and other controls show their whole UTF-8 caption on a
+> DBCS system (Chinese Windows); MS Sans Serif forms at a size that font lacks keep their Delphi 6 size; the Object
+> Inspector lists only a linked component's properties or events, and the designed menu bar ends in Windows' grey line.
+
 ### Fixed
 
 - **RTL/VCL**
-  - `GetWindowTextW`: in a UTF-8 program on a DBCS system (for example CP936), a same-process ANSI window's UTF-8 text with 3- and 4-byte characters no longer loses its last characters; `TButton`, `TCheckBox`, `TRadioButton` and `TStaticText` show the whole caption.
+  - `GetWindowTextW`: in a UTF-8 program on a DBCS system (for example CP936), a same-process ANSI window's UTF-8
+    text with 3- and 4-byte characters no longer loses its last characters; `TButton`, `TCheckBox`, `TRadioButton`
+    and `TStaticText` show the whole caption.
+  - A form whose font is MS Sans Serif at a size that font does not have (Font.Height -4, 9 points ...) keeps the
+    size it has in Delphi 6, in the form designer and in programs for the UTF-8 code page; its controls were shrunk
+    or grown.
+- **Form designer**
+  - Object Inspector: a linked component expanded on the Properties tab lists only its properties, on the Events
+    tab only its events and its own links; both tabs listed all of them.
+  - A form's menu bar ends in the grey line Windows draws under it in the running program; the designer drew it white.
 
 ## [2.2.2.4]
 
@@ -2361,7 +2376,8 @@ The first release.
   - Updates in place, keeping the settings.
   - Installs Microsoft's WinHelp viewer for Delphi 7's help.
 
-[Unreleased]: https://github.com/tony2u/d6studio/compare/v2.2.2.4...HEAD
+[Unreleased]: https://github.com/tony2u/d6studio/compare/v2.2.2.5...HEAD
+[2.2.2.5]: https://github.com/tony2u/d6studio/compare/v2.2.2.4...v2.2.2.5
 [2.2.2.4]: https://github.com/tony2u/d6studio/compare/v2.2.2.3...v2.2.2.4
 [2.2.2.3]: https://github.com/tony2u/d6studio/compare/v2.2.2.2...v2.2.2.3
 [2.2.2.2]: https://github.com/tony2u/d6studio/compare/v2.2.2.1...v2.2.2.2

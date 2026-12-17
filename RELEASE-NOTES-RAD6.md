@@ -7,6 +7,32 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [2.2.2.7] - 2026-12-17
+
+The shared IDE is D6 Studio 2.2.2.5's (d7studio 2.2.2.4): forms in MS Sans Serif at a size that font lacks keep their
+size in the designer and in UTF-8 programs, the Object Inspector lists only a linked component's properties or events,
+and the designed menu bar ends in Windows' grey line. RAD Studio's Setup now installs the Windows 11 components.
+
+### Added
+
+- **Setup**
+  - The Components page has a **Windows 11 components** option, as D6 Studio's Setup does: its four palette pages
+    (W11 Input, W11 Collections, W11 Status, W11 Layout), the run-time and design-time packages
+    `W11Components60.bpl` and `dclW11Components60.bpl` (with `W11Components.dcp`) in `Projects\Bpl`, their units in
+    `Components\W11` on the library path, and the W11Demo gallery in `Demos\RAD6Studio\W11Demo`. Leaving the option
+    out of an update, or uninstalling, removes them.
+
+### Fixed
+
+- **Form designer**
+  - Object Inspector: a linked component expanded on the Properties tab lists only its properties, on the Events tab
+    only its events and its own links; both tabs listed all of them.
+  - A form's menu bar ends in the grey line Windows draws under it in the running program; the designer drew it white.
+- **RTL/VCL**
+  - A form whose font is MS Sans Serif at a size that font does not have (Font.Height -4, 9 points ...) keeps its
+    Delphi 6 size, in the form designer and in programs for the UTF-8 code page; its controls were shrunk or grown.
+    The rebuilt RTL/VCL packages are in `patch\Update4` and `patch\Update2`.
+
 ## [2.2.2.6] - 2026-12-17
 
 A fix release for UTF-8 text in C++Builder 6 projects: string literals with Chinese, Japanese, Korean or emoji compile again, and UTF-8 captions of buttons and other controls are no longer truncated in the designer or at run time.

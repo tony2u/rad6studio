@@ -70,7 +70,8 @@ clipboard, sorting and formatting.
 - `Utf8Mode` (new) detects the mode and redirects the A functions Windows does not convert (GDI
   text, `CompareStringA`, the locale functions, the keyboard message loop) to shims that call the
   W functions 鈥?in every Delphi module of the process, packages loaded later included. Its font
-  shims create MS Sans Serif as Microsoft Sans Serif. `D6_UTF8_SHIMS=0` in a program's environment
+  shims create MS Sans Serif as Microsoft Sans Serif, at the size Windows gives MS Sans Serif, so a
+  form keeps the size it has in Delphi 6 whatever its font height. `D6_UTF8_SHIMS=0` in a program's environment
   leaves all the shims out.
 - Older Windows ignore the manifest's `activeCodePage` and run a `ModernManUtf8` program in the
   legacy code page. A program that cannot do without UTF-8 says so with the comment

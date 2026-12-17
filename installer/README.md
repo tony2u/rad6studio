@@ -58,9 +58,10 @@ system folder), the units and static libraries under `Lib`, the C++ headers unde
 the VCL sources under `Source`.
 
 `tools\release\Make-InstallerBCB6.ps1` assembles `payload-bcb6\` (the IDE from
-`work\p2\ide`, built by `tools\port\Build-IdeBCB6.ps1`, and `cb6build.exe` from `work\cb6build`,
-built by `tools\port\Build-CB6Build.ps1`) and `payload-files-bcb6.iss`, then runs Inno Setup 6's
-`ISCC.exe`:
+`work\p2\ide`, built by `tools\port\Build-IdeBCB6.ps1`, `cb6build.exe` from `work\cb6build`,
+built by `tools\port\Build-CB6Build.ps1`, the Material controls from `-MaterialDir`, default
+`work\material`, and the Windows 11 components from `-W11Dir`, default `work\w11`) and
+`payload-files-bcb6.iss`, then runs Inno Setup 6's `ISCC.exe`:
 
 ```powershell
 .\tools\release\Make-InstallerBCB6.ps1 -Compile
@@ -74,9 +75,12 @@ folder whose packages are patched). The patch's applier and payload stay in
 `<BCB6>\RAD6Studio\`, so the uninstaller puts C++Builder 6's own files back. Setup also creates a
 **RAD Studio** shortcut on the desktop and removes it at uninstall.
 
-The Setup installs the IDE, the document set and the C++Builder 6 patch. The exception-report and
-DUnit runner sources are compiled into the IDE's resources; the Delphi 6 help file and the remote
-debugger are not installed yet.
+The Setup installs the IDE, the document set and the C++Builder 6 patch. Its **Components** page
+offers the AI assistant, Git, the Windows 11 components and the Material controls, each on by
+default: their packages go into `Projects\Bpl` and the IDE's installed packages, their units into
+`Components\W11` and `Components\Android` on the library path, and the W11Demo gallery into
+`Demos\RAD6Studio\W11Demo`. The exception-report and DUnit runner sources are compiled into the
+IDE's resources; the Delphi 6 help file and the remote debugger are not installed yet.
 
 The Setup was tested on empty folders and on a copy of the 311 real files the patch replaces:
 install and uninstall, with `/BcbRoot=` and `/SystemFolder=`. The IDE arrived in `Bin`, the patch's

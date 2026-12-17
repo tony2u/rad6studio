@@ -19,9 +19,9 @@
 
 [Setup]
 AppName=RAD Studio
-AppVerName=RAD Studio 2.2.2.6
+AppVerName=RAD Studio 2.2.2.7
 AppId={{3DD5CDA0-651E-436C-8E93-9EFD39F13E7E}
-AppVersion=2.2.2.6
+AppVersion=2.2.2.7
 AppPublisher=rad6studio
 SetupIconFile=..\source\RAD_Logo.ico
 AppPublisherURL=https://github.com/tony2u/rad6studio
@@ -29,7 +29,7 @@ AppSupportURL=https://github.com/tony2u/rad6studio/issues
 AppUpdatesURL=https://github.com/tony2u/rad6studio/releases
 DefaultDirName={code:BcbDir}
 DefaultGroupName=RAD Studio
-OutputBaseFilename=RADStudio-2.2.2.6-setup
+OutputBaseFilename=RADStudio-2.2.2.7-setup
 OutputDir=..\dist
 UninstallDisplayIcon={app}\Bin\RAD6Studio.exe
 UninstallDisplayName=RAD Studio
@@ -67,6 +67,10 @@ Source: "payload-bcb6\Projects\Bpl\MaterialControls60.bpl"; DestDir: "{app}\Proj
 Source: "payload-bcb6\Projects\Bpl\MaterialControls.dcp"; DestDir: "{app}\Projects\Bpl"; Flags: ignoreversion; Tasks: material
 Source: "payload-bcb6\Projects\Bpl\dclMaterialControls60.bpl"; DestDir: "{app}\Projects\Bpl"; Flags: ignoreversion; Tasks: material
 Source: "payload-bcb6\Projects\Bpl\dclMaterialControls.dcp"; DestDir: "{app}\Projects\Bpl"; Flags: ignoreversion; Tasks: material
+; the Windows 11 components: the run-time and design-time packages, their palette pages
+Source: "payload-bcb6\Projects\Bpl\W11Components60.bpl"; DestDir: "{app}\Projects\Bpl"; Flags: ignoreversion; Tasks: w11
+Source: "payload-bcb6\Projects\Bpl\W11Components.dcp"; DestDir: "{app}\Projects\Bpl"; Flags: ignoreversion; Tasks: w11
+Source: "payload-bcb6\Projects\Bpl\dclW11Components60.bpl"; DestDir: "{app}\Projects\Bpl"; Flags: ignoreversion; Tasks: w11
 ; the patch and its applier stay under {app}\RAD6Studio: Setup applies them at
 ; the end of the installation and they put C++Builder 6's own files back at
 ; uninstall
@@ -76,6 +80,7 @@ Source: "payload-bcb6\Apply-PatchBCB6.ps1"; DestDir: "{app}\RAD6Studio"; Flags: 
 [Tasks]
 Name: "aiharness"; Description: "&AI assistant, an expert of the IDE (View > AI Assistant)"; GroupDescription: "Components:"
 Name: "gitexpert"; Description: "&Git, an expert of the IDE (View > Git, View > Git History)"; GroupDescription: "Components:"
+Name: "w11"; Description: "&Windows 11 components: four palette pages of controls in the style of Windows 11, their units on the library path, the W11Demo gallery"; GroupDescription: "Components:"
 Name: "material"; Description: "&Material controls of Android forms: the palette page Material Controls, their units on the library path, their text in Roboto"; GroupDescription: "Components:"
 
 [Registry]
@@ -83,6 +88,8 @@ Name: "material"; Description: "&Material controls of Android forms: the palette
 ; the design packages of this list (Components | Install Packages)
 Root: HKCU; Subkey: "Software\Borland\C++Builder\6.0\Known Packages"; ValueType: string; ValueName: "{app}\Projects\Bpl\AiHarness.bpl"; ValueData: "AI Harness"; Tasks: aiharness; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Borland\C++Builder\6.0\Known Packages"; ValueType: string; ValueName: "{app}\Projects\Bpl\GitExpert.bpl"; ValueData: "Git"; Tasks: gitexpert; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Borland\C++Builder\6.0\Known Packages"; ValueType: string; ValueName: "{app}\Projects\Bpl\W11Components60.bpl"; ValueData: "Windows 11 Components"; Tasks: w11; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Borland\C++Builder\6.0\Known Packages"; ValueType: string; ValueName: "{app}\Projects\Bpl\dclW11Components60.bpl"; ValueData: "Windows 11 Components (design)"; Tasks: w11; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Borland\C++Builder\6.0\Known Packages"; ValueType: string; ValueName: "{app}\Projects\Bpl\MaterialControls60.bpl"; ValueData: "Material Controls"; Tasks: material; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Borland\C++Builder\6.0\Known Packages"; ValueType: string; ValueName: "{app}\Projects\Bpl\dclMaterialControls60.bpl"; ValueData: "Material Controls (design)"; Tasks: material; Flags: uninsdeletevalue
 
@@ -230,7 +237,27 @@ begin
   DelTree(ExpandConstant('{app}') + '\Components\Android', True, True, True);
 end;
 
-{ ---- the library path: C++Builder 6's Library\Search Path gets Components\Android ---- }
+{ the Windows 11 components: their packages, their palette pages and their units }
+procedure RemoveW11;
+begin
+  DeleteFile(ExpandConstant('{app}') + '\Projects\Bpl\W11Components60.bpl');
+  DeleteFile(ExpandConstant('{app}') + '\Projects\Bpl\W11Components.dcp');
+  DeleteFile(ExpandConstant('{app}') + '\Projects\Bpl\dclW11Components60.bpl');
+  DeleteFile(ExpandConstant('{app}') + '\Projects\Bpl\W11Components.bpl');
+  DeleteFile(ExpandConstant('{app}') + '\Projects\Bpl\dclW11Components.bpl');
+  RegDeleteValue(HKEY_CURRENT_USER, BcbKey + '\Known Packages',
+    ExpandConstant('{app}') + '\Projects\Bpl\W11Components60.bpl');
+  RegDeleteValue(HKEY_CURRENT_USER, BcbKey + '\Known Packages',
+    ExpandConstant('{app}') + '\Projects\Bpl\dclW11Components60.bpl');
+  RegDeleteValue(HKEY_CURRENT_USER, BcbKey + '\Known Packages',
+    ExpandConstant('{app}') + '\Projects\Bpl\W11Components.bpl');
+  RegDeleteValue(HKEY_CURRENT_USER, BcbKey + '\Known Packages',
+    ExpandConstant('{app}') + '\Projects\Bpl\dclW11Components.bpl');
+  DelTree(ExpandConstant('{app}') + '\Components\W11', True, True, True);
+  DelTree(ExpandConstant('{app}') + '\Demos\RAD6Studio\W11Demo', True, True, True);
+end;
+
+{ ---- the library path: C++Builder 6's Library\Search Path gets Components\W11 and Components\Android ---- }
 
 procedure AddOnePath(const Entry: String);
 var
@@ -247,6 +274,8 @@ end;
 
 procedure AddLibraryPath;
 begin
+  if WizardIsTaskSelected('w11') then
+    AddOnePath(ExpandConstant('{app}') + '\Components\W11');
   if WizardIsTaskSelected('material') then
     AddOnePath(ExpandConstant('{app}') + '\Components\Android');
 end;
@@ -275,15 +304,21 @@ begin
   until False;
 end;
 
-procedure RemoveLibraryPath;
+procedure RemoveLibraryPathEntry(const Entry: String);
 var
   S: String;
 begin
   if RegQueryStringValue(HKCU, BcbKey + '\Library', 'Search Path', S) then
   begin
-    S := RemovePathEntry(S, ExpandConstant('{app}') + '\Components\Android');
+    S := RemovePathEntry(S, Entry);
     RegWriteStringValue(HKCU, BcbKey + '\Library', 'Search Path', S);
   end;
+end;
+
+procedure RemoveLibraryPath;
+begin
+  RemoveLibraryPathEntry(ExpandConstant('{app}') + '\Components\W11');
+  RemoveLibraryPathEntry(ExpandConstant('{app}') + '\Components\Android');
 end;
 
 function SetupTextPath: String;
@@ -332,12 +367,19 @@ begin
     SaveStringToFile(SetupTextPath, Text, False);
     if not RunPatch(False, ExpandConstant('{tmp}\patch.log')) then
       RaiseException('RAD Studio: applying the C++Builder 6 patch failed.');
-    { the Material controls: their units on the library path; a task left out drops them from an earlier
-      installation }
-    if WizardIsTaskSelected('material') then
-      AddLibraryPath
-    else
+    { the optional components: their units on the library path; a task left out drops what an
+      earlier installation put in and its library path }
+    AddLibraryPath;
+    if not WizardIsTaskSelected('w11') then
+    begin
+      RemoveW11;
+      RemoveLibraryPathEntry(ExpandConstant('{app}') + '\Components\W11');
+    end;
+    if not WizardIsTaskSelected('material') then
+    begin
       RemoveMaterial;
+      RemoveLibraryPathEntry(ExpandConstant('{app}') + '\Components\Android');
+    end;
   end;
 end;
 
@@ -368,6 +410,7 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
   begin
+    RemoveW11;
     RemoveMaterial;
     RemoveLibraryPath;
     RunPatch(True, ExpandConstant('{tmp}\patch-restore.log'));

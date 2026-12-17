@@ -17,7 +17,7 @@ bar and the Diagram, with the unit's header declarations merged in.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-2.2.2.6-setup.exe`
+`RADStudio-2.2.2.7-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -257,7 +257,7 @@ Explorer showed for a type; an unloaded expert's hooks taken off the IDE's windo
 `MessageDlg` **centered on the active form** (the RTL/VCL patch to C++Builder 6's `Dialogs.pas`).
 
 The Windows 11 components at 1.9 - Windows' own notifications, the icons' shapes before Windows 10 -
-are in the shared sources; the RAD Studio setup still does not install them.
+are in the shared sources; RAD Studio's Setup installs them from 2.2.2.7.
 
 The IDE, `cb6build`, the experts and the C++Builder 6 patch were rebuilt; the load gate reports no
 regressions.
@@ -450,8 +450,8 @@ C++ specifics are in [RELEASE-NOTES-RAD6.md](RELEASE-NOTES-RAD6.md).
 
 
 The optional AI assistant, Git expert and Windows 11 components of D6 Studio are in the shared
-sources but are **not installed by the RAD Studio setup**. C++Builder 6 is 32-bit only: there is
-no 64-bit target and no C++11 or later (the compiler is bcc32 5.6).
+sources and installed by the RAD Studio setup (its **Components** page). C++Builder 6 is 32-bit only:
+there is no 64-bit target and no C++11 or later (the compiler is bcc32 5.6).
 
 The 1.5 alignment is complete for the shared IDE, but some new features are still Delphi-first:
 
@@ -512,7 +512,7 @@ Build the C++Builder 6 patch payload and the setup:
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` (the IDE from `work\p2\ide`
 and `cb6build.exe` from `work\cb6build`) and compiles `installer\RAD6Studio.iss`, producing
-`dist\RADStudio-2.2.2.6-setup.exe`.
+`dist\RADStudio-2.2.2.7-setup.exe`.
 
 ## This repository
 

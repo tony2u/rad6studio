@@ -17185,9 +17185,14 @@ begin
         if FormSrc <> '' then WriteFileU(Dir + UnitBase + '.dfm', FormSrc);
         if SameText(ExtractFileExt(Fp.FileName), '.cpp') and Fp.SourceModified then
           WriteFileU(Dir + UnitBase + '.cpp', Fp.Editor.FileBytes);
+        Fp.SyncFileStamps;
       end;
       Fp := FindPage(MainCpp);
-      if (Fp <> nil) and Fp.SourceModified then WriteFileU(MainCpp, Fp.Editor.FileBytes);
+      if (Fp <> nil) and Fp.SourceModified then
+      begin
+        WriteFileU(MainCpp, Fp.Editor.FileBytes);
+        Fp.SyncFileStamps;
+      end;
       if BuildCppVclProject(MainCpp, P.ExeName, AndroidRtlDir, AndroidDebugKeyFile,
         AndroidPackage(P), Err) then
       begin
@@ -17217,6 +17222,7 @@ begin
         Button1Click reaches the build. Only when the source has unsaved changes }
       if SameText(ExtractFileExt(Fp.FileName), '.cpp') and Fp.SourceModified then
         WriteFileU(ChangeFileExt(P.FileName, '.cpp'), Fp.Editor.FileBytes);
+      Fp.SyncFileStamps;
     end;
     if not FileExists(Dfm) then
       AddMessage('[Fatal Error] a C++ Android project needs its form ' + ExtractFileName(Dfm) + ' beside the project', nil)

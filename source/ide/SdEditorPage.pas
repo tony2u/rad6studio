@@ -339,6 +339,7 @@ type
     FHeaderEditor: TSciEdit;         // a C++Builder source's header, shown in the code's slot
     FHeaderLoaded: Boolean;          // the header was read (the tab may have been shown)
     FHeaderStamp: TSdFileStamp;      // the header as it was read or written (an outside change)
+    FHeaderDigest: string;           // MD5 of the header's bytes as they were read or written
     FChangedFile: string;            // the file another program wrote (CheckFileChanged): '' none
     FChangedHeader: Boolean;         // ... and it is the header, not the source
     FViewTabs: TSdTabStrip;          // the tabs of the views (themed tabs, as the dock's)
@@ -440,6 +441,7 @@ type
     FUnitsAdded: Boolean;                  // ... and has them
     FHintVersion, FHintCaret: Integer;     // ... what the parameter hint saw last
     FFileStamp: TSdFileStamp;    // the file as it was read or written (an outside change)
+    FFileDigest: string;         // MD5 of the file's bytes as they were read or written
     FUndo: TDesignUndo;          // the designer's undo and redo
     FUndoBusy: Boolean;          // ... a step is being taken back or made again
     FStepPosted: Boolean;        // ... CM_SD_DESIGNSTEP is on its way (or FStepTimer waits)
@@ -467,6 +469,8 @@ type
     function HeaderText: string;
     procedure SetHeaderText(const S: string);
     function HeaderModified: Boolean;
+    procedure CaptureFileStamp;
+    procedure CaptureHeaderStamp;
     function CheckHeaderChanged: Boolean;
     function GetHeaderView: Boolean;
     procedure HeaderEditorModified(Sender: TObject; ModType, Position, Len, LinesAdded: Integer);
@@ -861,6 +865,8 @@ type
       debugger's dialogs may call what they evaluate), in the system code page }
     function DesignatorAtCaret: string;
     function CheckFileChanged: Boolean;
+    { the IDE itself wrote the page's file or its C++ header: take the new stamp and MD5 }
+    procedure SyncFileStamps;
     { the file CheckFileChanged found changed (ChangedFile) has changes not saved: the header's
       (reloading it discards those) or the source's (a header's reload keeps them) }
     function ChangedFileModified: Boolean;
@@ -1062,7 +1068,45 @@ implementation
 uses
   Proxies, Graphics, ShellAPI, SdUI, SdProject, SdSettings, SdDiag, SdPasParser, SdEditorThemes, SdEditorOptions,
   SdCodeTemplates, SdFormatter, SdFormatterOptions, SdPageFileSystem, SdRichDoc, SdMarkdown, SdQuickFix, SdDelphiDir,
-  SdParamNames, SdPasBlocks, SdLineValues, SdTypeHierarchy, SdHash, SdDfmText, SdStructSearch, SdIcons, SdPasLex;
+  SdParamNames, SdPasBlocks, SdLineValues, SdTypeHierarchy, SdHash, SdDfmText, SdStructSearch, SdIcons, SdPasLex, BCrypt;
+
+{ MD5 of FileName's bytes as 32 lowercase hex digits; '' when it cannot be read or hashed }
+function FileMd5U(const FileName: string): string;
+const
+  Digits: array[0..15] of Char = '0123456789abcdef';
+var
+  Bytes: string;
+  Alg: BCRYPT_ALG_HANDLE;
+  Hash: BCRYPT_HASH_HANDLE;
+  Digest: array[0..15] of Byte;
+  I: Integer;
+  OK: Boolean;
+begin
+  Result := '';
+  try
+    Bytes := ReadFileU(FileName);
+  except
+    Exit;
+  end;
+  if not BCRYPT_SUCCESS(BCryptOpenAlgorithmProvider(Alg, BCRYPT_MD5_ALGORITHM, nil, 0)) then Exit;
+  try
+    if not BCRYPT_SUCCESS(BCryptCreateHash(Alg, Hash, nil, 0, nil, 0, 0)) then Exit;
+    try
+      OK := (Bytes = '') or BCRYPT_SUCCESS(BCryptHashData(Hash, @Bytes[1], Length(Bytes), 0));
+      if not OK or not BCRYPT_SUCCESS(BCryptFinishHash(Hash, @Digest, SizeOf(Digest), 0)) then Exit;
+      SetLength(Result, 32);
+      for I := 0 to 15 do
+      begin
+        Result[I * 2 + 1] := Digits[Digest[I] shr 4];
+        Result[I * 2 + 2] := Digits[Digest[I] and 15];
+      end;
+    finally
+      BCryptDestroyHash(Hash);
+    end;
+  finally
+    BCryptCloseAlgorithmProvider(Alg, 0);
+  end;
+end;
 
 const
   MaxIdentText = 1024 * 1024;      // a larger text: the word's places by text, not by code insight
@@ -1632,6 +1676,8 @@ begin
   finally
     FS.Free;
   end;
+  { the IDE wrote the header: its new stamp and MD5 are the page's own }
+  FPage.CaptureHeaderStamp;
 end;
 {$ENDIF}
 
@@ -2820,12 +2866,11 @@ begin
     FEditor.LoadFromFile(FFileName);
   FEncodingChanged := False;      // a conversion not saved is gone with the text
   FMarked := False;               // ... and an expert's mark (MarkModified)
-  FFileStamp := FileStampU(FFileName);
+  CaptureFileStamp;
 {$IFDEF RAD6}
   { a C++Builder source's header, its other file: read when its tab is shown, watched from now on
     (another program may write it) }
-  FillChar(FHeaderStamp, SizeOf(FHeaderStamp), 0);
-  if IsCpp then FHeaderStamp := FileStampU(HeaderFile);
+  CaptureHeaderStamp;
 {$ENDIF}
   FHasForm := False;
   FDfmText := '';
@@ -2967,7 +3012,7 @@ begin
   begin
     { a file that is not there yet (a type library's unit): written when it is saved }
     TakeText(ExpandPathU(AFileName), '', Text, SystemEncoding, False, 0, False);
-    FFileStamp := FileStampU(FFileName);
+    CaptureFileStamp;
   end;
 end;
 
@@ -3106,7 +3151,7 @@ begin
   RememberEncoding(AEncoding);       // the bytes on the disk are read in it from now on
   FEncodingChanged := False;
   FMarked := False;                  // read again: an expert's mark went with the text
-  FFileStamp := FileStampU(FFileName);
+  CaptureFileStamp;
   if IDE <> nil then IDE.PageChanged(Self);
 end;
 
@@ -3131,7 +3176,7 @@ begin
   if Named then
   begin
     { a file of that name stays as it is until the page is saved }
-    FFileStamp := FileStampU(FFileName);
+    CaptureFileStamp;
     FMarked := True;
   end;
   FEditor.SetLanguageFromFile(FFileName);
@@ -3678,7 +3723,7 @@ begin
     end;
     FEditor.SaveDone;
     SaveHeader;
-    if FFileSystem = '' then FFileStamp := FileStampU(FFileName);
+    if FFileSystem = '' then CaptureFileStamp;
     FFormModified := False;
     FFormNew := False;
     FMarked := False;
@@ -3732,8 +3777,7 @@ begin
   UpdateViewTabs;
 {$IFDEF RAD6}
   { the header of the new name, its stamp: the old one's says nothing about it }
-  FillChar(FHeaderStamp, SizeOf(FHeaderStamp), 0);
-  if IsCpp then FHeaderStamp := FileStampU(HeaderFile);
+  CaptureHeaderStamp;
 {$ENDIF}
   MarkModified;
 end;
@@ -3775,13 +3819,41 @@ begin
   end;
 end;
 
-{ the file was written by someone else since it was read or saved: its last write time (to
-  100 ns, not DOS's 2 seconds) or its size differ }
+{ the file as it is on the disk now: its stamp and the MD5 of its bytes. Internal writes call this so
+  that the next CheckFileChanged does not take the IDE's own change for another program's }
+procedure TEditorPage.CaptureFileStamp;
+begin
+  FFileStamp := FileStampU(FFileName);
+  if FFileStamp.Exists then FFileDigest := FileMd5U(FFileName) else FFileDigest := '';
+end;
+
+procedure TEditorPage.CaptureHeaderStamp;
+begin
+  FillChar(FHeaderStamp, SizeOf(FHeaderStamp), 0);
+  FHeaderDigest := '';
+  if IsCpp then
+  begin
+    FHeaderStamp := FileStampU(HeaderFile);
+    if FHeaderStamp.Exists then FHeaderDigest := FileMd5U(HeaderFile);
+  end;
+end;
+
+procedure TEditorPage.SyncFileStamps;
+begin
+  if FUntitled or (FFileSystem <> '') then Exit;
+  CaptureFileStamp;
+  CaptureHeaderStamp;
+end;
+
+{ the file was written by someone else since it was read or saved: its MD5 differs; when no MD5
+  was taken (a file too large or an unreadable one), its last write time (to 100 ns, not DOS's 2
+  seconds) or its size differs }
 function TEditorPage.CheckFileChanged: Boolean;
 var
   S: TSdFileStamp;
   FS: TSdPageFileSystem;
   Age: Integer;
+  Digest: string;
 begin
   Result := False;
   FChangedFile := '';
@@ -3812,14 +3884,24 @@ begin
     Exit;
   end;
   S := FileStampU(FFileName);
-  Result := S.Exists and not SameFileStamp(S, FFileStamp);
-  if Result then
+  if S.Exists then
   begin
+    Digest := FileMd5U(FFileName);
+    if (Digest <> '') and (FFileDigest <> '') then
+      Result := Digest <> FFileDigest
+    else
+      Result := not SameFileStamp(S, FFileStamp);
     FFileStamp := S;
-    FChangedFile := FFileName;
-  end
+    if Result then
+    begin
+      FFileDigest := Digest;
+      FChangedFile := FFileName;
+    end
+    else if Digest <> '' then
+      FFileDigest := Digest;
+  end;
   { a C++Builder source's header, its other file: written by another program too }
-  else if CheckHeaderChanged then
+  if not Result and CheckHeaderChanged then
   begin
     Result := True;
     FChangedHeader := True;
@@ -3828,20 +3910,26 @@ begin
 end;
 
 { the C++Builder source's header was written by another program since it was read or saved -
-  its stamp, taken when its text is read (its tab is shown) or when the page was, else the change
+  its MD5, taken when its text is read (its tab is shown) or when the page was, else the change
   is taken when its text is next read }
 function TEditorPage.CheckHeaderChanged: Boolean;
 var
   S: TSdFileStamp;
-  H: string;
+  H, Digest: string;
 begin
   Result := False;
   if not IsCpp then Exit;
   H := HeaderFile;
   S := FileStampU(H);
   if not S.Exists then Exit;
-  Result := not SameFileStamp(S, FHeaderStamp);
-  if Result then FHeaderStamp := S;
+  Digest := FileMd5U(H);
+  if (Digest <> '') and (FHeaderDigest <> '') then
+    Result := Digest <> FHeaderDigest
+  else
+    Result := not SameFileStamp(S, FHeaderStamp);
+  FHeaderStamp := S;
+  if Result then FHeaderDigest := Digest
+  else if Digest <> '' then FHeaderDigest := Digest;
 end;
 
 procedure TEditorPage.GotoLine(Line, Col: Integer);
@@ -7202,7 +7290,7 @@ begin
   FHeaderEditor.LoadFromFile(H);
 {$ENDIF}
   FHeaderLoaded := True;
-  FHeaderStamp := FileStampU(H);
+  CaptureHeaderStamp;
   FHeaderEditor.Sci(SCI_SETSAVEPOINT);
   { the breakpoints of the header into its markers: they could not be shown before it was read }
   if IDE <> nil then IDE.RefreshBreakMarkers(Self);
@@ -7270,6 +7358,7 @@ begin
   finally
     FS.Free;
   end;
+  CaptureHeaderStamp;
 end;
 
 function TEditorPage.HeaderModified: Boolean;
@@ -7287,7 +7376,7 @@ begin
   Bytes := FHeaderEditor.SaveToFile(HeaderFile);
   HistoryWritten(HeaderFile, Bytes, FHeaderEditor.Encoding, hkSaved);
   FHeaderEditor.SaveDone;
-  FHeaderStamp := FileStampU(HeaderFile);
+  CaptureHeaderStamp;
   FHeaderEditor.Sci(SCI_SETSAVEPOINT);
 end;
 
@@ -7301,7 +7390,7 @@ begin
   H := HeaderFile;
   if not FileExistsU(H) then Exit;
   LoadCppSource(FHeaderEditor, H);
-  FHeaderStamp := FileStampU(H);
+  CaptureHeaderStamp;
   FHeaderEditor.Sci(SCI_SETSAVEPOINT);
   if IDE <> nil then IDE.PageChanged(Self);
 end;

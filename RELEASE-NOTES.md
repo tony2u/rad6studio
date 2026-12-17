@@ -11,6 +11,15 @@ installing in [README.md](source/README.md).
 
 ## [Unreleased]
 
+## [2.2.2.4]
+
+> **RichEdit in UTF-8 programs.** A rich edit in a program that runs with UTF-8 as its code page shows and accepts Chinese, Japanese and Korean text again: adding, inserting or reading lines no longer raises `EOutOfResources`.
+
+### Fixed
+
+- **RTL/VCL**
+  - `TRichEdit`: in UTF-8 mode the control now uses RichEdit 2.0 (`RICHED20.DLL`) and translates between its UTF-16 positions and the VCL's UTF-8 strings. `Lines.Add`, `Lines.Insert`, `Lines.Put`, `Lines.Get`, `SelStart`, `SelLength`, `SelText`, `FindText` and printing work with Chinese, Japanese and Korean text; `Lines.Add` no longer raises `EOutOfResources` ("RichEdit line insertion error"). Non-UTF-8 programs keep RichEdit 1.0's behaviour.
+
 ## [2.2.2.3]
 
 > **Quieter hints, cleaner completion.** The parameter hint marks the current parameter on a plain highlighted
@@ -2347,7 +2356,8 @@ The first release.
   - Updates in place, keeping the settings.
   - Installs Microsoft's WinHelp viewer for Delphi 7's help.
 
-[Unreleased]: https://github.com/tony2u/d6studio/compare/v2.2.2.3...HEAD
+[Unreleased]: https://github.com/tony2u/d6studio/compare/v2.2.2.4...HEAD
+[2.2.2.4]: https://github.com/tony2u/d6studio/compare/v2.2.2.3...v2.2.2.4
 [2.2.2.3]: https://github.com/tony2u/d6studio/compare/v2.2.2.2...v2.2.2.3
 [2.2.2.2]: https://github.com/tony2u/d6studio/compare/v2.2.2.1...v2.2.2.2
 [2.2.2.1]: https://github.com/iznoguuud/d6studio/compare/v2.2.2.0...v2.2.2.1

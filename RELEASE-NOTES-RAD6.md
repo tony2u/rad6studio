@@ -7,6 +7,15 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [2.2.2.5] - 2026-12-17
+
+A fix release for C++Builder 6's rich edit control and the IDE's file-change check. The modernized RTL/VCL patch follows D6 Studio 2.2.2.4's RichEdit fix.
+
+### Fixed
+
+- **C++Builder 6 / RTL/VCL**: `TRichEdit` in a UTF-8 program no longer raises `EOutOfResources` ("RichEdit line insertion error") when Chinese, Japanese or Korean text is added. In UTF-8 mode the control uses RichEdit 2.0 and translates between its UTF-16 positions and the UTF-8 text for `Lines.Add/Insert/Put/Get`, `SelStart`, `SelLength`, `SelText`, `FindText` and printing.
+- **IDE**: a file written by D6 Studio itself is no longer reported as changed by another program. File checks use a content MD5, internal writes (including the C++ header updates made by the Form Designer and before a C++ build) refresh the stored stamp and MD5, and the "time/date changed. Reload?" prompt only appears when the content actually differs.
+
 ## [2.2.2.4] - 2026-12-16
 
 The shared IDE is D6 Studio 2.2.2.3's (d7studio 2.2.2.3): the parameter hint marks the current parameter on a highlighted background only when the routine has more than one parameter, completion no longer offers CLX unit names outside CLX projects, and the Object Inspector's scroll bar shows only when its rows do not fit. A C++Builder 6 form's text in a character set outside the system code page (Korean on a Chinese Windows, for example) now shows at run time as it does at design time.

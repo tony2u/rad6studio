@@ -11,6 +11,11 @@ installing in [README.md](source/README.md).
 
 ## [Unreleased]
 
+### Fixed
+
+- **RTL/VCL**
+  - `GetWindowTextW`: in a UTF-8 program on a DBCS system (for example CP936), a same-process ANSI window's UTF-8 text with 3- and 4-byte characters no longer loses its last characters; `TButton`, `TCheckBox`, `TRadioButton` and `TStaticText` show the whole caption.
+
 ## [2.2.2.4]
 
 > **RichEdit in UTF-8 programs.** A rich edit in a program that runs with UTF-8 as its code page shows and accepts Chinese, Japanese and Korean text again: adding, inserting or reading lines no longer raises `EOutOfResources`.

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- bcc32u8.exe, C++Builder 6's bcc32.exe under another name, runs with UTF-8 as its code page
+     (Windows 10 1903 and later): a C++ source in UTF-8 has each of its bytes read as itself, not
+     paired with its neighbour in the system code page, and its string literals keep the bytes. -->
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>
+      <activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">UTF-8</activeCodePage>
+    </windowsSettings>
+  </application>
+</assembly>

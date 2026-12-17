@@ -7,6 +7,15 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [2.2.2.6] - 2026-12-17
+
+A fix release for UTF-8 text in C++Builder 6 projects: string literals with Chinese, Japanese, Korean or emoji compile again, and UTF-8 captions of buttons and other controls are no longer truncated in the designer or at run time.
+
+### Fixed
+
+- **C++Builder 6 / IDE**: a C++ source is saved in UTF-8 without a byte order mark, and bcc32 5.6 read its bytes in the system code page, pairing the last high byte of an odd-length UTF-8 string literal with the closing quote (`E2380`, then `E2141`). Setup now installs `bcc32u8.exe` - C++Builder 6's `bcc32.exe` under another name, with a manifest that starts it with UTF-8 as its code page - and the IDE, `cb6build.exe` and C++ Error Insight compile the project with it. The literals keep their UTF-8 bytes, including Chinese, Japanese, Korean and emoji.
+- **RTL/VCL**: in a UTF-8 program on a DBCS system (for example CP936), `GetWindowTextW` of a same-process ANSI window sized its temporary buffer in two-byte characters, so UTF-8 text with 3- and 4-byte characters lost its last characters. `TButton`, `TCheckBox`, `TRadioButton` and `TStaticText` therefore showed truncated captions in the designer and at run time. The UTF-8 shim now reads the window text as UTF-8 bytes and converts them to UTF-16 itself. The rebuilt RTL/VCL packages are in `patch\Update4` and `patch\Update2`.
+
 ## [2.2.2.5] - 2026-12-17
 
 A fix release for C++Builder 6's rich edit control and the IDE's file-change check. The modernized RTL/VCL patch follows D6 Studio 2.2.2.4's RichEdit fix.

@@ -856,6 +856,11 @@ function Bcc64Exe: string;
   UTF-16 right (resourcestring, WideString literals), where dcc32 decodes it with the system code
   page. '' = none }
 function Dcc32Utf8Exe: string;
+{ the C++ compiler that reads a source in UTF-8: bcc32u8.exe beside bcc32.exe, with the manifest
+  bcc32u8.exe.manifest that starts it with UTF-8 as its code page (RAD Studio's Setup puts both
+  there) - bcc32 pairs high bytes as the system code page's DBCS, where a UTF-8 character's last
+  byte can take the closing quote of its string literal; '' = none }
+function Bcc32Utf8Exe: string;
 { the folder of its 64-bit run-time packages (rtl290.bpl ...) }
 function Win64PackageDir: string;
 { Environment Options | Library's library path of a platform, expanded: Delphi 6's for Win32, the Win64 one's
@@ -3319,7 +3324,7 @@ procedure AddCppMakeRules(P: TSdProject; const Mak, ExtraInclude, ExtraLib: stri
 var
   I: Integer;
   U: TProjectUnit;
-  RelSrc, RelObj, Text, IncludeSwitches, LibSwitches: string;
+  RelSrc, RelObj, Text, IncludeSwitches, LibSwitches, NewText: string;
   Changed: Boolean;
 
   { Folders (separated by ';') as make and the tools take them: -I"folder" -I"folder" }
@@ -3369,6 +3374,18 @@ begin
   begin
     Text := StringReplace(Text, '-L$(LIBPATH)', '-L$(LIBPATH)' + LibSwitches, [rfReplaceAll]);
     Changed := True;
+  end;
+  { a C++ source is saved in UTF-8: compile it with bcc32u8.exe when Setup put that beside
+    bcc32.exe, so that a UTF-8 character at the end of a string literal cannot take the quote
+    as a DBCS trail byte (bcc32's E2380) }
+  if Bcc32Utf8Exe <> '' then
+  begin
+    NewText := StringReplace(Text, '$(BCB)\BIN\$(BCC32)', '$(BCB)\BIN\bcc32u8', [rfReplaceAll]);
+    if NewText <> Text then
+    begin
+      Text := NewText;
+      Changed := True;
+    end;
   end;
   if Changed then WriteFileU(Mak, Text);
 end;
@@ -4859,6 +4876,12 @@ end;
 function Dcc32Utf8Exe: string;
 begin
   Result := DelphiBin + 'dcc32u8.exe';
+  if not FileExists(Result) or not FileExists(Result + '.manifest') then Result := '';
+end;
+
+function Bcc32Utf8Exe: string;
+begin
+  Result := DelphiBin + 'bcc32u8.exe';
   if not FileExists(Result) or not FileExists(Result + '.manifest') then Result := '';
 end;
 

@@ -379,6 +379,7 @@ type
     LParam: LPARAM): LRESULT; stdcall;
   TDefWindowProcA = function(Wnd: HWND; Msg: UINT; WParam: WPARAM; LParam: LPARAM): LRESULT; stdcall;
   TDefFrameProcA = function(Wnd, MDIClient: HWND; Msg: UINT; WParam: WPARAM; LParam: LPARAM): LRESULT; stdcall;
+  TGetWindowTextW = function(Wnd: HWND; Buf: PWideChar; Max: Integer): Integer; stdcall;
 
 var
   Orig_TextOutA: TTextOutA;
@@ -406,6 +407,65 @@ var
   Orig_DefDlgProcA: TDefWindowProcA;
   Orig_DefMDIChildProcA: TDefWindowProcA;
   Orig_DefFrameProcA: TDefFrameProcA;
+  Orig_GetWindowTextW: TGetWindowTextW;
+
+{ GetWindowTextW of a same-process ANSI window: user32 converts the window's ANSI
+  (UTF-8) text into a temporary buffer whose size it derives from the system's
+  code page (two bytes a character on a DBCS locale) - with 3- and 4-byte UTF-8
+  characters that buffer is too small, and a caller that asks for just the
+  length + 1 characters (comctl32's button, check box, radio button and static
+  text do) gets truncated text: the last characters are missing from the
+  picture. Fetching the ANSI text with GetWindowTextA and converting it here
+  keeps the whole string. Unicode windows and other processes' windows take the
+  original. }
+function Shim_GetWindowTextW(Wnd: HWND; Buf: PWideChar; Max: Integer): Integer; stdcall;
+var
+  Len, N, Need: Integer;
+  S: AnsiString;
+  W: WideString;
+  PID: DWORD;
+begin
+  if (Buf = nil) or (Max <= 0) then
+  begin
+    Result := 0;
+    Exit;
+  end;
+  if not FUtf8Mode or IsWindowUnicode(Wnd) or
+    (GetWindowThreadProcessId(Wnd, @PID) = 0) or (PID <> GetCurrentProcessId) then
+  begin
+    Result := Orig_GetWindowTextW(Wnd, Buf, Max);
+    Exit;
+  end;
+  Len := GetWindowTextLengthA(Wnd);
+  if Len <= 0 then
+  begin
+    Buf[0] := #0;
+    Result := 0;
+    Exit;
+  end;
+  SetLength(S, Len);
+  N := GetWindowTextA(Wnd, PAnsiChar(S), Len + 1);
+  if N <= 0 then
+  begin
+    Buf[0] := #0;
+    Result := 0;
+    Exit;
+  end;
+  Need := MultiByteToWideChar(CP_UTF8_, 0, PAnsiChar(S), N, nil, 0);
+  if Need <= 0 then
+  begin
+    Buf[0] := #0;
+    Result := 0;
+    Exit;
+  end;
+  SetLength(W, Need);
+  MultiByteToWideChar(CP_UTF8_, 0, PAnsiChar(S), N, PWideChar(W), Need);
+  if Need > Max - 1 then Need := Max - 1;
+  if Need > 0 then Move(PWideChar(W)^, Buf^, Need * SizeOf(WideChar));
+  Buf[Need] := #0;
+  Result := Need;
+end;
+
 
 { ---- text output / measurement shims ---- }
 
@@ -1623,6 +1683,7 @@ begin
   Redirect(Module, Kernel, 'GetLocaleInfoA', @Shim_GetLocaleInfoA, Orig_GetLocaleInfoA);
   Redirect(Module, Kernel, 'GetDateFormatA', @Shim_GetDateFormatA, Orig_GetDateFormatA);
   Redirect(Module, Kernel, 'GetTimeFormatA', @Shim_GetTimeFormatA, Orig_GetTimeFormatA);
+  Redirect(Module, User, 'GetWindowTextW', @Shim_GetWindowTextW, Orig_GetWindowTextW);
 end;
 
 function Utf8ShimsInstalled: Integer;
@@ -1640,6 +1701,35 @@ end;
 var
   FShimsAllowed: Boolean;
 
+{ GetWindowTextW for every module loaded into the process, Delphi's or not: the
+  manifest's comctl32 (its buttons, check boxes, radio buttons and static text
+  read their caption with GetWindowTextW, and it is not in LibModuleList) is
+  the one this correction is for. }
+procedure InstallWindowTextShimForLoadedModules;
+type
+  TEnumProcessModules = function(hProcess: THandle; lphModule: PDWORD; cb: DWORD;
+    var cbNeeded: DWORD): BOOL; stdcall;
+var
+  Psapi: HMODULE;
+  EnumMods: TEnumProcessModules;
+  User: HMODULE;
+  Mods: array[0..1023] of HMODULE;
+  Needed, N, I: DWORD;
+begin
+  Psapi := GetModuleHandle('psapi.dll');
+  if Psapi = 0 then Psapi := LoadLibrary('psapi.dll');
+  if Psapi = 0 then Exit;
+  @EnumMods := GetProcAddress(Psapi, 'EnumProcessModules');
+  if not Assigned(EnumMods) then Exit;
+  User := GetModuleHandle(user32);
+  Needed := 0;
+  if not EnumMods(GetCurrentProcess, PDWORD(@Mods[0]), SizeOf(Mods), Needed) then Exit;
+  N := Needed div SizeOf(HMODULE);
+  if N > DWORD(Length(Mods)) then N := Length(Mods);
+  for I := 0 to N - 1 do
+    Redirect(Mods[I], User, 'GetWindowTextW', @Shim_GetWindowTextW, Orig_GetWindowTextW);
+end;
+
 procedure InstallUtf8ShimsForModules;
 var
   M: PLibModule;
@@ -1655,6 +1745,7 @@ begin
     InstallUtf8Shims(M.Instance);
     M := M.Next;
   end;
+  if ShimsApply then InstallWindowTextShimForLoadedModules;
 end;
 
 { CreateWindowUtf8 (interface): DefWndProc is user32's own EDIT or COMBOBOX procedure - the one

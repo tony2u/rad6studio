@@ -221,7 +221,11 @@ var
 begin
   Result := False;
   StopHandles;
-  Exe := FRoot + '\Bin\bcc32.exe';
+  { the UTF-8 copy of bcc32 when Setup put it there: a C++ source is UTF-8, and bcc32's DBCS
+    lexer takes the closing quote after an odd number of high bytes (E2380) }
+  Exe := FRoot + '\Bin\bcc32u8.exe';
+  if not FileExists(Exe) or not FileExists(Exe + '.manifest') then
+    Exe := FRoot + '\Bin\bcc32.exe';
   if not FileExists(Exe) then Exit;
   FillChar(SA, SizeOf(SA), 0);
   SA.nLength := SizeOf(SA);

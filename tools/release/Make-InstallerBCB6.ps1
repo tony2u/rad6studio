@@ -77,6 +77,9 @@ CopyTo (Join-Path $repo 'scintilla\License.txt') $bin 'Scintilla-License.txt'
 # the default settings (Setup keeps an installation's own D6Studio.ini)
 CopyTo (Join-Path $repo 'source\D6Studio.default.ini') $bin 'D6Studio.ini'
 
+# the UTF-8 C++ compiler's manifest: Setup makes bcc32u8.exe beside bcc32.exe (a hard link, else a copy)
+CopyTo (Join-Path $installer 'static\bcc32u8.exe.manifest') $bin
+
 # the documents
 foreach ($d in @(
     @('README.md', 'README.md'),

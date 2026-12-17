@@ -19,9 +19,9 @@
 
 [Setup]
 AppName=RAD Studio
-AppVerName=RAD Studio 2.2.2.5
+AppVerName=RAD Studio 2.2.2.6
 AppId={{3DD5CDA0-651E-436C-8E93-9EFD39F13E7E}
-AppVersion=2.2.2.5
+AppVersion=2.2.2.6
 AppPublisher=rad6studio
 SetupIconFile=..\source\RAD_Logo.ico
 AppPublisherURL=https://github.com/tony2u/rad6studio
@@ -29,7 +29,7 @@ AppSupportURL=https://github.com/tony2u/rad6studio/issues
 AppUpdatesURL=https://github.com/tony2u/rad6studio/releases
 DefaultDirName={code:BcbDir}
 DefaultGroupName=RAD Studio
-OutputBaseFilename=RADStudio-2.2.2.5-setup
+OutputBaseFilename=RADStudio-2.2.2.6-setup
 OutputDir=..\dist
 UninstallDisplayIcon={app}\Bin\RAD6Studio.exe
 UninstallDisplayName=RAD Studio
@@ -113,6 +113,8 @@ Type: files; Name: "{app}\Bin\D6Studio.ini"
 Type: files; Name: "{app}\Bin\error.log"
 Type: files; Name: "{app}\Bin\import.log"
 Type: files; Name: "{app}\Bin\D6Studio.dof"
+; the UTF-8 copy of bcc32, made from C++Builder 6's own bcc32.exe by Setup
+Type: files; Name: "{app}\Bin\bcc32u8.exe"
 ; the patch, its applier and the backups of C++Builder 6's own files
 Type: filesandordirs; Name: "{app}\RAD6Studio"
 
@@ -196,6 +198,22 @@ begin
     if not WizardSilent then
       MsgBox('The patch did not ' + What + '. Its log:' + CRLF + CRLF + Text, mbError, MB_OK);
   end;
+end;
+
+{ ---- the UTF-8 C++ compiler: bcc32.exe under another name, with the manifest beside it ---- }
+
+procedure CreateUtf8CppCompiler;
+var
+  Bcc, U8: String;
+  Code: Integer;
+begin
+  Bcc := BcbPath + '\Bin\bcc32.exe';
+  U8 := BcbPath + '\Bin\bcc32u8.exe';
+  if FileExists(U8) or (not FileExists(Bcc)) then Exit;
+  Exec(ExpandConstant('{sys}\cmd.exe'), '/c mklink /H "' + U8 + '" "' + Bcc + '"', '',
+    SW_HIDE, ewWaitUntilTerminated, Code);
+  if not FileExists(U8) then
+    CopyFile(Bcc, U8, False);
 end;
 
 { the Material controls: their packages, their palette page and their units }
@@ -299,6 +317,7 @@ begin
   if CurStep = ssPostInstall then
   begin
     ForceDirectories(StudioPath);
+    CreateUtf8CppCompiler;
     { an upgrade: put C++Builder 6's own files back first, then apply the new
       patch to them. The old backup is dropped so the new patch takes its own. }
     if FileExists(StudioPath + '\backup\state.txt') then

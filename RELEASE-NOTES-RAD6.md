@@ -7,6 +7,44 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [2.2.3.2] - 2026-12-18
+
+A release for C++Builder projects: Debug and Release build configurations (also new projects' default
+settings), Win64 builds in the active configuration's output folder and in folders with non-ASCII
+characters, and the Project Manager's *Clean* and *Clean All* commands.
+
+### Added
+
+- **Clean / Clean All**: right-click a project in the Project Manager. *Clean* (under *Build All
+  Configurations*) removes the generated intermediate and target files of the project's active
+  combination - Win32/Debug, Win32/Release, Win64/Debug or Win64/Release - and leaves the other three
+  outputs alone; *Clean All* (under *Clean*) removes them in every build configuration and both Win32
+  and Win64 outputs. They remove the program, library or package and its map and debug information,
+  compiled Delphi units (`.dcu`), C++ objects (`.obj`), the C++ Win64 form resources (`.rc`, `.res`,
+  copied `.dfm`, `Rad6Compat.hpp`), the C++ `.mak` file and `.res` files compiled from resource
+  scripts. Source files, `.dfm`, project files, project `.res` resources and options stay; the active
+  build configuration is unchanged, and the status bar reports how many files were removed.
+
+### Fixed
+
+- **Build configurations**: *New projects get Debug and Release configurations* is on by default (new
+  installations' default settings and the Preferences default), and *File | New | C++ Application*, C++
+  Console Application and C++ DLL now get the Debug and Release configurations, as Delphi projects do:
+  Debug is active, each configuration has its own output folder (`Debug`, `Release`), and switching
+  configurations updates the `.bpr` macros (_DEBUG / DEBUG against NDEBUG / RELEASE, the debug libraries,
+  compiler optimization and debug information and linker debug information) and rebuilds the objects in
+  that configuration's folder. The Configuration Manager adds configurations to an existing C++Builder
+  project with the same presets.
+- **Win64 C++Builder projects**: bcc64 compiles the objects and resources into, and links the program
+  into, the Win64 subfolder of the active configuration's output folder (`Debug\Win64`, `Release\Win64`).
+  A C++Builder 6 project's `WINAPI WinMain(...)` entry point (written without a return type) compiles
+  with the 64-bit compiler's headers again, and newer RAD Studio's `dinkumware64` headers are used
+  instead of the 32-bit `dinkumware` ones.
+- **Win64 builds in non-ASCII folders**: brcc32 is given each form's `.dfm` as a relative name beside
+  its `.rc` instead of an absolute path through the project folder, so the form's resource compiles
+  (`Cannot open file: ...\Unit1.dfm` is gone); bcc64 and ilink64 get the project folder, the sources
+  and the output folder relatively from the Win64 output folder (`..\..\Unit1.cpp`), so the 64-bit
+  compiler reads ASCII paths even when 8.3 short names are off.
 ## [2.2.3.1] - 2026-12-18
 
 The shared IDE and RTL/VCL are D6 Studio 2.2.3.1's (d7studio 2.2.3.1): PNG pictures load in `TPicture`,

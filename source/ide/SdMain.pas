@@ -2094,6 +2094,8 @@ type
     procedure OpenNewProject(const FileName: string; Platform: TSdPlatform = spWin32);
     procedure ShowBuildConfigs(P: TSdProject);
     function BuildAllConfigsOf(P: TSdProject): Boolean;
+    function CleanProjectOf(P: TSdProject): Boolean;
+    function CleanAllProjectOf(P: TSdProject): Boolean;
     { breakpoints are kept per project (the settings' Breakpoints:<project file>): a breakpoint
       belongs to the first loaded project whose file it is in, else to the active project }
     function BreakpointProject(BP: TDbgBreakpoint): TSdProject;
@@ -2444,13 +2446,6 @@ type
     function ConfirmRemoveFrom(P: TSdProject; const What: string): Boolean;
     procedure ShowProjectOptionsOf(P: TSdProject; Page: Integer);
 {$IFDEF RAD6}
-    { Project | Options of a C++Builder project: the same dialog as a Delphi project's, with the
-      Directories/Conditionals and Packages pages' values taken from the .bpr's macros and written
-      back to them }
-    procedure SeedCppOptions(P: TSdProject);
-    procedure SyncCppOptions(P: TSdProject);
-    procedure SyncCppLinking(P: TSdProject; Dynamic, Packages, Debug: Boolean);
-    procedure SyncCppDefine(P: TSdProject; const Name: string; Add: Boolean);
     { the run-time packages of the units the project's sources include: their .bpi
       into PACKAGES, their .lib into SPARELIBS, as C++Builder's IDE does }
     procedure SyncCppPackages(P: TSdProject);
@@ -7930,6 +7925,15 @@ begin
   end
   else if Verb = 'newapp' then // newapp <file.dpr>: File | New | Application without
     NewApplication(Arg) // its Save dialog
+{$IFDEF RAD6}
+  else if Verb = 'newcppapp' then // newcppapp <file.bpr>: File | New | C++ Application without
+    NewCppApplication(Arg) // its Save dialog
+  else if Verb = 'setbuildconfig' then // setbuildconfig <name>: the active project's build configuration, as its menu
+  begin
+    if FProject = nil then FTestResult := 5
+    else ActivateBuildConfigOf(FProject, Arg);
+  end
+{$ENDIF}
   else if Verb = 'newandroidapp' then // newandroidapp <file.dpr>: New Items' Android
     NewApplication(Arg, spAndroid) // Application without its Save dialog
   else if Verb = 'newcppandroidapp' then // newcppandroidapp <file.cpp>: a starter C++ Android form project (the .cpp
@@ -11539,7 +11543,7 @@ end;
 { project groups: Project | Add New / Existing Project, the Project Manager's Save Project Group
   (As), Activate, Remove Project, and the commands of the chosen project node - Save, Options,
   Compile, Build, View Source, Package Editor - and D6 Studio's Configuration Manager, Build All Configurations,
-  Install and Uninstall -
+  Clean, Clean All, Install and Uninstall -
   act on that project, active or not (Delphi's TStdProjectContainer); those of a chosen unit or resource script
   node - Open, Remove From Project, Save, Save As - on its file in the project it lies under }
 procedure TAppBuilder.ActGroup(Sender: TObject);
@@ -11600,6 +11604,10 @@ begin
       ShowBuildConfigs(P)
     else if Sender = FProjView.aPMBuildAllConfigs then
       BuildAllConfigsOf(P)
+    else if Sender = FProjView.aPMClean then
+      CleanProjectOf(P)
+    else if Sender = FProjView.aPMCleanAll then
+      CleanAllProjectOf(P)
     else if Sender = FProjView.aPMViewSource then
       ViewProjectSource(P)
     else if Sender = FProjView.aPMInstall then
@@ -17249,7 +17257,7 @@ begin
     ClearBuildMessages;
     if EnvOptions.AutosaveEditor then SaveAllPages;
     SyncCppPackages(P);
-    StatusBar.Panels[spMessage].Text := 'Building ' + ExtractFileName(P.FileName) + ' [Win64]...';
+    StatusBar.Panels[spMessage].Text := 'Building ' + ExtractFileName(P.FileName) + CompileSuffix(P) + '...';
     StatusBar.Update;
     Sink := TCpp64IdeSink.Create;
     try
@@ -17258,7 +17266,16 @@ begin
     finally
       Sink.Free;
     end;
-    if Result then StatusBar.Panels[spMessage].Text := 'Build succeeded: ' + ExtractFileName(P.ExeName)
+    if Result then
+    begin
+      try
+        if P.OptionsModified then P.SaveOptions;
+        BuildConfigBuilt(P);
+      except
+        on E: EInOutError do ;
+      end;
+      StatusBar.Panels[spMessage].Text := 'Build succeeded: ' + ExtractFileName(P.ExeName)
+    end
     else StatusBar.Panels[spMessage].Text := 'Build failed.';
     ShowBottom(BT_MESSAGES);
     Exit;
@@ -17268,6 +17285,9 @@ begin
   if EnvOptions.AutosaveEditor then SaveAllPages;
   { the packages the included headers' classes come from, as C++Builder's IDE adds them }
   SyncCppPackages(P);
+  { a C++Builder project's object files stay in its folder: another configuration's need
+    compiling every unit again (the active configuration's object files are its own) }
+  if not Build and BuildConfigStale(P) then Build := True;
   { the icon and the version information Project Options gave and the project has not saved yet, as
     C++Builder writes them at a compile: the project's .res, which the linker takes - the build
     number goes up first when AutoIncBuild is set, as Delphi 6's does }
@@ -17300,10 +17320,10 @@ begin
   SetEnvironmentVariable('BCB', PChar(ShortPathOf(DelphiRoot)));
   P.MakeOutputDirs;
   Mak := ChangeFileExt(P.FileName, '.mak');
-  StatusBar.Panels[spMessage].Text := 'Building ' + ExtractFileName(P.FileName) + '...';
+  StatusBar.Panels[spMessage].Text := 'Building ' + ExtractFileName(P.FileName) + CompileSuffix(P) + '...';
 
   Cmd := '"' + DelphiBin + 'bpr2mak.exe" "' + P.FileName + '"';
-  if not RunConsoleTool(Cmd, P.OutputDir, OutText, Code) then
+  if not RunConsoleTool(Cmd, P.Dir, OutText, Code) then
   begin
     AddMessage('[Fatal Error] Cannot run ' + DelphiBin + 'bpr2mak.exe', nil);
     ShowBottom(BT_MESSAGES);
@@ -17322,13 +17342,15 @@ begin
   { a source outside the project's folder needs a rule of its own, and the C++ Library
     page's folders follow the project's own in every rule }
   AddCppMakeRules(P, Mak, EnvOptions.CppIncludePath, EnvOptions.CppLibraryPath);
+  { the program into the output folder of the active build configuration }
+  P.PatchCppMakeOutput(Mak);
 
   if Build then MakeArgs := '-B ' else MakeArgs := '';
   MakeArgs := MakeArgs + '-f "' + Mak + '"';
   if EnvOptions.ShowCompilerProgress then
   begin
     MakeOk := CompileWithProgress(Self, FCompiler, P.FileName, '', DelphiBin + 'make.exe', MakeArgs,
-      P.OutputDir, P.SearchPathList, AutoClose or EnvOptions.AutoCloseCompilerProgress, True);
+      P.Dir, P.SearchPathList, AutoClose or EnvOptions.AutoCloseCompilerProgress, True);
     AddOutput(FCompiler.RawOutput);
     if FCompiler.Cancelled then
     begin
@@ -17340,7 +17362,7 @@ begin
   else
   begin
     Cmd := '"' + DelphiBin + 'make.exe" ' + MakeArgs;
-    if not RunConsoleTool(Cmd, P.OutputDir, OutText, Code) then
+    if not RunConsoleTool(Cmd, P.Dir, OutText, Code) then
     begin
       AddMessage('[Fatal Error] Cannot run ' + DelphiBin + 'make.exe', nil);
       ShowBottom(BT_MESSAGES);
@@ -17352,7 +17374,15 @@ begin
   end;
   Result := MakeOk and FileExists(P.ExeName);
   if Result then
+  begin
+    try
+      if P.OptionsModified then P.SaveOptions;
+      BuildConfigBuilt(P);
+    except
+      on E: EInOutError do ;
+    end;
     StatusBar.Panels[spMessage].Text := 'Build succeeded: ' + ExtractFileName(P.ExeName)
+  end
   else
   begin
     if MakeOk then
@@ -19857,7 +19887,7 @@ begin
     Dir := ExtractFilePath(FileName);
     WriteCppConsoleApplication(Dir, ProjName);
     NewCppProjectRes(Dir + ProjName + '.bpr');
-    OpenProject(Dir + ProjName + '.bpr', FNewProjectMode);
+    OpenNewProject(Dir + ProjName + '.bpr');
   end;
 end;
 
@@ -19872,7 +19902,7 @@ begin
     Dir := ExtractFilePath(FileName);
     WriteCppDllApplication(Dir, ProjName);
     NewCppProjectRes(Dir + ProjName + '.bpr');
-    OpenProject(Dir + ProjName + '.bpr', FNewProjectMode);
+    OpenNewProject(Dir + ProjName + '.bpr');
   end;
 end;
 
@@ -19977,7 +20007,7 @@ begin
   UnitName := UniqueUnitName('Unit', Dir);
   WriteCppApplication(Dir, ProjName, UnitName, 'Form1');
   NewCppProjectRes(Dir + ProjName + '.bpr');
-  OpenProject(Dir + ProjName + '.bpr', FNewProjectMode);
+  OpenNewProject(Dir + ProjName + '.bpr');
 end;
 
 { File | New | C++ Android Application at BprFileName: the .bpr C++Builder project (Target platform Android), the C++
@@ -20391,7 +20421,9 @@ begin
     Names.Free;
   end;
   if FileExists(Dir + ExtractFileName(Path) + '.dpr') then
-    OpenNewProject(Dir + ExtractFileName(Path) + '.dpr');
+    OpenNewProject(Dir + ExtractFileName(Path) + '.dpr')
+  else if FileExists(Dir + ExtractFileName(Path) + '.bpr') then
+    OpenNewProject(Dir + ExtractFileName(Path) + '.bpr');
 end;
 
 { the .dfm of a new form, data module or frame: text, or binary when Environment Options |
@@ -23650,7 +23682,12 @@ begin
       P.SetPlatform(Platform);
     P.InitNewProject;
     if EnvOptions.NewProjectConfigs then
+    begin
       AddDebugAndRelease(P);
+{$IFDEF RAD6}
+      if P.IsCpp then P.SaveOptions;
+{$ENDIF}
+    end;
   except
     on E: EInOutError do
       OptionsNotSaved(Self, E);
@@ -23726,6 +23763,89 @@ begin
   end;
 end;
 
+{ Clean - the Project Manager's: removes the generated intermediate and target files of P in
+  its active build configuration and platform only: the program, library or package and its
+  map/debug info, compiled units, C++ objects and form resources, the C++ makefile }
+function TAppBuilder.CleanProjectOf(P: TSdProject): Boolean;
+var
+  Removed, Failed: Integer;
+  S: string;
+begin
+  Result := False;
+  Removed := 0;
+  Failed := 0;
+  if (P = nil) or CompileBusy then
+    Exit;
+  P.CleanGeneratedFiles(Removed, Failed);
+  Result := Failed = 0;
+  if Removed = 0 then
+    S := Format('Cleaned %s%s: no generated files found.', [ExtractFileName(P.FileName), CompileSuffix(P)])
+  else
+    S := Format('Cleaned %s%s: %d generated file(s) removed.', [ExtractFileName(P.FileName), CompileSuffix(P), Removed]);
+  if Failed > 0 then
+  begin
+    S := S + Format(' %d could not be removed.', [Failed]);
+    MessageBox(Handle, PChar(S), 'Clean', MB_OK or MB_ICONWARNING);
+  end;
+  StatusBar.Panels[spMessage].Text := S;
+end;
+
+{ Clean All - the Project Manager's: the generated intermediate and target files of P in every
+  build configuration and for both Win32 and Win64 outputs. The active configuration is active
+  again at the end; a project that was not modified is saved again, so no option changes }
+function TAppBuilder.CleanAllProjectOf(P: TSdProject): Boolean;
+var
+  L: TStringList;
+  I, Removed, Failed, R, F: Integer;
+  Active, S: string;
+  WasModified: Boolean;
+begin
+  Result := False;
+  Removed := 0;
+  Failed := 0;
+  if (P = nil) or CompileBusy then
+    Exit;
+  Active := ActiveBuildConfig(P);
+  WasModified := P.OptionsModified;
+  L := TStringList.Create;
+  try
+    BuildConfigNames(P, L);
+    try
+      try
+        for I := 0 to L.Count - 1 do
+        begin
+          ActivateBuildConfig(P, L[I]);
+          P.CleanGeneratedFiles(R, F, True);
+          Inc(Removed, R);
+          Inc(Failed, F);
+        end;
+      finally
+        ActivateBuildConfig(P, Active);
+        if not WasModified then
+          P.SaveOptions;
+      end;
+    except
+      on E: EInOutError do
+      begin
+        OptionsNotSaved(Self, E);
+        Exit;
+      end;
+    end;
+    Result := Failed = 0;
+    if Removed = 0 then
+      S := Format('Cleaned %s in all configurations: no generated files found.', [ExtractFileName(P.FileName)])
+    else
+      S := Format('Cleaned %s in all configurations: %d generated file(s) removed.', [ExtractFileName(P.FileName), Removed]);
+    if Failed > 0 then
+    begin
+      S := S + Format(' %d could not be removed.', [Failed]);
+      MessageBox(Handle, PChar(S), 'Clean All', MB_OK or MB_ICONWARNING);
+    end;
+    StatusBar.Panels[spMessage].Text := S;
+  finally
+    L.Free;
+  end;
+end;
 { Project | Options (and Component | Install Packages: its Packages page); without a project
   the default options }
 procedure TAppBuilder.ShowProjectOptions(Page: Integer);
@@ -23767,7 +23887,7 @@ begin
 {$IFDEF RAD6}
   { a C++Builder project shows the same pages as a Delphi one; its options that the .bpr keeps as
     macros are put into the in-memory options first and taken back after OK }
-  if Cpp then SeedCppOptions(P);
+  if Cpp then P.SeedCppOptions;
 {$ENDIF}
   { Version Info shows the version resource the program gets (an expert may have changed it) - not while
     a change made there waits for the .res (TSdProject.VersionPending); a compile keeps the one the .res has }
@@ -23804,7 +23924,7 @@ begin
     begin
 {$IFDEF RAD6}
       if Src <> Old then SetSourceOf(CppMainFileOf(P), Src);
-      SyncCppOptions(P);
+      P.SyncCppOptions;
 {$ENDIF}
     end
     { the Forms page edits the Application.CreateForm lines of the project source }
@@ -23818,33 +23938,6 @@ begin
 end;
 
 {$IFDEF RAD6}
-{ S with every Old replaced by New, ignoring case }
-function CppReplaceTextCI(const S, Old, New: string): string;
-var
-  I, N: Integer;
-begin
-  if Old = '' then
-  begin
-    Result := S;
-    Exit;
-  end;
-  Result := '';
-  I := 1;
-  N := Length(S) - Length(Old) + 1;
-  while I <= N do
-    if SameText(Copy(S, I, Length(Old)), Old) then
-    begin
-      Result := Result + New;
-      Inc(I, Length(Old));
-    end
-    else
-    begin
-      Result := Result + S[I];
-      Inc(I);
-    end;
-  if I <= Length(S) then Result := Result + Copy(S, I, Length(S) - I + 1);
-end;
-
 { the SPARELIBS macro with Lib added when it does not name it yet }
 function CppSpareLibsWith(const Libs, Lib: string): string;
 var
@@ -23864,211 +23957,6 @@ begin
   if Trim(Result) <> '' then Result := Trim(Result) + ' ';
   Result := Result + Lib;
 end;
-
-{ whether the .bpr links the C++ RTL as a DLL (cc3260mt.dll through cp32mti.lib,
-  or for a console program cc3260.dll through cw32mti.lib) }
-function CppHasDynamicRtl(P: TSdProject): Boolean;
-var
-  Libs, Defs: string;
-begin
-  Libs := UpperCase(P.CppMacro('ALLLIB'));
-  Defs := UpperCase(P.CppMacro('SYSDEFINES'));
-  Result := (Pos('CP32MTI.LIB', Libs) > 0) or (Pos('CW32MTI.LIB', Libs) > 0) or
-    (Pos('_RTLDLL', Defs) > 0);
-  { a .bpr that keeps neither: C++Builder's default is the dynamic RTL }
-  if (Libs = '') and (Defs = '') then Result := True;
-end;
-
-{ whether the linker searches the debug libraries ($(BCB)\lib\debug, or the root's own) }
-function CppHasDebugLibraries(P: TSdProject; const Root: string): Boolean;
-var
-  S: string;
-begin
-  S := UpperCase(P.CppMacro('LIBPATH'));
-  Result := (Pos('$(BCB)\LIB\DEBUG', S) > 0) or
-    ((Root <> '') and (Pos(UpperCase(Root + 'lib\debug'), S) > 0));
-end;
-
-{ the values the .bpr keeps as macros, into the in-memory options the dialog shows }
-procedure TAppBuilder.SeedCppOptions(P: TSdProject);
-begin
-  P.SetOptStr('Directories', 'IncludePath', P.CppMacro('INCLUDEPATH'));
-  P.SetOptStr('Directories', 'LibraryPath', P.CppMacro('LIBPATH'));
-  P.SetOptStr('Directories', 'Conditionals', P.CppMacro('USERDEFINES'));
-  P.SetOptStr('Directories', 'Packages', P.CppMacro('PACKAGES'));
-  P.SetOptInt('Directories', 'UsePackages', Ord(Trim(P.CppMacro('PACKAGES')) <> ''));
-  P.SetOptInt('Linker', 'UseDynamicRTL', Ord(CppHasDynamicRtl(P)));
-  P.SetOptInt('Linker', 'UseDebugLibraries', Ord(CppHasDebugLibraries(P, DelphiRoot)));
-end;
-
-{ the runtime packages' and Linking switches into the .bpr: PACKAGES and
-  USEPACKAGES, _RTLDLL, cp32mti.lib against cp32mt.lib, Memmgr.Lib,
-  SPARELIBS (rtl.lib and vcl.lib when no packages), and the debug library
-  path - so Use dynamic RTL off and Build with runtime packages off links
-  the RTL and the VCL statically, as C++Builder's own Project Options do }
-procedure TAppBuilder.SyncCppLinking(P: TSdProject; Dynamic, Packages, Debug: Boolean);
-var
-  Libs, Obj, Spare, U: string;
-  VclProgram, Changed: Boolean;
-begin
-  { the program's kind: c0w32.obj (VCL EXE) or c0d32.obj (VCL DLL) }
-  Obj := P.CppMacro('ALLOBJ');
-  VclProgram := (Pos('C0W32.OBJ', UpperCase(Obj)) > 0) or
-    (Pos('C0D32.OBJ', UpperCase(Obj)) > 0);
-  { without runtime packages bpr2mak links SPARELIBS only when ALLLIB names it:
-    rtl.lib is what brings SYSTEM.OBJ, vcl.lib the VCL }
-  if VclProgram and not Packages then
-  begin
-    Spare := P.CppMacro('SPARELIBS');
-    Spare := CppSpareLibsWith(Spare, 'rtl.lib');
-    Spare := CppSpareLibsWith(Spare, 'vcl.lib');
-    if Spare <> P.CppMacro('SPARELIBS') then P.SetCppMacro('SPARELIBS', Spare);
-  end;
-  { cp32mti.lib imports cc3260mt.dll; cp32mt.lib is the static C++ RTL (a console
-    program's cw32mti.lib and cw32mt.lib likewise) }
-  Libs := P.CppMacro('ALLLIB');
-  if Dynamic then
-  begin
-    Libs := CppReplaceTextCI(Libs, 'cp32mt.lib', 'cp32mti.lib');
-    Libs := CppReplaceTextCI(Libs, 'cw32mt.lib', 'cw32mti.lib');
-  end
-  else
-  begin
-    Libs := CppReplaceTextCI(Libs, 'cp32mti.lib', 'cp32mt.lib');
-    Libs := CppReplaceTextCI(Libs, 'cw32mti.lib', 'cw32mt.lib');
-  end;
-  if VclProgram and not Packages then
-  begin
-    if Pos('$(SPARELIBS)', UpperCase(Libs)) = 0 then
-      if Pos('IMPORT32.LIB', UpperCase(Libs)) > 0 then
-        Libs := CppReplaceTextCI(Libs, 'import32.lib', '$(SPARELIBS) import32.lib')
-      else
-        Libs := Trim(Libs + ' $(SPARELIBS)');
-  end
-  else if Pos('$(SPARELIBS)', UpperCase(Libs)) > 0 then
-  begin
-    Libs := CppReplaceTextCI(Libs, '$(SPARELIBS) ', '');
-    Libs := CppReplaceTextCI(Libs, ' $(SPARELIBS)', '');
-    while Pos('  ', Libs) > 0 do Libs := CppReplaceTextCI(Libs, '  ', ' ');
-    Libs := Trim(Libs);
-  end;
-  if Libs <> P.CppMacro('ALLLIB') then P.SetCppMacro('ALLLIB', Libs);
-  { Memmgr.Lib is the dynamic RTL's memory manager; the static RTL has its own }
-  if VclProgram then
-  begin
-    if Dynamic then
-    begin
-      if Pos('MEMMGR.LIB', UpperCase(Obj)) = 0 then
-      begin
-        if Pos('$(PACKAGES)', Obj) > 0 then
-          Obj := CppReplaceTextCI(Obj, '$(PACKAGES)', '$(PACKAGES) Memmgr.Lib')
-        else if Pos('SYSINIT.OBJ', UpperCase(Obj)) > 0 then
-          Obj := CppReplaceTextCI(Obj, 'sysinit.obj', 'Memmgr.Lib sysinit.obj')
-        else
-          Obj := CppReplaceTextCI(Obj, '$(OBJFILES)', 'Memmgr.Lib $(OBJFILES)');
-      end;
-    end
-    else if Pos('MEMMGR.LIB', UpperCase(Obj)) > 0 then
-    begin
-      Obj := CppReplaceTextCI(Obj, 'Memmgr.Lib ', '');
-      Obj := CppReplaceTextCI(Obj, ' Memmgr.Lib', '');
-      while Pos('  ', Obj) > 0 do Obj := CppReplaceTextCI(Obj, '  ', ' ');
-      Obj := Trim(Obj);
-    end;
-    if Obj <> P.CppMacro('ALLOBJ') then P.SetCppMacro('ALLOBJ', Obj);
-  end;
-  { Use debug libraries: the linker searches $(BCB)\lib\debug, not \release }
-  Libs := P.CppMacro('LIBPATH');
-  U := UpperCase(Libs);
-  if Debug then
-  begin
-    Changed := False;
-    if Pos('$(BCB)\LIB\RELEASE', U) > 0 then
-    begin
-      Libs := CppReplaceTextCI(Libs, '$(BCB)\lib\release', '$(BCB)\lib\debug');
-      Changed := True;
-    end;
-    if (DelphiRoot <> '') and (Pos(UpperCase(DelphiRoot + 'lib\release'), U) > 0) then
-    begin
-      Libs := CppReplaceTextCI(Libs, DelphiRoot + 'lib\release', DelphiRoot + 'lib\debug');
-      Changed := True;
-    end;
-    if not Changed and (Pos('$(BCB)\LIB\DEBUG', U) = 0) and
-      ((DelphiRoot = '') or (Pos(UpperCase(DelphiRoot + 'lib\debug'), U) = 0)) then
-      Libs := '$(BCB)\lib\debug;' + Libs;
-  end
-  else
-  begin
-    Changed := False;
-    if Pos('$(BCB)\LIB\DEBUG', U) > 0 then
-    begin
-      Libs := CppReplaceTextCI(Libs, '$(BCB)\lib\debug', '$(BCB)\lib\release');
-      Changed := True;
-    end;
-    if (DelphiRoot <> '') and (Pos(UpperCase(DelphiRoot + 'lib\debug'), U) > 0) then
-    begin
-      Libs := CppReplaceTextCI(Libs, DelphiRoot + 'lib\debug', DelphiRoot + 'lib\release');
-      Changed := True;
-    end;
-    if not Changed and (Libs = '') then
-      Libs := '$(BCB)\lib\obj;$(BCB)\lib\release'
-    else if not Changed and (Pos('$(BCB)\LIB\RELEASE', U) = 0) and
-      ((DelphiRoot = '') or (Pos(UpperCase(DelphiRoot + 'lib\release'), U) = 0)) and
-      (Pos('$(BCB)\LIB\OBJ', U) > 0) then
-      Libs := Libs + ';$(BCB)\lib\release';
-  end;
-  if Libs <> P.CppMacro('LIBPATH') then P.SetCppMacro('LIBPATH', Libs);
-end;
-
-{ ... and back: the four macros, the Linking switches and the runtime packages' switch }
-procedure TAppBuilder.SyncCppOptions(P: TSdProject);
-var
-  S: string;
-  Use, Dynamic, DebugLibs: Boolean;
-begin
-  S := P.OptStr('Directories', 'IncludePath', '');
-  if S <> P.CppMacro('INCLUDEPATH') then P.SetCppMacro('INCLUDEPATH', S);
-  S := P.OptStr('Directories', 'LibraryPath', '');
-  if S <> P.CppMacro('LIBPATH') then P.SetCppMacro('LIBPATH', S);
-  S := P.OptStr('Directories', 'Conditionals', '');
-  if S <> P.CppMacro('USERDEFINES') then P.SetCppMacro('USERDEFINES', S);
-  Use := P.OptInt('Directories', 'UsePackages', 0) <> 0;
-  Dynamic := P.OptInt('Linker', 'UseDynamicRTL', 1) <> 0;
-  DebugLibs := P.OptInt('Linker', 'UseDebugLibraries', 0) <> 0;
-  S := Trim(P.OptStr('Directories', 'Packages', ''));
-  if not Use then S := '';
-  if S <> P.CppMacro('PACKAGES') then P.SetCppMacro('PACKAGES', S);
-  SyncCppDefine(P, 'USEPACKAGES', Use);
-  SyncCppDefine(P, '_RTLDLL', Dynamic);
-  SyncCppLinking(P, Dynamic, Use, DebugLibs);
-end;
-
-{ the ;-separated SYSDEFINES of the .bpr, with Name added or taken out }
-procedure TAppBuilder.SyncCppDefine(P: TSdProject; const Name: string; Add: Boolean);
-var
-  Defs, S, Item: string;
-  I, J: Integer;
-  Found: Boolean;
-begin
-  Defs := P.CppMacro('SYSDEFINES');
-  S := '';
-  Found := False;
-  I := 1;
-  while I <= Length(Defs) do
-  begin
-    while (I <= Length(Defs)) and (Defs[I] = ';') do Inc(I);
-    J := I;
-    while (J <= Length(Defs)) and (Defs[J] <> ';') do Inc(J);
-    Item := Trim(Copy(Defs, I, J - I));
-    if SameText(Item, Name) then Found := True
-    else if Item <> '' then S := S + Item + ';';
-    I := J;
-  end;
-  if Add and not Found then S := S + Name + ';';
-  if (S <> '') and (S[Length(S)] = ';') then SetLength(S, Length(S) - 1);
-  if S <> Defs then P.SetCppMacro('SYSDEFINES', S);
-end;
-
 { the folders a C++ unit's header is looked for in: the project's, the project's
   INCLUDEPATH, Environment Options' C++ include path, C++Builder's own include folders }
 procedure TAppBuilder.CppIncludeDirs(P: TSdProject; Dirs: TStrings);

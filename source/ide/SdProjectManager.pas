@@ -50,6 +50,8 @@ type
     aPMBuild: TAction;
     aPMBuildConfigs: TAction;
     aPMBuildAllConfigs: TAction;
+    aPMClean: TAction;
+    aPMCleanAll: TAction;
     aPMViewSource: TAction;
     aPMPackageEditor: TAction;
     aPMInstall: TAction;
@@ -83,6 +85,8 @@ type
     pmProjP4: TMenuItem;
     pmProjP5: TMenuItem;
     pmProjBuildAllConfigs: TMenuItem;
+    pmProjClean: TMenuItem;
+    pmProjCleanAll: TMenuItem;
     pmProjP6: TMenuItem;
     pmProjP7: TMenuItem;
     pmProjInstall: TMenuItem;
@@ -310,7 +314,7 @@ begin
   Show([pmProjU4], (SelectedUnit <> nil) and not (SelectedUnit is TProjectResScript));
   Show([pmProjG1, pmProjG2, pmProjG3, pmProjG4, pmProjG10, pmProjG11], (N = nil) or (N = GroupNode));
   Show([pmProjG6, pmProjG7], I >= 0);
-  Show([pmProjP1, pmProjP2, pmProjConfigs, pmProjConfigManager, pmProjP4, pmProjP5, pmProjBuildAllConfigs, pmProjP6],
+  Show([pmProjP1, pmProjP2, pmProjConfigs, pmProjConfigManager, pmProjP4, pmProjP5, pmProjBuildAllConfigs, pmProjClean, pmProjCleanAll, pmProjP6],
     SelectedNodeProject <> nil);
   Show([pmProjP7], (I >= 0) and IsPackageFile(FTreeProjects[I]));
   Show([pmProjInstall, pmProjUninstall], SelectedPackage <> nil);
@@ -500,6 +504,8 @@ begin
   aPMBuildConfigs.Enabled := aPMSave.Enabled and not Compiling;
   pmProjConfigs.Enabled := aPMBuildConfigs.Enabled;
   aPMBuildAllConfigs.Enabled := aPMCompile.Enabled;
+  aPMClean.Enabled := aPMCompile.Enabled;
+  aPMCleanAll.Enabled := aPMCompile.Enabled;
   { a package's editor: a closed package of the group is loaded for it (not while a compile runs) }
   aPMPackageEditor.Enabled := (S <> '') and IsPackageFile(S) and (aPMSave.Enabled or not Compiling);
   { a unit's or a resource script's node: the file, in the project the node lies under }

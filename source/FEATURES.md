@@ -754,7 +754,11 @@ Delphi 6 has none of them.
   project group. Right-click a project in the Project Manager: _Build Configuration_ switches it to another, _Configuration
   Manager_ adds them - as they are, for debugging or for a release -, activates, renames and deletes them, and _Build All
   Configurations_ builds it in each of them; the _Project_ menu has all three for the active project, and the status bar
-  shows its configuration - a click switches it. The Project Manager shows each project's configuration after its name,
+  shows its configuration - a click switches it. Right-click a project and choose _Clean_ to remove its generated
+  intermediate and target files - the program, library or package, its map and debug information, compiled units,
+  C++ objects and form resources, the C++ makefile - for its active build configuration and platform only
+  (Win32/Debug, Win32/Release, Win64/Debug or Win64/Release), or _Clean All_ for every build configuration and
+  both Win32 and Win64 outputs. The Project Manager shows each project's configuration after its name,
   and _Project ▸Options_ edits the active one. A new configuration gets output folders of its own (_Release_,
   _Release\dcu_) unless you decline them: each keeps its program, and a switch needs no full rebuild; configurations that
   share a unit output folder compile every unit again after a switch, so that no unit of another one is linked.

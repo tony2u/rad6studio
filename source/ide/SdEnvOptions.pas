@@ -551,7 +551,7 @@ begin
   WarnPackageRebuild := False;
   MinimizeOnRun := False;
   RunTestsOnSave := False;
-  NewProjectConfigs := False;
+  NewProjectConfigs := True;
   ShowCompilerProgress := True;
   { Delphi 6's dialog waits for OK after Compile, Build and Syntax Check }
   AutoCloseCompilerProgress := False;

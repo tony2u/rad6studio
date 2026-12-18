@@ -159,6 +159,15 @@ end;
   the units beside their sources) }
 function BuiltKeyOf(P: TSdProject): string;
 begin
+{$IFDEF RAD6}
+  { a C++Builder project's object files stay in its folder, whichever configuration
+    compiled them: every switch of the configuration compiles them all again }
+  if P.IsCpp then
+  begin
+    Result := BuiltKey + 'cpp';
+    Exit;
+  end;
+{$ENDIF}
   Result := Trim(P.OptStr('Directories', 'UnitOutputDir', ''));
   if P.Platform = spWin64 then Result := SubFolder(Result, PlatformNames[spWin64]);
   Result := LowerCase(ExcludeTrailingPathDelimiter(Result));
@@ -448,6 +457,10 @@ begin
   Target := FindBuildConfig(P, Name);
   Current := ActiveBuildConfig(P);
   if (Target = '') or (Target = Current) then Exit;
+{$IFDEF RAD6}
+  { a C++Builder project's active options are its .bpr macros }
+  if P.IsCpp then P.SeedCppOptions;
+{$ENDIF}
   L := TStringList.Create;
   try
     ReadActive(P, L);
@@ -460,22 +473,51 @@ begin
     L.Free;
   end;
   P.OptionsChanged;
+{$IFDEF RAD6}
+  if P.IsCpp then P.SyncCppOptions;
+{$ENDIF}
 end;
 
 procedure AddBuildConfig(P: TSdProject; const Name, From: string; Preset: TSdConfigPreset; OwnFolders: Boolean);
 var
   L, Names: TStringList;
-  S, Src: string;
+  S, Src, Defs: string;
 begin
   S := Trim(Name);
   if not Usable(P) or (BuildConfigNameError(S) <> '') or (FindBuildConfig(P, S) <> '') then Exit;
   L := TStringList.Create;
   Names := TStringList.Create;
   try
+{$IFDEF RAD6}
+    if P.IsCpp then P.SeedCppOptions;
+{$ENDIF}
     OwnConfigs(P);
     Src := FindBuildConfig(P, From);
     ReadConfig(P, Src, L);
     ApplyPreset(L, Preset);
+{$IFDEF RAD6}
+    { a C++Builder project: _DEBUG / NDEBUG and the debug libraries and linker debug
+      information follow the preset too }
+    if P.IsCpp and (Preset <> cpCopy) then
+    begin
+      Defs := ConfigValue(L, ConditionalsKey);
+      if Preset = cpDebug then
+        Defs := ChangeDefines(ChangeDefines(Defs, 'RELEASE', 'DEBUG'), 'NDEBUG', '_DEBUG')
+      else
+        Defs := ChangeDefines(ChangeDefines(Defs, 'DEBUG', 'RELEASE'), '_DEBUG', 'NDEBUG');
+      L.Values[ConditionalsKey] := Defs;
+      if Preset = cpDebug then
+      begin
+        L.Values['Linker/DebugInfo'] := '1';
+        L.Values['Linker/UseDebugLibraries'] := '1';
+      end
+      else
+      begin
+        L.Values['Linker/DebugInfo'] := '0';
+        L.Values['Linker/UseDebugLibraries'] := '0';
+      end;
+    end;
+{$ENDIF}
     if OwnFolders then ApplyOwnFolders(L, Src, S);
     WriteStored(P, S, L);
     BuildConfigNames(P, Names);

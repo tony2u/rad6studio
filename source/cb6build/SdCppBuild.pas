@@ -31,7 +31,7 @@ function IsCppProjectFile(const FileName: string): Boolean;
 implementation
 
 uses
-  Windows, SysUtils, Classes, SdDelphiDir, SdEnvOptions, SdFileNames, SdCpp64;
+  Windows, SysUtils, Classes, SdDelphiDir, SdEnvOptions, SdFileNames, SdCpp64, SdBuildConfigs;
 
 function IsCppProjectFile(const FileName: string): Boolean;
 begin
@@ -249,6 +249,9 @@ var
 begin
   Result := False;
   if (P = nil) or not P.IsCpp then Exit;
+  { a C++Builder project's object files stay in its folder: another configuration's need
+    compiling every unit again }
+  if not Build and BuildConfigStale(P) then Build := True;
   { a Win64 project: bcc64 and ilink64 of RAD Studio XE3 or later, the program in the Win64 folder }
   if P.Platform = spWin64 then
   begin
@@ -296,7 +299,7 @@ begin
   Mak := ChangeFileExt(P.FileName, '.mak');
 
   Cmd := '"' + DelphiBin + 'bpr2mak.exe" "' + P.FileName + '"';
-  if not RunConsoleTool(Cmd, P.OutputDir, OutText, Code) then
+  if not RunConsoleTool(Cmd, P.Dir, OutText, Code) then
   begin
     CiWrite(CiMessage(Format, mkFatal, P.FileName, 0, 0, 'cannot run ' + DelphiBin + 'bpr2mak.exe'));
     Exit;
@@ -312,11 +315,13 @@ begin
   { a source outside the project's folder needs a rule of its own, and the C++ Library
     page's folders follow the project's own in every rule }
   AddCppMakeRules(P, Mak, EnvOptions.CppIncludePath, EnvOptions.CppLibraryPath);
+  { the program into the output folder of the active build configuration }
+  P.PatchCppMakeOutput(Mak);
 
   if Build then MakeArgs := '-B ' else MakeArgs := '';
   MakeArgs := MakeArgs + '-f "' + Mak + '"';
   Cmd := '"' + DelphiBin + 'make.exe" ' + MakeArgs;
-  if not RunConsoleTool(Cmd, P.OutputDir, OutText, Code) then
+  if not RunConsoleTool(Cmd, P.Dir, OutText, Code) then
   begin
     CiWrite(CiMessage(Format, mkFatal, P.FileName, 0, 0, 'cannot run ' + DelphiBin + 'make.exe'));
     Exit;
@@ -324,6 +329,15 @@ begin
   WriteToolOutput(OutText, P.Dir, Format, Quiet);
   MakeOk := Code = 0;
   Result := MakeOk and FileExists(P.ExeName);
+  if Result then
+  begin
+    try
+      if P.OptionsModified then P.SaveOptions;
+      BuildConfigBuilt(P);
+    except
+      on E: EInOutError do ;
+    end;
+  end;
   if MakeOk and not Result then
     CiWrite(CiMessage(Format, mkFatal, P.FileName, 0, 0,
       'make reported success, but ' + P.ExeName + ' is not there'));

@@ -11,7 +11,8 @@ unit SdCpp64;
 
 { A C++Builder 6 project built for Win64 with RAD Studio XE3 or later: bcc64, C++Builder's
   64-bit compiler, compiles its .cpp files and links them with ilink64. The program and its
-  objects go to the Win64 subfolder of the project's. The VCL and its headers are RAD Studio's:
+  objects go to the project's output folder (the active build configuration's, with Win64
+  under it). The VCL and its headers are RAD Studio's:
   the port writes the aliases of the unit-scoped headers (Chart.hpp -> VCLTee.Chart.hpp), turns
   the forms' .dfm files into the .res files ilink64 takes, and maps the packages of SPARELIBS
   (tee.lib ...) to RAD Studio's Win64 libraries (Tee.a ...). }
@@ -68,6 +69,82 @@ begin
   Result := StringReplace(Text, '$(BDS)', Root, [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, '$(BDSINCLUDE)', Root + '\include', [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, '$(BDSLIB)', Root + '\lib\win64\release', [rfReplaceAll, rfIgnoreCase]);
+  { newer RAD Studio's 64-bit C++ headers live in dinkumware64 and refuse dinkumware }
+  if DirectoryExists(Root + '\include\dinkumware64') then
+  begin
+    Root := Root + '\include\dinkumware';
+    Result := StringReplace(Result, Root + ';', Root + '64;', [rfReplaceAll, rfIgnoreCase]);
+    if (Length(Result) >= Length(Root)) and SameText(Copy(Result, Length(Result) - Length(Root) + 1, Length(Root)), Root) then
+      Result := Copy(Result, 1, Length(Result) - Length(Root)) + Root + '64';
+  end;
+end;
+
+{ the path of Target seen from the folder BaseDir: relative when both share a drive
+  ("..\..\Unit1.cpp"), so the 64-bit compiler gets ASCII paths when the project folder has
+  characters outside ASCII (it reads its command line as UTF-8); Target itself otherwise }
+function RelPathFrom(const BaseDir, Target: string): string;
+var
+  BaseParts, DestParts: TStringList;
+  Common, I: Integer;
+
+  procedure SplitPath(const Path: string; Parts: TStringList);
+  var
+    S, Part: string;
+    P: Integer;
+  begin
+    Parts.Clear;
+    S := Path;
+    if (Length(S) >= 2) and (S[2] = ':') then
+    begin
+      Parts.Add(Copy(S, 1, 2));
+      Delete(S, 1, 2);
+    end
+    else if Copy(S, 1, 2) = '\\' then
+    begin
+      Parts.Add('\\');
+      Delete(S, 1, 2);
+    end;
+    while S <> '' do
+    begin
+      P := Pos('\', S);
+      if P = 0 then
+      begin
+        Part := S;
+        S := '';
+      end
+      else
+      begin
+        Part := Copy(S, 1, P - 1);
+        Delete(S, 1, P);
+      end;
+      if Part <> '' then Parts.Add(Part);
+    end;
+  end;
+
+begin
+  Result := Target;
+  BaseParts := TStringList.Create;
+  DestParts := TStringList.Create;
+  try
+    SplitPath(ExpandFileName(IncludeTrailingPathDelimiter(BaseDir)), BaseParts);
+    SplitPath(ExpandFileName(Target), DestParts);
+    if (BaseParts.Count = 0) or (DestParts.Count = 0) or
+      (AnsiCompareText(BaseParts[0], DestParts[0]) <> 0) then Exit;
+    Common := 1;
+    while (Common < BaseParts.Count) and (Common < DestParts.Count) and
+      (AnsiCompareText(BaseParts[Common], DestParts[Common]) = 0) do Inc(Common);
+    Result := '';
+    for I := Common to BaseParts.Count - 1 do Result := Result + '..\';
+    for I := Common to DestParts.Count - 1 do
+    begin
+      if (Result <> '') and (Result[Length(Result)] <> '\') then Result := Result + '\';
+      Result := Result + DestParts[I];
+    end;
+    if Result = '' then Result := '.';
+  finally
+    DestParts.Free;
+    BaseParts.Free;
+  end;
 end;
 
 { a header for every unit-scoped header of RAD Studio: <Chart.hpp> is <VCLTee.Chart.hpp> there,
@@ -147,7 +224,8 @@ end;
 
 function BuildCpp64(P: TSdProject; Build: Boolean; Message: TSdCpp64Message): Boolean;
 var
-  RadRoot, Ver, Bcc, Brcc, Alias, OutDir, LibDir, Cmd, OutText, S, Name, Objs, Res, Libs, W64, Dfm: string;
+  RadRoot, Ver, Bcc, Brcc, Alias, Compat, OutDir, LibDir, Cmd, OutText, S, Name, Objs, Res, Libs, W64, Dfm,
+  RelProject, RelSrc: string;
   Code: Cardinal;
   I, J, P2: Integer;
   HasCppRt: Boolean;
@@ -245,9 +323,23 @@ begin
   end;
   Brcc := RadRoot + 'bin\brcc32.exe';
   Alias := ShortPathOf(HeaderAliases(RadRoot, Ver));
-  OutDir := IncludeTrailingPathDelimiter(ShortPathOf(IncludeTrailingPathDelimiter(P.Dir + PlatformNames[spWin64])));
+  { the output folder of the active build configuration (the Win64 subfolder of its output
+    directory, or of the project's): the objects, resources and the program go there }
+  OutDir := IncludeTrailingPathDelimiter(ShortPathOf(IncludeTrailingPathDelimiter(P.OutputDir)));
   ForceDirectories(OutDir);
   P.MakeOutputDirs;
+  { C++Builder 6's application template writes "WINAPI WinMain(...)" with no return type;
+    the 64-bit compiler's headers define WINAPI empty and refuse the implicit int. A forced
+    header includes the VCL headers and then gives WINAPI the missing int, for old and new
+    projects alike; it sits beside the objects, so its name on the command line is ASCII }
+  Compat := 'Rad6Compat.hpp';
+  WriteFileU(OutDir + Compat,
+    '#ifndef RAD6_BCC64_COMPAT_HPP'#13#10 +
+    '#define RAD6_BCC64_COMPAT_HPP'#13#10 +
+    '#include <vcl.h>'#13#10 +
+    '#undef WINAPI'#13#10 +
+    '#define WINAPI int'#13#10 +
+    '#endif'#13#10);
 
   { the project's own resources: the .res its .rc files were compiled to }
   Res := '';
@@ -266,18 +358,21 @@ begin
     Dfm := ChangeFileExt(U.FileName, '.dfm');
     if not FileExists(Dfm) then Continue;
     Name := ChangeFileExt(ExtractFileName(Dfm), '');
+    { brcc32 cannot open a .dfm named by an absolute path with non-ASCII characters
+      (8.3 names are off on many disks): copy it beside the .rc and name it relatively }
+    CopyFile(PChar(Dfm), PChar(OutDir + ExtractFileName(Dfm)), False);
     L := TStringList.Create;
     try
       if U.FormName <> '' then
-        L.Add(FormClassOf(Dfm, U.FormName) + ' RCDATA ' + Quote(Dfm))
+        L.Add(FormClassOf(Dfm, U.FormName) + ' RCDATA ' + Quote(ExtractFileName(Dfm)))
       else
-        L.Add(FormClassOf(Dfm, Name) + ' RCDATA ' + Quote(Dfm));
+        L.Add(FormClassOf(Dfm, Name) + ' RCDATA ' + Quote(ExtractFileName(Dfm)));
       L.SaveToFile(OutDir + Name + '.rc');
     finally
       L.Free;
     end;
     if FileExists(Brcc) then
-      Run(Quote(ShortPathOf(Brcc)) + ' -fo' + Name + '.res ' + Quote(ShortPathOf(OutDir + Name + '.rc')), OutDir);
+      Run(Quote(ShortPathOf(Brcc)) + ' -fo' + Name + '.res ' + Quote(Name + '.rc'), OutDir);
     if not FileExists(OutDir + Name + '.res') then
     begin
       Message(c64Error, Dfm, 0, 0, 'the form''s resource could not be compiled: ' + OutDir + Name + '.res');
@@ -299,13 +394,13 @@ begin
       if Pos(LowerCase(' ' + Name + '.res'), LowerCase(Res)) > 0 then Continue;
       L := TStringList.Create;
       try
-        L.Add(FormClassOf(Dfm, Name) + ' RCDATA ' + Quote(Dfm));
+        L.Add(FormClassOf(Dfm, Name) + ' RCDATA ' + Quote(R.Name));
         L.SaveToFile(OutDir + Name + '.rc');
       finally
         L.Free;
       end;
       if FileExists(Brcc) then
-        Run(Quote(ShortPathOf(Brcc)) + ' -fo' + Name + '.res ' + Quote(ShortPathOf(OutDir + Name + '.rc')), OutDir);
+        Run(Quote(ShortPathOf(Brcc)) + ' -fo' + Name + '.res ' + Quote(Name + '.rc'), OutDir);
       if not FileExists(OutDir + Name + '.res') then
       begin
         Message(c64Error, Dfm, 0, 0, 'the form''s resource could not be compiled: ' + OutDir + Name + '.res');
@@ -319,8 +414,11 @@ begin
   if Forms = 0 then
     Message(c64Info, '', 0, 0, '[Hint] no .dfm file found in ' + P.Dir);
 
-  { the includes: the project's folder, the aliases, and the C++ Library | Win64 page's }
-  S := ' -I' + Quote(ShortPathOf(P.Dir)) + ' -I' + Quote(Alias);
+  { the includes: the project's folder (seen relatively from the output folder, so the
+    compiler gets ASCII names when the project folder has non-ASCII characters), the aliases,
+    and the C++ Library | Win64 page's }
+  RelProject := ExcludeTrailingPathDelimiter(RelPathFrom(P.OutputDir, P.Dir));
+  S := ' -I' + Quote(RelProject) + ' -I' + Quote(Alias);
   W64 := ExpandWin64(EnvOptions.CppWin64IncludePath, RadRoot);
   L := TStringList.Create;
   try
@@ -343,7 +441,8 @@ begin
     U := P.Units[I];
     if not FileExists(U.FileName) then Continue;
     Name := ChangeFileExt(ExtractFileName(U.FileName), '');
-    Cmd := Quote(Bcc) + ' -c -tWM' + S + ' -o ' + Quote(OutDir + Name + '.obj') + ' ' + Quote(ShortPathOf(U.FileName));
+    RelSrc := RelPathFrom(P.OutputDir, U.FileName);
+    Cmd := Quote(Bcc) + ' -c -tWM -include ' + Quote(Compat) + S + ' -o ' + Quote(Name + '.obj') + ' ' + Quote(RelSrc);
     if Run(Cmd, OutDir) <> 0 then Exit;
     Objs := Objs + ' ' + Name + '.obj';
   end;

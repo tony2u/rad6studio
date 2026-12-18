@@ -140,6 +140,20 @@ inherited ProjectManagerView: TProjectManagerView
       ImageIndex = 127
       OnExecute = CommandExecute
     end
+    object aPMClean: TAction
+      Category = 'Project'
+      Caption = 'Clea&n'
+      Hint = 'Remove the generated intermediate and target files of the selected project in its active configuration and platform'
+      ImageIndex = 12
+      OnExecute = CommandExecute
+    end
+    object aPMCleanAll: TAction
+      Category = 'Project'
+      Caption = 'Clean A&ll'
+      Hint = 'Remove the generated intermediate and target files of the selected project in every build configuration and platform'
+      ImageIndex = 12
+      OnExecute = CommandExecute
+    end
     object aPMViewSource: TAction
       Category = 'Project'
       Caption = '&View Source'
@@ -271,6 +285,12 @@ inherited ProjectManagerView: TProjectManagerView
     end
     object pmProjBuildAllConfigs: TMenuItem
       Action = aPMBuildAllConfigs
+    end
+    object pmProjClean: TMenuItem
+      Action = aPMClean
+    end
+    object pmProjCleanAll: TMenuItem
+      Action = aPMCleanAll
     end
     object pmProjP6: TMenuItem
       Action = aPMViewSource

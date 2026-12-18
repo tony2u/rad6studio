@@ -201,6 +201,14 @@ type
       the file is written and the units read again }
     function CppMacro(const Name: string): string;
     procedure SetCppMacro(const Name, Value: string);
+    { the values the .bpr keeps as macros, into the in-memory options: the folders, the
+      defines, the packages, the linking switches and the compiler switches }
+    procedure SeedCppOptions;
+    { ... and back: the options of the active build configuration into the .bpr's macros }
+    procedure SyncCppOptions;
+    { the makefile bpr2mak wrote: its PROJECT names the program in the output folder of the
+      active configuration (Directories/Conditionals | Output directory) }
+    procedure PatchCppMakeOutput(const MakFile: string);
 {$ENDIF}
     function IsRunOnly: Boolean;             // a package with {$RUNONLY}: cannot be installed
     function IsDesignPackage: Boolean;       // a Win32 package: the IDE can install it (a Win64 build never is one)
@@ -285,6 +293,13 @@ type
     function OutputDir: string;
     function UnitOutputDir: string;          // '' = each unit next to its source (Win32 only)
     procedure MakeOutputDirs;                // dcc64 does not create them
+    { deletes the generated intermediate and target files: AllPlatforms False (Clean) only the
+      active build configuration and active platform, True (Clean All) every build configuration
+      and the Win32 and Win64 outputs: the program, library or package and its map/debug info, the
+      compiled units or C++ objects, C++ Win64 form resources and compatibility header, the C++
+      makefile and .res files compiled from resource scripts; Removed: files deleted, Failed:
+      files that could not be deleted }
+    procedure CleanGeneratedFiles(out Removed, Failed: Integer; AllPlatforms: Boolean = False);
     function SearchPathList: string;
     { the folders dcc32 looks for units in after the project's folder - the -U of the .cfg: the
       search path, a package's .dcp folder, Use Debug DCUs' folder, the library path (';' between
@@ -2218,6 +2233,237 @@ function MoveDebugInfo(const ExeName: string): Boolean;
 begin
   Result := FinishProgram(ExeName, 0, 0, True, '');
 end;
+
+{ the folder of a Win64 output option without the Win64 subfolder the platform adds }
+function WithoutWin64(const Dir: string): string;
+var
+  S: string;
+begin
+  S := ExcludeTrailingPathDelimiter(Dir);
+  if (Length(S) > Length('\Win64')) and SameText(Copy(S, Length(S) - Length('\Win64') + 1, Length('\Win64')), '\Win64') then
+    Result := IncludeTrailingPathDelimiter(Copy(S, 1, Length(S) - Length('\Win64')))
+  else
+    Result := Dir;
+end;
+
+{ deletes the generated intermediate and target files of P: with AllPlatforms False only those of
+  the active build configuration and active platform (Clean); with AllPlatforms True those of the
+  Win32 and Win64 outputs (Clean All, which calls this for each build configuration) }
+procedure TSdProject.CleanGeneratedFiles(out Removed, Failed: Integer; AllPlatforms: Boolean);
+var
+  Files: TStringList;
+  OutDir, OutWin32, OutWin64, UnitDir, UnitWin32, UnitWin64: string;
+  PkgAlt, DcpAlt, Raw, RawUnit, ExeBase, WinBase, AndroidBase, Rel, Dfm, DfmBase: string;
+  I: Integer;
+  R: TSearchRec;
+  U: TProjectUnit;
+
+  procedure Add(const Path: string);
+  begin
+    if (Path <> '') and (Files.IndexOf(Path) < 0) then Files.Add(Path);
+  end;
+
+  { the target and the files the linker or the IDE writes beside it, and its cached debug info }
+  procedure AddTarget(const ExePath: string);
+  var
+    Base: string;
+  begin
+    Add(ExePath);
+    Base := ChangeFileExt(ExePath, '');
+    Add(Base + '.tds');
+    Add(Base + '.map');
+    Add(Base + '.rsm');
+    Add(Base + '.drc');
+    Add(Base + '.pdb');
+    Add(Base + '.ilc');
+    Add(Base + '.ild');
+    if FindFirst(DebugInfoDir + DebugInfoStem(ExePath) + '-*', faAnyFile, R) = 0 then
+    try
+      repeat
+        if (R.Attr and faDirectory) = 0 then Add(DebugInfoDir + R.Name);
+      until FindNext(R) <> 0;
+    finally
+      FindClose(R);
+    end;
+  end;
+
+  procedure AddPackageIn(const Dir: string; const TargetBase: string);
+  begin
+    Add(IncludeTrailingPathDelimiter(Dir) + ChangeFileExt(TargetBase, '.dcp'));
+    Add(IncludeTrailingPathDelimiter(Dir) + ChangeFileExt(TargetBase, '.bpi'));
+  end;
+
+begin
+  Removed := 0;
+  Failed := 0;
+  Files := TStringList.Create;
+  try
+    OutDir := IncludeTrailingPathDelimiter(OutputDir);
+    UnitDir := UnitOutputDir;
+    RawUnit := Trim(Dof.ReadString('Directories', 'UnitOutputDir', ''));
+    ExeBase := ExtractFileName(ExeName);
+    AddTarget(ExeName);
+
+    if AllPlatforms then
+    begin
+      if Platform = spWin64 then
+      begin
+        OutWin64 := OutDir;
+        OutWin32 := WithoutWin64(OutDir);
+        UnitWin64 := UnitDir;
+        if RawUnit = '' then UnitWin32 := '' else UnitWin32 := WithoutWin64(UnitDir);
+      end
+      else
+      begin
+        OutWin32 := OutDir;
+        OutWin64 := IncludeTrailingPathDelimiter(ExcludeTrailingPathDelimiter(OutDir) + '\' + PlatformNames[spWin64]);
+        UnitWin32 := UnitDir;
+        if RawUnit = '' then
+          UnitWin64 := IncludeTrailingPathDelimiter(Dir + PlatformNames[spWin64])
+        else
+          UnitWin64 := IncludeTrailingPathDelimiter(ExcludeTrailingPathDelimiter(UnitDir) + '\' + PlatformNames[spWin64]);
+      end;
+      if Platform = spAndroid then
+      begin
+        if IsLibrary then WinBase := Name + '.dll' else WinBase := Name + '.exe';
+        AndroidBase := ExeBase;
+      end
+      else
+      begin
+        WinBase := ExeBase;
+        if IsCpp then AndroidBase := Name + '.apk'
+        else if IsLibrary then AndroidBase := Name + '.aar'
+        else AndroidBase := Name + '.apk';
+      end;
+      AddTarget(IncludeTrailingPathDelimiter(OutWin32) + WinBase);
+      AddTarget(IncludeTrailingPathDelimiter(OutWin64) + WinBase);
+      if AndroidBase <> '' then Add(IncludeTrailingPathDelimiter(OutWin32) + AndroidBase);
+    end
+    else
+    begin
+      { Clean: only the active configuration and platform - no other output folder }
+      OutWin32 := OutDir;
+      OutWin64 := OutDir;
+      UnitWin32 := UnitDir;
+      UnitWin64 := UnitDir;
+    end;
+
+    if not IsCpp then
+    begin
+      { Delphi units: the .dcu where the compiler writes them }
+      for I := 0 to UnitCount - 1 do
+      begin
+        U := Units[I];
+        if AllPlatforms then
+        begin
+          Add(ChangeFileExt(U.FileName, '.dcu'));
+          if UnitWin32 <> '' then
+            Add(IncludeTrailingPathDelimiter(UnitWin32) + ChangeFileExt(ExtractFileName(U.FileName), '.dcu'));
+          if UnitWin64 <> '' then
+            Add(IncludeTrailingPathDelimiter(UnitWin64) + ChangeFileExt(ExtractFileName(U.FileName), '.dcu'));
+        end
+        else if UnitDir <> '' then
+          Add(IncludeTrailingPathDelimiter(UnitDir) + ChangeFileExt(ExtractFileName(U.FileName), '.dcu'))
+        else
+          Add(ChangeFileExt(U.FileName, '.dcu'));
+      end;
+      Add(ChangeFileExt(FileName, '.drc'));
+      if AllPlatforms then
+      begin
+        Add(IncludeTrailingPathDelimiter(OutWin32) + Name + '.drc');
+        Add(IncludeTrailingPathDelimiter(OutWin64) + Name + '.drc');
+      end;
+      if IsPackage then
+      begin
+        AddTarget(IncludeTrailingPathDelimiter(PackageOutputDir) + ExeBase);
+        AddPackageIn(DcpOutputDir, ExeBase);
+        AddPackageIn(PackageOutputDir, ExeBase);
+        if AllPlatforms then
+        begin
+          Raw := Trim(Dof.ReadString('Directories', 'PackageDLLOutputDir', ''));
+          if Raw <> '' then
+          begin
+            if Platform = spWin64 then PkgAlt := WithoutWin64(PackageOutputDir)
+            else PkgAlt := IncludeTrailingPathDelimiter(ExcludeTrailingPathDelimiter(PackageOutputDir) + '\' + PlatformNames[spWin64]);
+            AddTarget(IncludeTrailingPathDelimiter(PkgAlt) + ExeBase);
+            AddPackageIn(PkgAlt, ExeBase);
+          end;
+          Raw := Trim(Dof.ReadString('Directories', 'PackageDCPOutputDir', ''));
+          if Raw <> '' then
+          begin
+            if Platform = spWin64 then DcpAlt := WithoutWin64(DcpOutputDir)
+            else DcpAlt := IncludeTrailingPathDelimiter(ExcludeTrailingPathDelimiter(DcpOutputDir) + '\' + PlatformNames[spWin64]);
+            AddPackageIn(DcpAlt, ExeBase);
+          end;
+        end;
+      end;
+    end
+    else
+    begin
+      if AllPlatforms or (Platform = spWin32) then
+      begin
+        { C++Builder Win32: objects and the makefile are written in the project's folder }
+        Add(ChangeFileExt(FileName, '.mak'));
+        for I := 0 to UnitCount - 1 do
+        begin
+          U := Units[I];
+          Rel := ExtractRelativePath(IncludeTrailingPathDelimiter(Dir), U.FileName);
+          if (Rel <> '') and (Copy(Rel, 1, 2) <> '..') then
+            Add(ChangeFileExt(IncludeTrailingPathDelimiter(Dir) + Rel, '.obj'))
+          else
+            Add(ChangeFileExt(U.FileName, '.obj'));
+          Add(ChangeFileExt(IncludeTrailingPathDelimiter(Dir) + ExtractFileName(U.FileName), '.obj'));
+        end;
+        Add(ChangeFileExt(IncludeTrailingPathDelimiter(Dir) + ExtractFileName(FileName), '.obj'));
+        Add(ChangeFileExt(IncludeTrailingPathDelimiter(Dir) + ExtractFileName(FileName), '.tds'));
+      end;
+      if AllPlatforms or (Platform = spWin64) then
+      begin
+        { C++Builder Win64: objects, form resources and the compatibility header in the
+          Win64 output folder }
+        for I := 0 to UnitCount - 1 do
+        begin
+          U := Units[I];
+          Add(IncludeTrailingPathDelimiter(OutWin64) + ChangeFileExt(ExtractFileName(U.FileName), '.obj'));
+          Dfm := ChangeFileExt(U.FileName, '.dfm');
+          if FileExistsU(Dfm) then
+          begin
+            DfmBase := ChangeFileExt(ExtractFileName(Dfm), '');
+            Add(IncludeTrailingPathDelimiter(OutWin64) + ExtractFileName(Dfm));
+            Add(IncludeTrailingPathDelimiter(OutWin64) + DfmBase + '.rc');
+            Add(IncludeTrailingPathDelimiter(OutWin64) + DfmBase + '.res');
+          end;
+        end;
+        Add(IncludeTrailingPathDelimiter(OutWin64) + ChangeFileExt(ExtractFileName(FileName), '.obj'));
+        Add(IncludeTrailingPathDelimiter(OutWin64) + 'Rad6Compat.hpp');
+        for I := 0 to ResScriptCount - 1 do
+          Add(IncludeTrailingPathDelimiter(OutWin64) + ExtractFileName(ResScripts[I].ResFileName));
+        if FindFirst(Dir + '*.dfm', faAnyFile, R) = 0 then
+        try
+          repeat
+            if (R.Attr and faDirectory) = 0 then
+              Add(IncludeTrailingPathDelimiter(OutWin64) + R.Name);
+          until FindNext(R) <> 0;
+        finally
+          FindClose(R);
+        end;
+      end;
+    end;
+
+    { the .res files brcc32 compiled from the project's resource scripts (.rc) }
+    for I := 0 to ResScriptCount - 1 do
+      if SameText(ExtractFileExt(ResScripts[I].FileName), '.rc') then
+        Add(ResScripts[I].ResFileName);
+
+    for I := 0 to Files.Count - 1 do
+      if FileExistsU(Files[I]) then
+      begin
+        if DeleteFileU(Files[I]) then Inc(Removed) else Inc(Failed);
+      end;
+  finally
+    Files.Free;
+  end;
+end;
 function EnsureProjectRes(const ProjectFile, Source: string; Themes: Boolean; Dpi: TSdDpiAwareness;
   Utf8: Boolean; Level: TSdExecutionLevel; var Note: string): Boolean;
 var
@@ -3943,14 +4189,23 @@ begin
 end;
 
 function TSdProject.OutputDir: string;
+var
+  S: string;
 begin
 {$IFDEF RAD6}
-  { a C++Builder project: bpr2mak and make put the program where the .bpr says; a Win64 build's
-    files go to the Win64 subfolder, as a Delphi project's do }
+  { a C++Builder project: its output directory (Directories/Conditionals, the configuration's)
+    when it has one, else the project's folder; a Win64 build's files go to the Win64 subfolder,
+    as a Delphi project's do }
   if FCpp then
   begin
-    if Platform = spWin64 then Result := IncludeTrailingPathDelimiter(GetDir + PlatformNames[spWin64])
-    else Result := IncludeTrailingPathDelimiter(GetDir);
+    S := '';
+    if FDof <> nil then S := Trim(FDof.ReadString('Directories', 'OutputDir', ''));
+    if S <> '' then
+      Result := IncludeTrailingPathDelimiter(FullPath(PlatformDirOpt(Self, 'OutputDir')))
+    else if Platform = spWin64 then
+      Result := IncludeTrailingPathDelimiter(GetDir + PlatformNames[spWin64])
+    else
+      Result := IncludeTrailingPathDelimiter(GetDir);
     Exit;
   end;
 {$ENDIF}
@@ -3969,7 +4224,7 @@ begin
   if FCpp then
   begin
     ForceDirectories(GetDir);
-    if Platform = spWin64 then ForceDirectories(OutputDir);
+    ForceDirectories(OutputDir);
     Exit;
   end;
 {$ENDIF}
@@ -3983,6 +4238,8 @@ begin
 end;
 
 function TSdProject.ExeName: string;
+var
+  S: string;
 begin
 {$IFDEF RAD6}
   if FCpp then
@@ -3990,8 +4247,13 @@ begin
     { a C++Builder project on Android builds an .apk (like a Pascal one); else its .exe }
     if Platform = spAndroid then
     begin Result := OutputDir + Name + '.apk'; Exit; end;
+    S := '';
+    if FDof <> nil then S := Trim(FDof.ReadString('Directories', 'OutputDir', ''));
     if FCppExe = '' then Result := OutputDir + Name + '.exe'
-    else Result := ExpandFileName(OutputDir + FCppExe);
+    else if (ExtractFilePath(FCppExe) <> '') and (S = '') and (Platform <> spWin64) then
+      Result := FullPath(FCppExe)
+    else
+      Result := OutputDir + ExtractFileName(FCppExe);
     Exit;
   end;
 {$ENDIF}
@@ -4560,6 +4822,446 @@ begin
   else
     I := Pos(Switch, BoolSwitches);
     if I > 0 then Result := BoolDefaults[I] else Result := 0;
+  end;
+end;
+
+{ ---------------------------------------------------------------- C++Builder project options }
+
+{ S with every Old replaced by New, ignoring case }
+function CppReplaceTextCI(const S, Old, New: string): string;
+var
+  I, N: Integer;
+begin
+  if Old = '' then
+  begin
+    Result := S;
+    Exit;
+  end;
+  Result := '';
+  I := 1;
+  N := Length(S) - Length(Old) + 1;
+  while I <= N do
+    if SameText(Copy(S, I, Length(Old)), Old) then
+    begin
+      Result := Result + New;
+      Inc(I, Length(Old));
+    end
+    else
+    begin
+      Result := Result + S[I];
+      Inc(I);
+    end;
+  if I <= Length(S) then Result := Result + Copy(S, I, Length(S) - I + 1);
+end;
+
+{ the SPARELIBS macro with Lib added when it does not name it yet }
+function CppSpareLibsWith(const Libs, Lib: string): string;
+var
+  L: TStringList;
+  I: Integer;
+begin
+  Result := Libs;
+  { the list's names one by one: "dsnap.lib" is not in it by "webdsnap.lib" }
+  L := TStringList.Create;
+  try
+    L.Text := StringReplace(Trim(Libs), ' ', #13#10, [rfReplaceAll]);
+    for I := 0 to L.Count - 1 do
+      if SameText(Trim(L[I]), Lib) then Exit;
+  finally
+    L.Free;
+  end;
+  if Trim(Result) <> '' then Result := Trim(Result) + ' ';
+  Result := Result + Lib;
+end;
+
+{ whether the .bpr links the C++ RTL as a DLL (cc3260mt.dll through cp32mti.lib,
+  or for a console program cc3260.dll through cw32mti.lib) }
+function CppHasDynamicRtl(P: TSdProject): Boolean;
+var
+  Libs, Defs: string;
+begin
+  Libs := UpperCase(P.CppMacro('ALLLIB'));
+  Defs := UpperCase(P.CppMacro('SYSDEFINES'));
+  Result := (Pos('CP32MTI.LIB', Libs) > 0) or (Pos('CW32MTI.LIB', Libs) > 0) or
+    (Pos('_RTLDLL', Defs) > 0);
+  { a .bpr that keeps neither: C++Builder's default is the dynamic RTL }
+  if (Libs = '') and (Defs = '') then Result := True;
+end;
+
+{ whether the linker searches the debug libraries ($(BCB)\lib\debug, or the root's own) }
+function CppHasDebugLibraries(P: TSdProject; const Root: string): Boolean;
+var
+  S: string;
+begin
+  S := UpperCase(P.CppMacro('LIBPATH'));
+  Result := (Pos('$(BCB)\LIB\DEBUG', S) > 0) or
+    ((Root <> '') and (Pos(UpperCase(Root + 'lib\debug'), S) > 0));
+end;
+
+{ Flag word in the whitespace-separated flags of CFLAG1 / LFLAGS }
+function CppFlagHas(const Flags, Flag: string): Boolean;
+var
+  I, A: Integer;
+  Tok: string;
+begin
+  Result := False;
+  I := 1;
+  while I <= Length(Flags) do
+  begin
+    while (I <= Length(Flags)) and (Flags[I] <= ' ') do Inc(I);
+    A := I;
+    while (I <= Length(Flags)) and (Flags[I] > ' ') do Inc(I);
+    if I > A then
+    begin
+      Tok := Copy(Flags, A, I - A);
+      if SameText(Tok, Flag) then
+      begin
+        Result := True;
+        Exit;
+      end;
+    end;
+  end;
+end;
+
+{ whether the compiler flags optimize (-O1 / -O2), -Od being no optimization }
+function CppFlagsOptimized(const Flags: string): Boolean;
+var
+  I, A: Integer;
+  Tok: string;
+begin
+  Result := False;
+  I := 1;
+  while I <= Length(Flags) do
+  begin
+    while (I <= Length(Flags)) and (Flags[I] <= ' ') do Inc(I);
+    A := I;
+    while (I <= Length(Flags)) and (Flags[I] > ' ') do Inc(I);
+    if I > A then
+    begin
+      Tok := Copy(Flags, A, I - A);
+      if SameText(Tok, '-O1') or SameText(Tok, '-O2') then
+      begin
+        Result := True;
+        Exit;
+      end
+      else if SameText(Tok, '-Od') or SameText(Tok, '-O-') then
+      begin
+        Result := False;
+        Exit;
+      end;
+    end;
+  end;
+end;
+
+{ the whitespace-separated flags without Remove (any case), Add at the end when not '' }
+function CppFlagsReplace(const Flags: string; const Remove: array of string; const Add: string): string;
+var
+  I, A, J: Integer;
+  Tok: string;
+  Skip: Boolean;
+begin
+  Result := '';
+  I := 1;
+  while I <= Length(Flags) do
+  begin
+    while (I <= Length(Flags)) and (Flags[I] <= ' ') do Inc(I);
+    A := I;
+    while (I <= Length(Flags)) and (Flags[I] > ' ') do Inc(I);
+    if I > A then
+    begin
+      Tok := Copy(Flags, A, I - A);
+      Skip := False;
+      for J := 0 to High(Remove) do
+        if SameText(Tok, Remove[J]) then
+        begin
+          Skip := True;
+          Break;
+        end;
+      if not Skip then
+      begin
+        if Result <> '' then Result := Result + ' ';
+        Result := Result + Tok;
+      end;
+    end;
+  end;
+  if Add <> '' then
+  begin
+    if Result <> '' then Result := Result + ' ';
+    Result := Result + Add;
+  end;
+end;
+
+{ the ;-separated SYSDEFINES of the .bpr, with Name added or taken out }
+procedure CppSyncDefine(P: TSdProject; const Name: string; Add: Boolean);
+var
+  Defs, S, Item: string;
+  I, J: Integer;
+  Found: Boolean;
+begin
+  Defs := P.CppMacro('SYSDEFINES');
+  S := '';
+  Found := False;
+  I := 1;
+  while I <= Length(Defs) do
+  begin
+    while (I <= Length(Defs)) and (Defs[I] = ';') do Inc(I);
+    J := I;
+    while (J <= Length(Defs)) and (Defs[J] <> ';') do Inc(J);
+    Item := Trim(Copy(Defs, I, J - I));
+    if SameText(Item, Name) then
+    begin
+      Found := True;
+      if Add then S := S + Item + ';';
+    end
+    else if Item <> '' then S := S + Item + ';';
+    I := J;
+  end;
+  if Add and not Found then S := S + Name + ';';
+  if (S <> '') and (S[Length(S)] = ';') then SetLength(S, Length(S) - 1);
+  if S <> Defs then P.SetCppMacro('SYSDEFINES', S);
+end;
+
+{ the runtime packages' and Linking switches into the .bpr: PACKAGES and
+  USEPACKAGES, _RTLDLL, cp32mti.lib against cp32mt.lib, Memmgr.Lib,
+  SPARELIBS (rtl.lib and vcl.lib when no packages), and the debug library
+  path - so Use dynamic RTL off and Build with runtime packages off links
+  the RTL and the VCL statically, as C++Builder's own Project Options do }
+procedure CppSyncLinking(P: TSdProject; Dynamic, Packages, Debug: Boolean);
+var
+  Libs, Obj, Spare, U: string;
+  VclProgram, Changed: Boolean;
+begin
+  { the program's kind: c0w32.obj (VCL EXE) or c0d32.obj (VCL DLL) }
+  Obj := P.CppMacro('ALLOBJ');
+  VclProgram := (Pos('C0W32.OBJ', UpperCase(Obj)) > 0) or
+    (Pos('C0D32.OBJ', UpperCase(Obj)) > 0);
+  { without runtime packages bpr2mak links SPARELIBS only when ALLLIB names it:
+    rtl.lib is what brings SYSTEM.OBJ, vcl.lib the VCL }
+  if VclProgram and not Packages then
+  begin
+    Spare := P.CppMacro('SPARELIBS');
+    Spare := CppSpareLibsWith(Spare, 'rtl.lib');
+    Spare := CppSpareLibsWith(Spare, 'vcl.lib');
+    if Spare <> P.CppMacro('SPARELIBS') then P.SetCppMacro('SPARELIBS', Spare);
+  end;
+  { cp32mti.lib imports cc3260mt.dll; cp32mt.lib is the static C++ RTL (a console
+    program's cw32mti.lib and cw32mt.lib likewise) }
+  Libs := P.CppMacro('ALLLIB');
+  if Dynamic then
+  begin
+    Libs := CppReplaceTextCI(Libs, 'cp32mt.lib', 'cp32mti.lib');
+    Libs := CppReplaceTextCI(Libs, 'cw32mt.lib', 'cw32mti.lib');
+  end
+  else
+  begin
+    Libs := CppReplaceTextCI(Libs, 'cp32mti.lib', 'cp32mt.lib');
+    Libs := CppReplaceTextCI(Libs, 'cw32mti.lib', 'cw32mt.lib');
+  end;
+  if VclProgram and not Packages then
+  begin
+    if Pos('$(SPARELIBS)', UpperCase(Libs)) = 0 then
+      if Pos('IMPORT32.LIB', UpperCase(Libs)) > 0 then
+        Libs := CppReplaceTextCI(Libs, 'import32.lib', '$(SPARELIBS) import32.lib')
+      else
+        Libs := Trim(Libs + ' $(SPARELIBS)');
+  end
+  else if Pos('$(SPARELIBS)', UpperCase(Libs)) > 0 then
+  begin
+    Libs := CppReplaceTextCI(Libs, '$(SPARELIBS) ', '');
+    Libs := CppReplaceTextCI(Libs, ' $(SPARELIBS)', '');
+    while Pos('  ', Libs) > 0 do Libs := CppReplaceTextCI(Libs, '  ', ' ');
+    Libs := Trim(Libs);
+  end;
+  if Libs <> P.CppMacro('ALLLIB') then P.SetCppMacro('ALLLIB', Libs);
+  { Memmgr.Lib is the dynamic RTL's memory manager; the static RTL has its own }
+  if VclProgram then
+  begin
+    if Dynamic then
+    begin
+      if Pos('MEMMGR.LIB', UpperCase(Obj)) = 0 then
+      begin
+        if Pos('$(PACKAGES)', Obj) > 0 then
+          Obj := CppReplaceTextCI(Obj, '$(PACKAGES)', '$(PACKAGES) Memmgr.Lib')
+        else if Pos('SYSINIT.OBJ', UpperCase(Obj)) > 0 then
+          Obj := CppReplaceTextCI(Obj, 'sysinit.obj', 'Memmgr.Lib sysinit.obj')
+        else
+          Obj := CppReplaceTextCI(Obj, '$(OBJFILES)', 'Memmgr.Lib $(OBJFILES)');
+      end;
+    end
+    else if Pos('MEMMGR.LIB', UpperCase(Obj)) > 0 then
+    begin
+      Obj := CppReplaceTextCI(Obj, 'Memmgr.Lib ', '');
+      Obj := CppReplaceTextCI(Obj, ' Memmgr.Lib', '');
+      while Pos('  ', Obj) > 0 do Obj := CppReplaceTextCI(Obj, '  ', ' ');
+      Obj := Trim(Obj);
+    end;
+    if Obj <> P.CppMacro('ALLOBJ') then P.SetCppMacro('ALLOBJ', Obj);
+  end;
+  { Use debug libraries: the linker searches $(BCB)\lib\debug, not \release }
+  Libs := P.CppMacro('LIBPATH');
+  U := UpperCase(Libs);
+  if Debug then
+  begin
+    Changed := False;
+    if Pos('$(BCB)\LIB\RELEASE', U) > 0 then
+    begin
+      Libs := CppReplaceTextCI(Libs, '$(BCB)\lib\release', '$(BCB)\lib\debug');
+      Changed := True;
+    end;
+    if (DelphiRoot <> '') and (Pos(UpperCase(DelphiRoot + 'lib\release'), U) > 0) then
+    begin
+      Libs := CppReplaceTextCI(Libs, DelphiRoot + 'lib\release', DelphiRoot + 'lib\debug');
+      Changed := True;
+    end;
+    if not Changed and (Pos('$(BCB)\LIB\DEBUG', U) = 0) and
+      ((DelphiRoot = '') or (Pos(UpperCase(DelphiRoot + 'lib\debug'), U) = 0)) then
+      Libs := '$(BCB)\lib\debug;' + Libs;
+  end
+  else
+  begin
+    Changed := False;
+    if Pos('$(BCB)\LIB\DEBUG', U) > 0 then
+    begin
+      Libs := CppReplaceTextCI(Libs, '$(BCB)\lib\debug', '$(BCB)\lib\release');
+      Changed := True;
+    end;
+    if (DelphiRoot <> '') and (Pos(UpperCase(DelphiRoot + 'lib\debug'), U) > 0) then
+    begin
+      Libs := CppReplaceTextCI(Libs, DelphiRoot + 'lib\debug', DelphiRoot + 'lib\release');
+      Changed := True;
+    end;
+    if not Changed and (Libs = '') then
+      Libs := '$(BCB)\lib\obj;$(BCB)\lib\release'
+    else if not Changed and (Pos('$(BCB)\LIB\RELEASE', U) = 0) and
+      ((DelphiRoot = '') or (Pos(UpperCase(DelphiRoot + 'lib\release'), U) = 0)) and
+      (Pos('$(BCB)\LIB\OBJ', U) > 0) then
+      Libs := Libs + ';$(BCB)\lib\release';
+  end;
+  if Libs <> P.CppMacro('LIBPATH') then P.SetCppMacro('LIBPATH', Libs);
+end;
+
+{ the compiler's optimization, debug information and stack frames into CFLAG1 }
+procedure CppSyncCompilerFlags(P: TSdProject);
+var
+  Flags, NewFlags: string;
+begin
+  Flags := P.CppMacro('CFLAG1');
+  if Flags = '' then Exit;
+  NewFlags := Flags;
+  if P.OptInt('Compiler', 'O', CompilerSwitchDefault('O')) = 0 then
+    NewFlags := CppFlagsReplace(NewFlags, ['-Od', '-O1', '-O2', '-O-'], '-Od')
+  else
+    NewFlags := CppFlagsReplace(NewFlags, ['-Od', '-O1', '-O2', '-O-'], '-O2');
+  if P.OptInt('Compiler', 'D', CompilerSwitchDefault('D')) <> 0 then
+  begin
+    NewFlags := CppFlagsReplace(NewFlags, ['-v'], '-v');
+    NewFlags := CppFlagsReplace(NewFlags, ['-y'], '-y');
+  end
+  else
+    NewFlags := CppFlagsReplace(NewFlags, ['-v', '-y'], '');
+  if P.OptInt('Compiler', 'W', CompilerSwitchDefault('W')) <> 0 then
+    NewFlags := CppFlagsReplace(NewFlags, ['-k'], '-k')
+  else
+    NewFlags := CppFlagsReplace(NewFlags, ['-k'], '');
+  if NewFlags <> Flags then P.SetCppMacro('CFLAG1', NewFlags);
+end;
+
+{ the linker's TD32 debug information into LFLAGS }
+procedure CppSyncLinkerFlags(P: TSdProject);
+var
+  Flags, NewFlags: string;
+begin
+  Flags := P.CppMacro('LFLAGS');
+  if Flags = '' then Exit;
+  if P.OptInt('Linker', 'DebugInfo', 0) <> 0 then
+    NewFlags := CppFlagsReplace(Flags, ['-v'], '-v')
+  else
+    NewFlags := CppFlagsReplace(Flags, ['-v'], '');
+  if NewFlags <> Flags then P.SetCppMacro('LFLAGS', NewFlags);
+end;
+
+{ the values the .bpr keeps as macros, into the in-memory options the dialog shows }
+procedure TSdProject.SeedCppOptions;
+var
+  Flags: string;
+begin
+  if not FCpp then Exit;
+  SetOptStr('Directories', 'IncludePath', CppMacro('INCLUDEPATH'));
+  SetOptStr('Directories', 'LibraryPath', CppMacro('LIBPATH'));
+  SetOptStr('Directories', 'Conditionals', CppMacro('USERDEFINES'));
+  SetOptStr('Directories', 'Packages', CppMacro('PACKAGES'));
+  SetOptInt('Directories', 'UsePackages', Ord(Trim(CppMacro('PACKAGES')) <> ''));
+  SetOptInt('Linker', 'UseDynamicRTL', Ord(CppHasDynamicRtl(Self)));
+  SetOptInt('Linker', 'UseDebugLibraries', Ord(CppHasDebugLibraries(Self, DelphiRoot)));
+  Flags := CppMacro('CFLAG1');
+  if Flags <> '' then
+  begin
+    SetOptInt('Compiler', 'O', Ord(CppFlagsOptimized(Flags)));
+    SetOptInt('Compiler', 'D', Ord(CppFlagHas(Flags, '-v')));
+    SetOptInt('Compiler', 'L', Ord(CppFlagHas(Flags, '-v')));
+    SetOptInt('Compiler', 'W', Ord(CppFlagHas(Flags, '-k')));
+  end;
+  Flags := CppMacro('LFLAGS');
+  if Flags <> '' then
+    SetOptInt('Linker', 'DebugInfo', Ord(CppFlagHas(Flags, '-v')));
+end;
+
+{ ... and back: the four macros, the Linking switches, the compiler and linker switches }
+procedure TSdProject.SyncCppOptions;
+var
+  S: string;
+  Use, Dynamic, DebugLibs: Boolean;
+begin
+  if not FCpp then Exit;
+  CppSyncCompilerFlags(Self);
+  CppSyncLinkerFlags(Self);
+  S := OptStr('Directories', 'IncludePath', '');
+  if S <> CppMacro('INCLUDEPATH') then SetCppMacro('INCLUDEPATH', S);
+  S := OptStr('Directories', 'LibraryPath', '');
+  if S <> CppMacro('LIBPATH') then SetCppMacro('LIBPATH', S);
+  S := OptStr('Directories', 'Conditionals', '');
+  if S <> CppMacro('USERDEFINES') then SetCppMacro('USERDEFINES', S);
+  Use := OptInt('Directories', 'UsePackages', 0) <> 0;
+  Dynamic := OptInt('Linker', 'UseDynamicRTL', 1) <> 0;
+  DebugLibs := OptInt('Linker', 'UseDebugLibraries', 0) <> 0;
+  S := Trim(OptStr('Directories', 'Packages', ''));
+  if not Use then S := '';
+  if S <> CppMacro('PACKAGES') then SetCppMacro('PACKAGES', S);
+  CppSyncDefine(Self, 'USEPACKAGES', Use);
+  CppSyncDefine(Self, '_RTLDLL', Dynamic);
+  CppSyncLinking(Self, Dynamic, Use, DebugLibs);
+end;
+
+procedure TSdProject.PatchCppMakeOutput(const MakFile: string);
+var
+  L: TStringList;
+  I: Integer;
+  Rel: string;
+  Changed: Boolean;
+begin
+  if not FCpp or not FileExistsU(MakFile) then Exit;
+  if SameText(ExtractFileDrive(ExeName), ExtractFileDrive(GetDir)) then
+    Rel := ExtractRelativePath(IncludeTrailingPathDelimiter(GetDir), ExeName)
+  else
+    Rel := ExeName;
+  if (Rel = '') or (Rel = '.') then Rel := ExtractFileName(ExeName);
+  L := TStringList.Create;
+  try
+    L.Text := ReadFileU(MakFile);
+    Changed := False;
+    for I := 0 to L.Count - 1 do
+      if Pos('PROJECT =', L[I]) = 1 then
+      begin
+        if L[I] <> 'PROJECT = ' + Rel then
+        begin
+          L[I] := 'PROJECT = ' + Rel;
+          Changed := True;
+        end;
+        Break;
+      end;
+    if Changed then WriteFileU(MakFile, L.Text);
+  finally
+    L.Free;
   end;
 end;
 

@@ -7,10 +7,11 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
-## [2.2.2.8] - 2026-12-18
+## [2.2.3.1] - 2026-12-18
 
-The shared IDE and RTL/VCL are D6 Studio 2.2.2.6's (d7studio 2.2.3.1): PNG pictures load in `TPicture`,
-`TImage` and image lists, and the form designer asks before it drops an event handler deleted from the code.
+The shared IDE and RTL/VCL are D6 Studio 2.2.3.1's (d7studio 2.2.3.1): PNG pictures load in `TPicture`,
+`TImage` and image lists, the form designer asks before it drops an event handler deleted from the code, and
+rich edits in UTF-8 programs show emoji and other supplementary characters.
 
 ### Added
 
@@ -22,6 +23,10 @@ The shared IDE and RTL/VCL are D6 Studio 2.2.2.6's (d7studio 2.2.3.1): PNG pictu
 
 ### Fixed
 
+- **RTL/VCL**: `TRichEdit` in a UTF-8 program now uses RichEdit 4.1 (`MSFTEDIT.DLL`, class `RICHEDIT50W`),
+  which draws supplementary characters such as emoji instead of boxes; Chinese, Japanese, Korean and other text
+  keep working. Non-UTF-8 programs keep RichEdit 1.0. String List Editor and designed or running rich edits show
+  the same text.
 - **Form designer**: an event whose handler was deleted from the unit asks at a save or compile whether to
   remove the reference, instead of keeping it in the form.
 

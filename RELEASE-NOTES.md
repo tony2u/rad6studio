@@ -11,11 +11,12 @@ installing in [README.md](source/README.md).
 
 ## [Unreleased]
 
-## [2.2.2.6]
+## [2.2.3.1]
 
-> **PNG images, and prompts for deleted event handlers.** `TPicture` and `TImage` load and draw PNG files
-> with their transparency, image lists take PNG strips, and the form designer asks before it drops a
-> handler you deleted from the code.
+> **PNG images, prompts for deleted event handlers, RichEdit emoji.** `TPicture` and `TImage` load and draw
+> PNG files with their transparency, image lists take PNG strips, the form designer asks before it drops a
+> handler you deleted from the code, and a rich edit in a UTF-8 program shows emoji and other supplementary
+> characters.
 
 ### Added
 
@@ -35,6 +36,11 @@ installing in [README.md](source/README.md).
 
 ### Fixed
 
+- **RTL/VCL**
+  - `TRichEdit` in a UTF-8 program now uses RichEdit 4.1 (`MSFTEDIT.DLL`, class `RICHEDIT50W`), which draws
+    supplementary characters such as emoji instead of boxes; Chinese, Japanese, Korean and other text keep
+    working. Non-UTF-8 programs keep RichEdit 1.0. String List Editor and designed or running rich edits
+    show the same text.
 - **Form designer**
   - An event whose handler was deleted from the unit: a save or a compile asks, as Delphi does, whether to
     remove the reference; the form kept it, and the program failed reading the form.
@@ -2404,8 +2410,8 @@ The first release.
   - Updates in place, keeping the settings.
   - Installs Microsoft's WinHelp viewer for Delphi 7's help.
 
-[Unreleased]: https://github.com/tony2u/d6studio/compare/v2.2.2.6...HEAD
-[2.2.2.6]: https://github.com/tony2u/d6studio/compare/v2.2.2.5...v2.2.2.6
+[Unreleased]: https://github.com/tony2u/d6studio/compare/v2.2.3.1...HEAD
+[2.2.3.1]: https://github.com/tony2u/d6studio/compare/v2.2.2.5...v2.2.3.1
 [2.2.2.5]: https://github.com/tony2u/d6studio/compare/v2.2.2.4...v2.2.2.5
 [2.2.2.4]: https://github.com/tony2u/d6studio/compare/v2.2.2.3...v2.2.2.4
 [2.2.2.3]: https://github.com/tony2u/d6studio/compare/v2.2.2.2...v2.2.2.3

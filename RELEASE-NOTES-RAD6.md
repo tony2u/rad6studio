@@ -7,6 +7,24 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [2.2.2.8] - 2026-12-18
+
+The shared IDE and RTL/VCL are D6 Studio 2.2.2.6's (d7studio 2.2.3.1): PNG pictures load in `TPicture`,
+`TImage` and image lists, and the form designer asks before it drops an event handler deleted from the code.
+
+### Added
+
+- **RTL/VCL**: PNG images through `Graphics.TPngImage` - registered for `.png`, drawn with alpha, form files
+  shared with RAD Studio, resources, clipboard, Windows Imaging Component - and PNG strips in
+  `LoadImageListResolutions`; the pixel helpers are public in `Graphics`. The rebuilt packages, static
+  libraries, C++ headers and `.bpi`s are in `patch\Update4` and `patch\Update2`.
+- **Demos**: ModernDemo's Look page has a PNG picture card (made in code, Open PNG, Save as PNG).
+
+### Fixed
+
+- **Form designer**: an event whose handler was deleted from the unit asks at a save or compile whether to
+  remove the reference, instead of keeping it in the form.
+
 ## [2.2.2.7] - 2026-12-17
 
 The shared IDE is D6 Studio 2.2.2.5's (d7studio 2.2.2.4): forms in MS Sans Serif at a size that font lacks keep their

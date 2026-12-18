@@ -11,6 +11,34 @@ installing in [README.md](source/README.md).
 
 ## [Unreleased]
 
+## [2.2.2.6]
+
+> **PNG images, and prompts for deleted event handlers.** `TPicture` and `TImage` load and draw PNG files
+> with their transparency, image lists take PNG strips, and the form designer asks before it drops a
+> handler you deleted from the code.
+
+### Added
+
+- **RTL/VCL**
+  - PNG images: `Graphics.TPngImage`, registered for `.png` - `TPicture` and `TImage` load PNG files and draw
+    them with their alpha, stretched pictures are resampled by area averaging, form files hold them as RAD
+    Studio does, `Bitmap.Assign(Png)` keeps alpha, `Png.LoadFromResourceName` / `LoadFromResourceID` read
+    RCDATA or `PNG` resources, and the clipboard reads PNG. It uses the Windows Imaging Component (Windows
+    Vista and later, or Windows XP SP3 with its redistributable) and raises `EInvalidGraphic` where that is
+    missing.
+  - Image lists take PNG files as their images for the display scale (`LoadImageListResolutions`); the pixel
+    routines behind them (`CreateDIB32`, `PremultiplyPixels`, `UnpremultiplyPixels`, `ResamplePixels`,
+    `BitmapToPixels`, `CreateAlphaMask`) are public in `Graphics`.
+- **Demos**
+  - ModernDemo: a PNG card on the Look page - a picture with alpha over a checkerboard at two sizes, Open PNG
+    and Save as PNG.
+
+### Fixed
+
+- **Form designer**
+  - An event whose handler was deleted from the unit: a save or a compile asks, as Delphi does, whether to
+    remove the reference; the form kept it, and the program failed reading the form.
+
 ## [2.2.2.5]
 
 > **UTF-8 captions whole, forms as in Delphi 7.** Buttons and other controls show their whole UTF-8 caption on a
@@ -2376,7 +2404,8 @@ The first release.
   - Updates in place, keeping the settings.
   - Installs Microsoft's WinHelp viewer for Delphi 7's help.
 
-[Unreleased]: https://github.com/tony2u/d6studio/compare/v2.2.2.5...HEAD
+[Unreleased]: https://github.com/tony2u/d6studio/compare/v2.2.2.6...HEAD
+[2.2.2.6]: https://github.com/tony2u/d6studio/compare/v2.2.2.5...v2.2.2.6
 [2.2.2.5]: https://github.com/tony2u/d6studio/compare/v2.2.2.4...v2.2.2.5
 [2.2.2.4]: https://github.com/tony2u/d6studio/compare/v2.2.2.3...v2.2.2.4
 [2.2.2.3]: https://github.com/tony2u/d6studio/compare/v2.2.2.2...v2.2.2.3

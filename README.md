@@ -17,7 +17,7 @@ bar and the Diagram, with the unit's header declarations merged in.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-2.2.3.2-setup.exe`
+`RADStudio-2.2.3.3-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -505,14 +505,17 @@ It links the same packages the IDE's build used, into `work\bugreport\bugreport.
 Build the C++Builder 6 patch payload and the setup:
 
 ```powershell
+.\tools\pkg\Build-StaticLibs.ps1 -OutDir work\p1\libs-dbg -CompiledDir work\p1\build -DebugInfo
 .\tools\pkg\Build-PatchBCB6.ps1
 .\tools\release\Make-InstallerBCB6.ps1 -Compile
 ```
 
+`Build-StaticLibs.ps1 -DebugInfo` builds the debug static libraries (`work\p1\libs-dbg`, from
+Borland's `Lib\Debug` set) that *Use debug libraries* links.
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` (the IDE from `work\p2\ide`
 and `cb6build.exe` from `work\cb6build`) and compiles `installer\RAD6Studio.iss`, producing
-`dist\RADStudio-2.2.3.2-setup.exe`.
+`dist\RADStudio-2.2.3.3-setup.exe`.
 
 ## This repository
 

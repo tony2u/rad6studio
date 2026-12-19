@@ -4,7 +4,11 @@
 # runtime packages, from the sources of the modernisation:
 #
 #   <OutDir>\lib\<pkg>.lib          Borland's library, with the members this
-#                                   tree recompiled replaced (new units added)
+#                                   tree recompiled replaced (new units added);
+#                                   with -DebugInfo the base is Borland's debug
+#                                   library ($(BCB)\lib\debug), for the debug
+#                                   library set the linker uses with "Use debug
+#                                   libraries"
 #   <OutDir>\hpp\<unit>.hpp         the C++ header of every unit of the packages
 #   <OutDir>\bpi\<pkg>.bpi, .lsp    the import library of the package
 #
@@ -44,8 +48,9 @@ param(
   [string]$SourceRoot,
   # the units to recompile, "<package>|<unit>" lines
   [string]$UnitsFile,
-  # Borland's library to start from, and the .dcu of the units not rebuilt
-  [string]$ShippedLibDir = 'C:\Program Files (x86)\Borland\CBuilder6\Lib\Release',
+  # Borland's library to start from (default: Lib\Release, or Lib\Debug with
+  # -DebugInfo), and the .dcu of the units not rebuilt
+  [string]$ShippedLibDir = '',
   [string]$BcbLib = 'C:\Program Files (x86)\Borland\CBuilder6\Lib',
   [string]$BcbInclude = 'C:\Program Files (x86)\Borland\CBuilder6\Include\vcl',
   [string[]]$Packages = @('rtl', 'vcl', 'dbrtl', 'vcldb', 'vclx'),
@@ -57,6 +62,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+if (-not $ShippedLibDir) {
+  $ShippedLibDir = Join-Path $BcbLib $(if ($DebugInfo) { 'Debug' } else { 'Release' })
+}
 if (-not $SourceRoot) { $SourceRoot = Join-Path $repoRoot 'work\p1\src-bcb6-full' }
 if (-not $UnitsFile) { $UnitsFile = Join-Path $PSScriptRoot 'static-units-bcb6.txt' }
 foreach ($p in @($CompiledDir, $SourceRoot, $ShippedLibDir, $UnitsFile, $Dcc32, $Tlib)) {

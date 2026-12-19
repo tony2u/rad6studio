@@ -7,6 +7,8 @@
 #   <OutDir>\Files\Bin\FastMM_FullDebugMode.dll
 #   <OutDir>\Files\Lib\Obj\*.dcu, *.dcp     the units the modernisation compiles
 #   <OutDir>\Files\Lib\Release\*.lib,*.bpi  the static libraries and import libs
+#   <OutDir>\Files\Lib\Debug\*.lib,*.bpi    the debug static libraries and import
+#                                           libs ("Use debug libraries" links these)
 #   <OutDir>\Files\Include\vcl\*.hpp        the generated C++ headers
 #   <OutDir>\Files\Source\vcl\*             the merged and the new sources
 #   <OutDir>\manifest.txt                  sha256|size|<target path> per file
@@ -21,11 +23,16 @@
 # Example:
 #   .\Build-PatchBCB6.ps1
 #   .\Build-PatchBCB6.ps1 -Check     # compare the payload with the build
+#
+# The debug libraries are Build-StaticLibs.ps1 -DebugInfo's output, built from
+# Borland's Lib\Debug libraries:
+#   .\Build-StaticLibs.ps1 -OutDir ..\..\work\p1\libs-dbg -CompiledDir ..\..\work\p1\build -DebugInfo
 
 param(
   [string]$OutDir,
   [string]$CompiledDir,
   [string]$LibDir,
+  [string]$DebugLibDir,
   [string]$ExtraDir,
   [string]$SourceTree,
   [switch]$Check
@@ -36,9 +43,10 @@ $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 if (-not $OutDir) { $OutDir = Join-Path $repoRoot 'patch\Update4' }
 if (-not $CompiledDir) { $CompiledDir = Join-Path $repoRoot 'work\p1\build' }
 if (-not $LibDir) { $LibDir = Join-Path $repoRoot 'work\p1\libs' }
+if (-not $DebugLibDir) { $DebugLibDir = Join-Path $repoRoot 'work\p1\libs-dbg' }
 if (-not $ExtraDir) { $ExtraDir = Join-Path $repoRoot 'work\p1\extra' }
 if (-not $SourceTree) { $SourceTree = Join-Path $repoRoot 'work\p1\src-bcb6' }
-foreach ($p in @($CompiledDir, $LibDir, $ExtraDir, $SourceTree)) {
+foreach ($p in @($CompiledDir, $LibDir, $DebugLibDir, $ExtraDir, $SourceTree)) {
   if (-not (Test-Path -LiteralPath $p)) { throw "Missing $p" }
 }
 
@@ -90,6 +98,12 @@ foreach ($lib in Get-ChildItem -LiteralPath (Join-Path $LibDir 'lib') -Filter '*
 }
 foreach ($bpi in Get-ChildItem -LiteralPath (Join-Path $LibDir 'bpi') -Filter '*.bpi' -File) {
   $files["Lib\Release\$($bpi.Name)"] = $bpi.FullName
+  # an import library is the same for both sets; Lib\Debug's old ones lack the new units' exports
+  $files["Lib\Debug\$($bpi.Name)"] = $bpi.FullName
+}
+# the debug static libraries, what "Use debug libraries" links instead of Lib\Release
+foreach ($lib in Get-ChildItem -LiteralPath (Join-Path $DebugLibDir 'lib') -Filter '*.lib' -File) {
+  $files["Lib\Debug\$($lib.Name)"] = $lib.FullName
 }
 
 # the generated C++ headers
@@ -149,6 +163,7 @@ C++Builder 6 folder as the manifest's third column says:
                         and FastMM_FullDebugMode.dll
     Lib\Obj\            the compiled units and the packages' .dcp
     Lib\Release\        the static libraries and the import libraries
+    Lib\Debug\          the debug static libraries and import libraries (Use debug libraries)
     Include\vcl\        the generated C++ headers
     Source\vcl\         the modernised and the new sources
 

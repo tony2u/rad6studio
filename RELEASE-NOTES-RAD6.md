@@ -7,6 +7,21 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [2.2.3.3] - 2026-12-19
+
+A fix release for C++Builder 6 projects built with *Use debug libraries*: C++Builder 6's `Lib\Debug`
+set now carries the modernized RTL/VCL too.
+
+### Fixed
+
+- **RTL/VCL in Debug builds**: a C++Builder 6 project built with *Use debug libraries* (the default in
+  the new Debug configuration) linked Borland's original static libraries and import libraries in
+  `Lib\Debug`. In a UTF-8 program `TRichEdit` therefore raised `EOutOfResources` ("RichEdit line
+  insertion error") when Chinese, Japanese or Korean text was added to `Lines`, and the other
+  modernized RTL/VCL fixes were missing. The patch payload now also replaces the debug static
+  libraries (`rtl.lib`, `vcl.lib`, `dbrtl.lib`, `vcldb.lib`, `vclx.lib`) and the `.bpi` import
+  libraries in `Lib\Debug`.
+
 ## [2.2.3.2] - 2026-12-18
 
 A release for C++Builder projects: Debug and Release build configurations (also new projects' default

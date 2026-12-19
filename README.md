@@ -26,7 +26,7 @@ new patch; `D6Studio.ini` and the user's settings are kept.
 
 It needs:
 
-- **C++Builder 6 with Update 4** (Enterprise or Professional), English, 32-bit, already installed.
+- **C++Builder 6 with Update 4** (Enterprise, Professional or Personal), English, 32-bit, already installed.
 - **Windows 10 1903 or later** (the IDE is 32-bit; it runs on x86 and x64 Windows).
 - **Administrator rights** for Setup.
 - `bcb.exe` closed while Setup runs.
@@ -35,7 +35,7 @@ Setup finds C++Builder 6 through `RootDir` of
 `HKEY_CURRENT_USER` or `HKEY_LOCAL_MACHINE\Software\Borland\C++Builder\6.0`.
 It checks the patch's payload by SHA-256 before it replaces anything, but it does not
 version-check the installed build: use the C++Builder 6 Update 4 (English, 32-bit) build above.
-Both the Enterprise and Professional editions are supported: their Update 4 run-time packages are identical and Setup applies the same patch to either.
+All three editions - Enterprise, Professional and Personal - are supported: their Update 4 run-time packages are identical and Setup applies the same patch to each.
 
 ### What Setup changes
 

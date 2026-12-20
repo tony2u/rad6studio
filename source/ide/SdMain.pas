@@ -1652,7 +1652,7 @@ type
     FRun: TSdRunTools; // the program the IDE runs: profiler, Diagnostic Tools, leaks (SdRunTools)
     FTests: TSdTestExplorer; // the Test Explorer: its tests, runs, marks and commands (SdTestExplorer)
     FEnc: TSdEncTools; // Edit and Continue: Run | Apply Code Changes (SdEncTools)
-    FReload: TSdFormReload; // Run | Apply Form Changes of an Android program (SdFormReload)
+    FReload: TSdFormReload; // Run | Apply Form Changes of an Android or a Win32 program (SdFormReload)
     FBrowserFresh: Boolean; // just built (Browse Symbol): showing it builds nothing
     FBrowserStale: Boolean; // a unit of the active project was saved since the Browser was built
     FBrowserPosted: Boolean; // WM_SDBROWSERREBUILD is on its way
@@ -2479,7 +2479,7 @@ var
 implementation
 
 uses
-  ShlObj, WindowsEx, SdDbgTD32, SdDroidBuild, SdDroidDevices, SdDroidForms, SdCompInfoDlg, SdNewItemsDlg, SdNewThreadDlg, SdCppNew,
+  ShlObj, WindowsEx, SdDbgTD32, SdDroidBuild, SdDroidDevices, SdDroidForms, SdFormDelta, SdCompInfoDlg, SdNewItemsDlg, SdNewThreadDlg, SdCppNew,
   SdCppSrc, SdDroidCppRules, SdCppPackages, SdTarget,
   SdPrintDlg, SdPasLex, SdDfmText, SdWatchEditDlg, TypInfo, FileCtrl, CommCtrl, PropertyCategories,
   SdFormatter, SdFormatterOptions, ToolsAPI, SdOtaModules, SdOtaServices,
@@ -7321,9 +7321,18 @@ var
   S: string;
   X, Y: Integer;
 begin
-  { only the off-screen test instance (D6S_POS) accepts commands }
   Message.Result := 0;
-  if (Message.CopyDataStruct = nil) or (Message.CopyDataStruct^.dwData <> TestCopyDataId) or
+  if Message.CopyDataStruct = nil then Exit;
+  { a Win32 program's answer to Run | Apply Form Changes }
+  if Message.CopyDataStruct^.dwData = FormReloadAnswerId then
+  begin
+    SetString(S, PChar(Message.CopyDataStruct^.lpData), Message.CopyDataStruct^.cbData);
+    FReload.Answered(Message.From, PChar(S));
+    Message.Result := 1;
+    Exit;
+  end;
+  { only the off-screen test instance (D6S_POS) accepts commands }
+  if (Message.CopyDataStruct^.dwData <> TestCopyDataId) or
     not UITestOrigin(X, Y) then
     Exit;
   SetString(S, PChar(Message.CopyDataStruct^.lpData), Message.CopyDataStruct^.cbData);

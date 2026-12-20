@@ -1,0 +1,107 @@
+typedef unsigned HTHEME;
+
+#pragma option push -b-
+enum THEMESIZE { TS_MIN, TS_TRUE, TS_DRAW };
+#pragma option pop
+
+typedef THEMESIZE TThemeSize;
+
+#pragma pack(push, 4)
+struct _MARGINS
+{
+	int cxLeftWidth;
+	int cxRightWidth;
+	int cyTopHeight;
+	int cyBottomHeight;
+} ;
+#pragma pack(pop)
+
+typedef _MARGINS  TMargins;
+
+#pragma pack(push, 4)
+struct _INTLIST
+{
+	int iValueCount;
+	int iValues[10];
+} ;
+#pragma pack(pop)
+
+typedef _INTLIST  TIntList;
+
+#pragma option push -b-
+enum PROPERTYORIGIN { PO_STATE, PO_PART, PO_CLASS, PO_GLOBAL, PO_NOTFOUND };
+#pragma option pop
+
+typedef PROPERTYORIGIN TPropertyOrigin;
+
+#pragma pack(push, 4)
+struct _WTA_OPTIONS
+{
+	unsigned dwFlags;
+	unsigned dwMask;
+} ;
+#pragma pack(pop)
+
+typedef _WTA_OPTIONS  TWTAOptions;
+
+typedef _WTA_OPTIONS *PWTAOptions;
+
+typedef int __stdcall (*DTT_CALLBACK_PROC)(HDC hdc, wchar_t * pszText, int cchText, Types::PRect prc, unsigned dwFlags, int lParam);
+
+typedef int __stdcall (*TDTTCallbackProc)(HDC hdc, wchar_t * pszText, int cchText, Types::PRect prc, unsigned dwFlags, int lParam);
+
+#pragma pack(push, 4)
+struct _DTTOPTS
+{
+	unsigned dwSize;
+	unsigned dwFlags;
+	unsigned crText;
+	unsigned crBorder;
+	unsigned crShadow;
+	int iTextShadowType;
+	Types::TPoint ptShadowOffset;
+	int iBorderSize;
+	int iFontPropId;
+	int iColorPropId;
+	int iStateId;
+	BOOL fApplyOverlay;
+	int iGlowSize;
+	DTT_CALLBACK_PROC pfnDrawTextCallback;
+	int lParam;
+} ;
+#pragma pack(pop)
+
+typedef _DTTOPTS  TDTTOpts;
+
+typedef unsigned TBPBufferFormat;
+
+typedef unsigned TBPAnimationStyle;
+
+#pragma pack(push, 4)
+struct _BP_ANIMATIONPARAMS
+{
+	unsigned cbSize;
+	unsigned dwFlags;
+	unsigned style;
+	unsigned dwDuration;
+} ;
+#pragma pack(pop)
+
+typedef _BP_ANIMATIONPARAMS  TBPAnimationParams;
+
+typedef _BP_ANIMATIONPARAMS *PBPAnimationParams;
+
+#pragma pack(push, 4)
+struct _BP_PAINTPARAMS
+{
+	unsigned cbSize;
+	unsigned dwFlags;
+	Types::TRect *prcExclude;
+	_BLENDFUNCTION *pBlendFunction;
+} ;
+#pragma pack(pop)
+
+typedef _BP_PAINTPARAMS  TBPPaintParams;
+
+typedef _BP_PAINTPARAMS *PBPPaintParams;
+

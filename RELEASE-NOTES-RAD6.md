@@ -7,6 +7,40 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [2.2.4.0] - 2026-12-20
+
+The shared IDE and RTL/VCL are D6 Studio 2.2.4.0's (d7studio 2.2.4.0): *Run | Apply Form Changes*
+for Win32 programs built with room for Edit and Continue (Delphi 6 projects in RAD Studio), menus
+with icons drawn by Windows in its current style, a font dialog that opens on a variable font's
+weight, and tree views erased correctly on Windows XP. The rebuilt runtime packages, static
+libraries (Release and Debug), C++ headers, `.bpi`s and sources are in `patch\Update4` and
+`patch\Update2`.
+
+### Added
+
+- **Debugger (Delphi 6 projects)**: *Run | Apply Form Changes* (Shift+Alt+F10) gives a running Win32
+  program, package or library what you changed on its forms in the Form Designer, saved or not,
+  without rebuilding it, its state kept; also while stopped under the debugger. Needs *Reserve room
+  for Edit and Continue*. C++Builder 6 projects are not built with room for it.
+- **RTL/VCL and C++ headers**: `Menus::NativeMenuImages` and `ImgList::CreateImageListBitmap` are in
+  the headers (and generated again), and C++Builder programs that link the runtime or static
+  libraries draw a menu whose items have icons with Windows' own menus, in its current style; a
+  checked item shows Windows' check mark and a disabled one a greyed icon. Owner-drawn menus stay as
+  they are; `NativeMenuImages = false` brings back the old drawing.
+- **Demos**: ModernDemo's Look page has a menu with icons - a button and a right click on the list or
+  the tree - with a submenu, a checked item, radio items that switch its icons, and Delphi 6's
+  drawing to compare.
+
+### Fixed
+
+- **RTL/VCL**: a font dialog for a face that is one weight of a variable font family (Light, Medium,
+  SemiBold, Segoe UI Semibold) opens with that weight selected; tree views on Windows XP erase the
+  area where no item is drawn again.
+- **RTL/VCL exports**: the rebuilt `rtl60.bpl` exported the `UxTheme` functions and types with the
+  BCB6 source's qualified names (`Uxtheme::_DTTOPTS` and so on); it now matches Borland's and D6 Studio's
+  names, so D6 Studio's Windows 11 components and other packages load against RAD Studio's runtime,
+  whichever setup installed last.
+
 ## [2.2.3.3] - 2026-12-19
 
 A fix release for C++Builder 6 projects built with *Use debug libraries*: C++Builder 6's `Lib\Debug`

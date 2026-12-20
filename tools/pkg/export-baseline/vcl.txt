@@ -29,6 +29,7 @@
 +__fastcall Forms::ScaleFormForDpi(Forms::TCustomForm *, int, Types::TRect *)
 +__fastcall Imglist::AddImageListResolution(Imglist::TCustomImageList *, Graphics::TBitmap *)
 +__fastcall Imglist::ClearImageListResolutions(Imglist::TCustomImageList *)
++__fastcall Imglist::CreateImageListBitmap(Imglist::TCustomImageList *, int)
 +__fastcall Imglist::DrawBitmapForDpi(Graphics::TCanvas *, Graphics::TBitmap *, int, int, int, Graphics::TColor)
 +__fastcall Imglist::ImageListSizeAtDpi(Imglist::TCustomImageList *, int)
 +__fastcall Imglist::IsImageListDpiScaled(Imglist::TCustomImageList *)
@@ -119,6 +120,7 @@
 +Forms::ScaleRuntimeFrames
 +Forms::SetLayeredWindowAttributes
 +Imglist::ImageListDpiScaling
++Menus::NativeMenuImages
 +Themes::ThemeServicesClass
 +Themes::TThemeServices::
 +__fastcall Sdvcltheme::BorderPaint(Controls::TWinControl *)

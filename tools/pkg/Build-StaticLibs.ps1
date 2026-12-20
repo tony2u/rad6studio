@@ -266,6 +266,35 @@ foreach ($h in (Get-ChildItem -LiteralPath (Join-Path $OutDir 'hpp') -Filter '*.
     $repaired++
   }
 }
+# UxTheme.hpp: the source marks the uxtheme types {$EXTERNALSYM} so that the
+# package exports their names unqualified, as D6 Studio's and Borland's do (a
+# Windows 11 components package imports BeginBufferedPaint that way). dcc32
+# then leaves the type definitions out of the header and expects uxtheme.h,
+# whose C++Builder 6 copy does not compile. Put the declarations back: the
+# template holds what the same units generate without those directives.
+$ux = Join-Path (Join-Path $OutDir 'hpp') 'UxTheme.hpp'
+$uxTypes = Join-Path $PSScriptRoot 'header-fixups\UxTheme.types'
+if ((Test-Path -LiteralPath $ux) -and (Test-Path -LiteralPath $uxTypes)) {
+  $text = [IO.File]::ReadAllText($ux).Replace("`r`n", "`n")
+  if ($text.Contains('"uxtheme.h"')) {
+    $lines = New-Object System.Collections.Generic.List[string]
+    $inTypes = $false
+    $typeLines = @([IO.File]::ReadAllLines($uxTypes))
+    foreach ($line in ($text -split "`n")) {
+      if ($line -match '^#include "uxtheme\.h"') { continue }
+      if ($line -match '^//-- type declarations') {
+        $lines.Add($line)
+        foreach ($tl in $typeLines) { $lines.Add($tl) }
+        $inTypes = $true
+        continue
+      }
+      if ($inTypes -and $line -match '^//-- var, const, procedure') { $inTypes = $false }
+      if (-not $inTypes) { $lines.Add($line) }
+    }
+    [IO.File]::WriteAllText($ux, ($lines -join "`r`n"), [Text.Encoding]::ASCII)
+    $repaired++
+  }
+}
 if ($repaired -gt 0) { Write-Output ("repaired {0} generated header(s)" -f $repaired) }
 
 # --- the libraries: Borland's, with those objects replaced ------------------

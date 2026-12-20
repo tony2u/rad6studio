@@ -24,5 +24,7 @@ ABOUT RCDATA "about.jpg"
 /* the unit the Test Explorer links into a test host (SdTests.TestRunnerSource) */
 D7STESTRUNNER RCDATA "testing\\D6StudioTestRunner.pas"
 /* the units the compile links into a program with exception reports (TSdScratchBuild.LinkExceptionReports) */
-D7SDIAG RCDATA "runtime\\SdDiag.pas"
-D7SEXCEPTIONS RCDATA "runtime\\D6StudioExceptions.pas"
+D6SDIAG RCDATA "runtime\\SdDiag.pas"
+D6SEXCEPTIONS RCDATA "runtime\\D6StudioExceptions.pas"
+/* the unit a Win32 program built with room for Edit and Continue links (TSdScratchBuild.LinkFormReload) */
+D6SFORMRELOAD RCDATA "runtime\\D6StudioFormReload.pas"

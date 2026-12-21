@@ -208,22 +208,6 @@ begin
   [IO.File]::WriteAllText($uxDpr, $text)
 }
 
-# --- BCB6 fixup: UxTheme's C++ header does not include a C header -----------
-# UxTheme.pas carries {$HPPEMIT '#include "uxtheme.h"'} for the C++ header to
-# find THEMESIZE, PROPERTYORIGIN, HTHEME and the MARGINS/BP_*/DTTOPTS records.
-# C++Builder 6's own uxtheme.h does not compile with its own compiler (its
-# "typedef enum THEMESIZE { ... , };" has the trailing comma bcc32 5.6 refuses),
-# so the unit's declarations are emitted instead (see the $sdkTypes list) and
-# the include goes.
-$hppEmit = Join-Path $OutDir 'UxTheme.pas'
-if (Test-Path -LiteralPath $hppEmit) {
-  $text = [IO.File]::ReadAllText($hppEmit)
-  $needle = '{$HPPEMIT ''#include "uxtheme.h"''}'
-  if (-not $text.Contains($needle)) { throw 'UxTheme.pas: no uxtheme.h HPPEMIT' }
-  $text = $text.Replace($needle, '')
-  [IO.File]::WriteAllText($hppEmit, $text)
-}
-
 # --- BCB6 fixup: C++ headers of the units that declare newer SDK types -----
 # C++Builder 6's headers stop at the Windows XP/2003 SDK. The merged units
 # declare the later records, callbacks and unions themselves, but mark them
@@ -239,7 +223,6 @@ $sdkTypes = [ordered]@{
   'DwmApi.pas' = @('_DWM_BLURBEHIND', '_DWM_THUMBNAIL_PROPERTIES', '_UNSIGNED_RATIO', '_DWM_TIMING_INFO')
   'shellapi.pas' = @('_NOTIFYICONIDENTIFIER', '_SHSTOCKICONINFO')
   'shlobj.pas' = @('_SHSTOCKICONINFO', '_tagpropertykey', '_COMDLG_FILTERSPEC', 'THUMBBUTTON', '_openasinfo')
-  'UxTheme.pas' = @('_WTA_OPTIONS', '_DTTOPTS', '_BP_ANIMATIONPARAMS', '_BP_PAINTPARAMS', 'HTHEME', 'THEMESIZE', 'PROPERTYORIGIN', '_MARGINS', '_INTLIST', 'DTT_CALLBACK_PROC')
   'WindowsEx.pas' = @(
     '_RTL_SRWLOCK', '_RTL_CONDITION_VARIABLE', 'tagCHANGEFILTERSTRUCT', 'tagTOUCHINPUT',
     'tagGESTUREINFO', 'tagGESTURENOTIFYSTRUCT', 'tagGESTURECONFIG', 'tagPOINTER_INFO',

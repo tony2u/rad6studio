@@ -165,3 +165,4 @@
 +__fastcall Graphics::UnpremultiplyPixels(void *, int)
 +__tpdsc__ Graphics::TPngImage
 +Graphics::TPngImage::
++__fastcall Controls::FitIntoArea(const Types::TPoint&, int, int, const Types::TRect&)

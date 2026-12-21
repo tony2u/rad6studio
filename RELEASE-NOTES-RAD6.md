@@ -7,6 +7,31 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [2.2.4.2] - 2026-12-21
+
+The shared IDE and RTL/VCL carry D6 Studio 2.2.4.1 and 2.2.4.2 (d7studio 2.2.4.1 and 2.2.4.2): a
+frame placed on a form shows the tiles of its non-visual components, hints look like Windows'
+tooltips and screen readers read them as tooltips, and a form centred on its owner or the main form
+stays on that monitor's work area. The rebuilt runtime packages, static libraries (Release and
+Debug), C++ headers, `.bpi`s and sources are in `patch\Update4` and `patch\Update2`.
+
+### Added
+
+- **Form designer**: the non-visual components of a frame placed on a form show their tiles on the
+  frame and can be selected and moved as in Delphi 6.
+- **RTL/VCL and C++ headers**: `Controls::FitIntoArea` is in the rebuilt headers and libraries. A
+  hint window with the default `Application.HintColor` (`clInfoBk`) looks like a Windows tooltip -
+  the theme's part and padding, rounded corners on Windows 11, the font at the monitor's scale - and
+  UI Automation and Active Accessibility take it for a tooltip; a hint colour of the program's own
+  or a `HintWindowClass` that paints itself keeps the old drawing.
+- **Demos**: ModernDemo's tool bar buttons and Look page controls have hints, with *Tooltips like
+  Windows' own* in the Look page's menu to compare them with Delphi 6's drawing.
+
+### Fixed
+
+- **RTL/VCL**: a `poOwnerFormCenter` / `poMainFormCenter` form is centred on its form on any monitor
+  and kept inside that monitor's work area, including a monitor left of or above the primary one.
+
 ## [2.2.4.0] - 2026-12-20
 
 The shared IDE and RTL/VCL are D6 Studio 2.2.4.0's (d7studio 2.2.4.0): *Run | Apply Form Changes*

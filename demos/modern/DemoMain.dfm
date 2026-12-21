@@ -14,6 +14,7 @@ object MainForm: TMainForm
   Font.Style = []
   OldCreateOrder = False
   Position = poScreenCenter
+  ShowHint = True
   OnCreate = FormCreate
   OnShow = FormShow
   PixelsPerInch = 96
@@ -38,6 +39,7 @@ object MainForm: TMainForm
       Top = 0
       AutoSize = True
       Caption = 'Refresh'
+      Hint = 'Measure the facts of the Display and System pages again'
       ImageIndex = 0
       OnClick = btnRefreshClick
     end
@@ -46,6 +48,7 @@ object MainForm: TMainForm
       Top = 0
       AutoSize = True
       Caption = 'Float'
+      Hint = 'Put the embedded form into a window of its own, or back onto its card'
       ImageIndex = 1
       OnClick = btnFloatClick
     end
@@ -54,6 +57,7 @@ object MainForm: TMainForm
       Top = 0
       AutoSize = True
       Caption = 'Clear activity'
+      Hint = 'Empty the list of what happened'
       ImageIndex = 2
       OnClick = btnClearClick
     end
@@ -62,6 +66,7 @@ object MainForm: TMainForm
       Top = 0
       AutoSize = True
       Caption = 'Display settings'
+      Hint = 'Open Windows'#39' display settings, where each monitor'#39's scale is set'
       ImageIndex = 3
       OnClick = btnSettingsClick
     end
@@ -96,7 +101,6 @@ object MainForm: TMainForm
     BorderWidth = 16
     ParentColor = True
     TabOrder = 2
-    ParentBackground = False
     object Header: TPanel
       Left = 16
       Top = 16
@@ -106,7 +110,6 @@ object MainForm: TMainForm
       BevelOuter = bvNone
       ParentColor = True
       TabOrder = 0
-      ParentBackground = False
       object TitleLabel: TLabel
         Left = 0
         Top = 0
@@ -161,7 +164,6 @@ object MainForm: TMainForm
       BevelOuter = bvNone
       Color = clWindow
       TabOrder = 1
-      ParentBackground = False
       object LogTitle: TLabel
         Left = 16
         Top = 10
@@ -203,7 +205,6 @@ object MainForm: TMainForm
       BevelOuter = bvNone
       ParentColor = True
       TabOrder = 2
-      ParentBackground = False
     end
     object DisplayPage: TPanel
       Tag = 10
@@ -215,7 +216,6 @@ object MainForm: TMainForm
       BevelOuter = bvNone
       ParentColor = True
       TabOrder = 3
-      ParentBackground = False
       object FactsCard: TPanel
         Tag = 1
         Left = 0
@@ -226,7 +226,6 @@ object MainForm: TMainForm
         BevelOuter = bvNone
         Color = clWindow
         TabOrder = 0
-        ParentBackground = False
         object FactsTitle: TLabel
           Left = 16
           Top = 12
@@ -249,7 +248,6 @@ object MainForm: TMainForm
           BevelOuter = bvNone
           ParentColor = True
           TabOrder = 0
-          ParentBackground = False
         end
       end
       object PanelCard: TPanel
@@ -262,7 +260,6 @@ object MainForm: TMainForm
         BevelOuter = bvNone
         Color = clWindow
         TabOrder = 1
-        ParentBackground = False
         object PanelTitle: TLabel
           Left = 16
           Top = 12
@@ -284,7 +281,6 @@ object MainForm: TMainForm
           BevelOuter = bvNone
           ParentColor = True
           TabOrder = 0
-          ParentBackground = False
         end
       end
       object IconsCard: TPanel
@@ -297,7 +293,6 @@ object MainForm: TMainForm
         BevelOuter = bvNone
         Color = clWindow
         TabOrder = 2
-        ParentBackground = False
         object IconsTitle: TLabel
           Left = 16
           Top = 12
@@ -330,7 +325,6 @@ object MainForm: TMainForm
         BevelOuter = bvNone
         Color = clWindow
         TabOrder = 3
-        ParentBackground = False
         object RulerTitle: TLabel
           Left = 16
           Top = 12
@@ -352,7 +346,6 @@ object MainForm: TMainForm
           BevelOuter = bvNone
           ParentColor = True
           TabOrder = 0
-          ParentBackground = False
         end
       end
     end
@@ -367,7 +360,6 @@ object MainForm: TMainForm
       ParentColor = True
       TabOrder = 4
       Visible = False
-      ParentBackground = False
       object TextCard: TPanel
         Tag = 1
         Left = 0
@@ -378,7 +370,6 @@ object MainForm: TMainForm
         BevelOuter = bvNone
         Color = clWindow
         TabOrder = 0
-        ParentBackground = False
         object TextTitle: TLabel
           Left = 16
           Top = 12
@@ -455,7 +446,6 @@ object MainForm: TMainForm
         BevelOuter = bvNone
         Color = clWindow
         TabOrder = 1
-        ParentBackground = False
         object SortTitle: TLabel
           Left = 16
           Top = 12
@@ -518,7 +508,6 @@ object MainForm: TMainForm
       ParentColor = True
       TabOrder = 5
       Visible = False
-      ParentBackground = False
       object DialogsCard: TPanel
         Tag = 1
         Left = 0
@@ -529,7 +518,6 @@ object MainForm: TMainForm
         BevelOuter = bvNone
         Color = clWindow
         TabOrder = 0
-        ParentBackground = False
         object DialogsTitle: TLabel
           Left = 16
           Top = 12
@@ -671,7 +659,6 @@ object MainForm: TMainForm
       ParentColor = True
       TabOrder = 6
       Visible = False
-      ParentBackground = False
       object ViewsCard: TPanel
         Tag = 1
         Left = 0
@@ -682,7 +669,6 @@ object MainForm: TMainForm
         BevelOuter = bvNone
         Color = clWindow
         TabOrder = 0
-        ParentBackground = False
         object ViewsTitle: TLabel
           Left = 16
           Top = 12
@@ -742,7 +728,6 @@ object MainForm: TMainForm
         BevelOuter = bvNone
         Color = clWindow
         TabOrder = 1
-        ParentBackground = False
         object PictureTitle: TLabel
           Left = 16
           Top = 12
@@ -807,13 +792,13 @@ object MainForm: TMainForm
         BevelOuter = bvNone
         Color = clWindow
         TabOrder = 2
-        ParentBackground = False
         object DarkTitle: TCheckBox
           Left = 16
           Top = 18
           Width = 148
           Height = 19
           Caption = 'Dark title bar'
+          Hint = 'The title bar in Windows'#39' dark colours'
           TabOrder = 0
           OnClick = DarkTitleClick
         end
@@ -839,6 +824,9 @@ object MainForm: TMainForm
           Width = 148
           Height = 28
           Caption = 'Menu with icons...'
+          Hint =
+            'A menu that Windows draws, icons included. Its last items switch' +
+            ' the menus and the tooltips to Delphi 6'#39's drawing, for comparison.'
           TabOrder = 1
           OnClick = MenuButtonClick
         end
@@ -855,7 +843,6 @@ object MainForm: TMainForm
       ParentColor = True
       TabOrder = 7
       Visible = False
-      ParentBackground = False
       object SystemCard: TPanel
         Tag = 1
         Left = 0
@@ -866,7 +853,6 @@ object MainForm: TMainForm
         BevelOuter = bvNone
         Color = clWindow
         TabOrder = 0
-        ParentBackground = False
         object SystemTitle: TLabel
           Left = 16
           Top = 12
@@ -889,7 +875,6 @@ object MainForm: TMainForm
           BevelOuter = bvNone
           ParentColor = True
           TabOrder = 0
-          ParentBackground = False
         end
       end
     end
@@ -974,6 +959,12 @@ object MainForm: TMainForm
       Checked = True
       GroupIndex = 1
       OnClick = miNativeClick
+    end
+    object miNativeHints: TMenuItem
+      Caption = '&Tooltips like Windows'#39' own'
+      Checked = True
+      GroupIndex = 1
+      OnClick = miNativeHintsClick
     end
   end
 end

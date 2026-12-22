@@ -105,6 +105,8 @@ foreach ($e in 'source\experts\aiharness\AiHarness.bpl', 'source\experts\git\Git
   $f = Need (Join-Path $repo $e) (Split-Path $e -Leaf)
   CopyTo $f.FullName $experts
 }
+$f = Need (Join-Path $repo 'components\ImageCollection\dclImageCollection60.bpl') 'dclImageCollection60.bpl'
+CopyTo $f.FullName $experts
 
 # the Material controls: their run-time and design-time packages (MaterialControls.dpk, dclMaterialControls.dpk
 # compiled for Windows) and the two units a Windows program uses, into Components\Android (the library path)

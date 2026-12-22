@@ -100,6 +100,11 @@ Setup changes Delphi 6's own folder:
   Controls for D6 Studio, `MaterialControls60.bpl` with its `.dcp` and `dclMaterialControls60.bpl`, into `Projects\Bpl`, added to Delphi 6's installed packages, their
   units into `Components\Android`, which Setup adds to Delphi 6's library path - Windows programs can use them too.
   Uninstalling takes them out again.
+- **The image collection components** of the modernized VCL: `TImageCollection` holds pictures at several
+  sizes and `TVirtualImageList` is the image list made of them, on the palette page Win32, each with an
+  editor. Their run-time units are in `vcl60.bpl`; the design package `dclImageCollection60.bpl` goes into
+  `Projects\Bpl` and is added to Delphi 6's installed packages, so both D6 Studio and Delphi 6's IDE show them.
+  Uninstalling takes it out again.
   Setup's **Components** page lists the two experts, the Windows 11 components and the Material controls, each on by
   default: leave out what you do not want. One left out of an update is taken out of the
   installation that had it.
@@ -233,7 +238,9 @@ file, describes them in full: every feature, its switches and what to know. In s
   VCL, file names, the clipboard, sorting and formatting.
 - **Per-monitor DPI.** Forms, fonts, controls, image lists, glyphs and theme parts scale to the
   monitor and rescale when moved. An image list can also be given its images drawn at larger
-  sizes - PNG files or bitmaps -, which it shows at the scales they fit.
+  sizes - PNG files or bitmaps -, which it shows at the scales they fit. `TImageCollection` and
+  `TVirtualImageList` do it from the form designer, with RAD Studio's names and form data: such forms
+  open in both.
 - **PNG images.** `TPicture` and `TImage` load `.png` files (`Graphics.TPngImage`) and draw them
   with their transparency, at design time too; form files hold them as RAD Studio does, so such
   forms load in both.

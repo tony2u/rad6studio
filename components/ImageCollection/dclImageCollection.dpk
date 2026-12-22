@@ -1,0 +1,54 @@
+{**********************************************************}
+{                                                          }
+{     D6 Studio                                            }
+{                                                          }
+{     Copyright (c) 2026 iznoguuud                         }
+{     Licensed under the MIT License: see LICENSE.txt      }
+{                                                          }
+{**********************************************************}
+
+package dclImageCollection;
+
+{ The image collection components, design-time part: their place on the
+  palette page *Win32* and their editors. Requires the vault's vcl package,
+  where ImageCollection and VirtualImageList live. }
+
+{$R 'ImageCollectionReg.dcr'}
+{$ALIGN 8}
+{$ASSERTIONS OFF}
+{$BOOLEVAL OFF}
+{$DEBUGINFO ON}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS ON}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO ON}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES OFF}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST OFF}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}{$DESCRIPTION 'Image Collection Components'}
+{$IFDEF VER140}
+  {$LIBSUFFIX '60'}
+{$ELSE}
+  {$LIBSUFFIX AUTO}
+{$ENDIF}
+{$DESIGNONLY}
+{$IMPLICITBUILD OFF}
+
+requires
+  rtl,
+  vcl,
+  designide;
+
+contains
+  ImageCollectionReg in 'ImageCollectionReg.pas';
+
+end.

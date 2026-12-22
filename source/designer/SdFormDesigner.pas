@@ -5040,10 +5040,10 @@ end;
 { a non-visual component whose tile is on the form: the root's, or a placed frame's while the frame
   shows (not on a hidden page). None while Show non-visual components is off - such a component is
   chosen in the Object TreeView or the Object Inspector, and no handles, drag, rubber band or arrow
-  key reaches it }
+  key reaches it -, except on a data module, which holds nothing else }
 function TFormDesigner.TileShown(C: TComponent): Boolean;
 begin
-  Result := DesignEnv.ShowNonVisual and (IsNonVisual(C) or
+  Result := (DesignEnv.ShowNonVisual or (FHostKind = hkDataModule)) and (IsNonVisual(C) or
     (InFrameInstance(C) and NonVisual(C) and TWinControl(C.Owner).Showing));
 end;
 
@@ -5212,6 +5212,14 @@ var
   CapDC: HDC;
   OldFont: HFONT;
   Designed: TList;
+  NewTile: Boolean;           // a tile or a name that was not shown came on top of the z-order
+
+  procedure ShowTile(W: TRawWnd);
+  begin
+    if HasVisibleStyle(W.FHandle) then Exit;
+    W.SetVisible(True);
+    NewTile := True;
+  end;
 
   { the next handle; a new one made at X, Y (SetVisible shows it on top) }
   function NextHandle: TGrabHandle;
@@ -5251,6 +5259,8 @@ var
       H.FActive := Active;
       H.Invalidate;
     end;
+    { a handle shown before a new tile lies under it }
+    if NewTile then H.ToTop;
     H.SetVisible(True);
   end;
 
@@ -5267,6 +5277,7 @@ begin
     FHelperParent := Parent;
   end;
   { non-visual component tiles: the root's and its placed frames' }
+  NewTile := False;
   IIdx := 0;
   Designed := TList.Create;
   try
@@ -5291,7 +5302,7 @@ begin
       end;
       At := TileBounds(C).TopLeft;
       Icon.SetBounds(At.X, At.Y, IconSize, IconSize);
-      Icon.SetVisible(True);
+      ShowTile(Icon);
       { the name: centred under the tile, 2 px below it (Delphi 7, "Show component captions") }
       if DesignEnv.ShowCaptions and (C.Name <> '') then
       begin
@@ -5315,7 +5326,7 @@ begin
         end;
         with Icon.FCaption.FSize do
           Icon.FCaption.SetBounds(At.X + (IconSize - cx) div 2, At.Y + IconSize + 2, cx, cy);
-        Icon.FCaption.SetVisible(True);
+        ShowTile(Icon.FCaption);
       end
       else if Icon.FCaption <> nil then
         FreeAndNil(Icon.FCaption);

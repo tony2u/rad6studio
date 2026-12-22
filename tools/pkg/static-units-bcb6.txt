@@ -61,3 +61,6 @@ vclx|Tabs
 # vcldb60.bpl
 vcldb|DBCtrls
 vcldb|DBGrids
+vcl|BaseImageCollection
+vcl|ImageCollection
+vcl|VirtualImageList

@@ -22,3 +22,6 @@ rtl|ShellScaling
 vcl|Themes
 vcl|XPMan
 vcl|SdVclTheme
+vcl|BaseImageCollection
+vcl|ImageCollection
+vcl|VirtualImageList

@@ -7,6 +7,45 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [2.2.6.0] - 2026-12-22
+
+The shared IDE and RTL/VCL carry D6 Studio 2.2.6.0 (d7studio 2.2.6.0): images for every scale
+with `TImageCollection` and `TVirtualImageList` on the palette page *Win32*, with their editors;
+the Diagram tab's *Linked Classes*; smoother arrow heads and other fixes. As the RTL/VCL changed,
+the runtime packages, static libraries (Release and Debug), C++ headers, `.bpi`s, sources and the
+patch (`patch\Update4`, and `patch\Update2` for Delphi 6) are rebuilt; `patch\Update4` is the patch
+RAD Studio applies.
+
+### Added
+
+- **RTL/VCL**: `TImageCollection` holds pictures at several sizes; `TVirtualImageList` is the image
+  list made of them, for tool bars, menus, lists and trees. On the palette page *Win32*, each with an
+  editor: files such as `save.png`, `save_24.png` and `save@2x.png` become one image; existing image
+  lists can be imported; `AutoFill` fills a virtual list from its collection. The components,
+  properties and form data are named as RAD Studio's, so a form that uses them opens in both.
+- **Diagram tab**: *Linked Classes* adds the classes of other units linked to the unit's - ancestors,
+  descendants, the types of fields and properties, and dashed those the code uses; off at first.
+- **C++Builder**: `BaseImageCollection.hpp`, `ImageCollection.hpp` and `VirtualImageList.hpp` are in
+  `Include\vcl`, and the units are in the rebuilt `vcl.lib` and runtime packages.
+
+### Changed
+
+- **Diagram tab**: arrow heads are smoothed; its help explains circular references and the units with
+  red borders.
+- **Form designer**: *Hide Non-Visual Components* is disabled on a data module, which always shows its
+  components.
+- **Experts**: AI Assistant knows Claude Opus 5.6 (now Claude's default model) and Claude Sonnet 5.6,
+  Opus 5.6 for OpenRouter too; a chat goes on after the project's instructions, skills or tools change.
+- **Demos**: ModernDemo's icons are in image collections, its image lists are virtual image lists made
+  from them in the form designer, and the Display page shows disabled images; the Unicode page's sample
+  texts build in Delphi 6's IDE too.
+
+### Fixed
+
+- **RTL/VCL**: `TToolBar` with *Transparent* off paints its *Color* with visual styles, also with
+  *ShowCaptions*; a control's *Color* of `clWindow` is kept when its form is loaded; image lists scaled
+  for the display keep the faint pixels of their images.
+
 ## [2.2.5.0] - 2026-12-22
 
 The shared IDE carries D6 Studio 2.2.4.3, 2.2.4.4 and 2.2.5.0 (d7studio 2.2.4.3, 2.2.4.4 and 2.2.5.0): a

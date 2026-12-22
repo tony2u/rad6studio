@@ -19,9 +19,9 @@
 
 [Setup]
 AppName=RAD Studio
-AppVerName=RAD Studio 2.2.5.0
+AppVerName=RAD Studio 2.2.6.0
 AppId={{3DD5CDA0-651E-436C-8E93-9EFD39F13E7E}
-AppVersion=2.2.5.0
+AppVersion=2.2.6.0
 AppPublisher=rad6studio
 SetupIconFile=..\source\RAD_Logo.ico
 AppPublisherURL=https://github.com/tony2u/rad6studio
@@ -29,7 +29,7 @@ AppSupportURL=https://github.com/tony2u/rad6studio/issues
 AppUpdatesURL=https://github.com/tony2u/rad6studio/releases
 DefaultDirName={code:BcbDir}
 DefaultGroupName=RAD Studio
-OutputBaseFilename=RADStudio-2.2.5.0-setup
+OutputBaseFilename=RADStudio-2.2.6.0-setup
 OutputDir=..\dist
 UninstallDisplayIcon={app}\Bin\RAD6Studio.exe
 UninstallDisplayName=RAD Studio
@@ -38,6 +38,7 @@ SolidCompression=yes
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 UsePreviousAppDir=no
+WizardStyle=modern
 PrivilegesRequired=admin
 UsedUserAreasWarning=no
 MinVersion=10.0.18362
@@ -71,6 +72,7 @@ Source: "payload-bcb6\Projects\Bpl\dclMaterialControls.dcp"; DestDir: "{app}\Pro
 Source: "payload-bcb6\Projects\Bpl\W11Components60.bpl"; DestDir: "{app}\Projects\Bpl"; Flags: ignoreversion; Tasks: w11
 Source: "payload-bcb6\Projects\Bpl\W11Components.dcp"; DestDir: "{app}\Projects\Bpl"; Flags: ignoreversion; Tasks: w11
 Source: "payload-bcb6\Projects\Bpl\dclW11Components60.bpl"; DestDir: "{app}\Projects\Bpl"; Flags: ignoreversion; Tasks: w11
+Source: "payload-bcb6\Projects\Bpl\dclImageCollection60.bpl"; DestDir: "{app}\Projects\Bpl"; Flags: ignoreversion
 ; the patch and its applier stay under {app}\RAD6Studio: Setup applies them at
 ; the end of the installation and they put C++Builder 6's own files back at
 ; uninstall
@@ -92,6 +94,7 @@ Root: HKCU; Subkey: "Software\Borland\C++Builder\6.0\Known Packages"; ValueType:
 Root: HKCU; Subkey: "Software\Borland\C++Builder\6.0\Known Packages"; ValueType: string; ValueName: "{app}\Projects\Bpl\dclW11Components60.bpl"; ValueData: "Windows 11 Components (design)"; Tasks: w11; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Borland\C++Builder\6.0\Known Packages"; ValueType: string; ValueName: "{app}\Projects\Bpl\MaterialControls60.bpl"; ValueData: "Material Controls"; Tasks: material; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Borland\C++Builder\6.0\Known Packages"; ValueType: string; ValueName: "{app}\Projects\Bpl\dclMaterialControls60.bpl"; ValueData: "Material Controls (design)"; Tasks: material; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Borland\C++Builder\6.0\Known Packages"; ValueType: string; ValueName: "{app}\Projects\Bpl\dclImageCollection60.bpl"; ValueData: "Image Collection Components (design)"; Flags: uninsdeletevalue
 
 [InstallDelete]
 ; the desktop shortcut of RAD6 Studio (the name before the rename), so an
@@ -257,6 +260,14 @@ begin
   DelTree(ExpandConstant('{app}') + '\Demos\RAD6Studio\W11Demo', True, True, True);
 end;
 
+{ the image collection components' design package }
+procedure RemoveImageCollection;
+begin
+  DeleteFile(ExpandConstant('{app}') + '\Projects\Bpl\dclImageCollection60.bpl');
+  RegDeleteValue(HKEY_CURRENT_USER, BcbKey + '\Known Packages',
+    ExpandConstant('{app}') + '\Projects\Bpl\dclImageCollection60.bpl');
+end;
+
 { ---- the library path: C++Builder 6's Library\Search Path gets Components\W11 and Components\Android ---- }
 
 procedure AddOnePath(const Entry: String);
@@ -412,6 +423,7 @@ begin
   begin
     RemoveW11;
     RemoveMaterial;
+    RemoveImageCollection;
     RemoveLibraryPath;
     RunPatch(True, ExpandConstant('{tmp}\patch-restore.log'));
   end;
@@ -424,4 +436,3 @@ begin
   SystemOverride := ExpandConstant('{param:SystemFolder|}');
   Result := True;
 end;
-

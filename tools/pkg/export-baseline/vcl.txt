@@ -166,3 +166,150 @@
 +__tpdsc__ Graphics::TPngImage
 +Graphics::TPngImage::
 +__fastcall Controls::FitIntoArea(const Types::TPoint&, int, int, const Types::TRect&)
++__fastcall Baseimagecollection::Finalization()
++__fastcall Baseimagecollection::initialization()
++__fastcall Baseimagecollection::TCustomImageCollection::~TCustomImageCollection()
++__fastcall Baseimagecollection::TCustomImageCollection::AddLink(Baseimagecollection::TImageCollectionLink *)
++__fastcall Baseimagecollection::TCustomImageCollection::Change()
++__fastcall Baseimagecollection::TCustomImageCollection::Draw(Graphics::TCanvas *, const Types::TRect&, int, bool)
++__fastcall Baseimagecollection::TCustomImageCollection::GetBitmap(int, int, int)
++__fastcall Baseimagecollection::TCustomImageCollection::GetCount()
++__fastcall Baseimagecollection::TCustomImageCollection::GetDescriptionByIndex(int)
++__fastcall Baseimagecollection::TCustomImageCollection::GetIndexByName(const System::AnsiString)
++__fastcall Baseimagecollection::TCustomImageCollection::GetNameByIndex(int)
++__fastcall Baseimagecollection::TCustomImageCollection::IsIndexAvailable(int)
++__fastcall Baseimagecollection::TCustomImageCollection::MaxImageSize()
++__fastcall Baseimagecollection::TCustomImageCollection::RemoveLink(Baseimagecollection::TImageCollectionLink *)
++__fastcall Baseimagecollection::TCustomImageCollection::Renamed(int, const System::AnsiString, const System::AnsiString)
++__fastcall Baseimagecollection::TCustomImageCollection::TCustomImageCollection(Classes::TComponent *)
++__fastcall Graphics::LoadPictureStream(Graphics::TPngImage *, Classes::TStream *)
++__fastcall Imagecollection::Finalization()
++__fastcall Imagecollection::ImageNameOfFile(const System::AnsiString, int, int)
++__fastcall Imagecollection::initialization()
++__fastcall Imagecollection::TImageCollection::~TImageCollection()
++__fastcall Imagecollection::TImageCollection::Add(const System::AnsiString, Classes::TStream *)
++__fastcall Imagecollection::TImageCollection::Add(const System::AnsiString, const System::AnsiString)
++__fastcall Imagecollection::TImageCollection::Add(const System::AnsiString, unsigned int, const System::AnsiString, const System::AnsiString *, const int)
++__fastcall Imagecollection::TImageCollection::Add(const System::AnsiString, unsigned int, const System::AnsiString)
++__fastcall Imagecollection::TImageCollection::Assign(Classes::TPersistent *)
++__fastcall Imagecollection::TImageCollection::Delete(const System::AnsiString)
++__fastcall Imagecollection::TImageCollection::Delete(int)
++__fastcall Imagecollection::TImageCollection::Draw(Graphics::TCanvas *, const Types::TRect&, const System::AnsiString, bool)
++__fastcall Imagecollection::TImageCollection::Draw(Graphics::TCanvas *, const Types::TRect&, int, bool)
++__fastcall Imagecollection::TImageCollection::GetBitmap(const System::AnsiString, int, int)
++__fastcall Imagecollection::TImageCollection::GetBitmap(int, int, int)
++__fastcall Imagecollection::TImageCollection::GetCount()
++__fastcall Imagecollection::TImageCollection::GetDescriptionByIndex(int)
++__fastcall Imagecollection::TImageCollection::GetNameByIndex(int)
++__fastcall Imagecollection::TImageCollection::GetSourceImage(int, int, int)
++__fastcall Imagecollection::TImageCollection::ImportImages(Imglist::TCustomImageList *)
++__fastcall Imagecollection::TImageCollection::Loaded()
++__fastcall Imagecollection::TImageCollection::MaxImageSize()
++__fastcall Imagecollection::TImageCollection::SetImages(Imagecollection::TImageCollectionItems *)
++__fastcall Imagecollection::TImageCollection::TImageCollection(Classes::TComponent *)
++__fastcall Imagecollection::TImageCollectionItem::~TImageCollectionItem()
++__fastcall Imagecollection::TImageCollectionItem::Assign(Classes::TPersistent *)
++__fastcall Imagecollection::TImageCollectionItem::FindSource(int, int)
++__fastcall Imagecollection::TImageCollectionItem::GetDisplayName()
++__fastcall Imagecollection::TImageCollectionItem::GetPixels(int, int, Imglist::TBGRA[268435456] *)
++__fastcall Imagecollection::TImageCollectionItem::PutGraphic(Graphics::TGraphic *)
++__fastcall Imagecollection::TImageCollectionItem::SetName(const System::AnsiString)
++__fastcall Imagecollection::TImageCollectionItem::SetSourceImages(Imagecollection::TImageCollectionItemSources *)
++__fastcall Imagecollection::TImageCollectionItem::SourceFor(int, int)
++__fastcall Imagecollection::TImageCollectionItem::TImageCollectionItem(Classes::TCollection *)
++__fastcall Imagecollection::TImageCollectionItems::Add()
++__fastcall Imagecollection::TImageCollectionItems::AddFiles(Classes::TStrings *)
++__fastcall Imagecollection::TImageCollectionItems::GetImage(int)
++__fastcall Imagecollection::TImageCollectionItems::Need(const System::AnsiString)
++__fastcall Imagecollection::TImageCollectionItems::TImageCollectionItems(Imagecollection::TImageCollection *)
++__fastcall Imagecollection::TImageCollectionItems::Update(Classes::TCollectionItem *)
++__fastcall Imagecollection::TImageCollectionItemSources::Add()
++__fastcall Imagecollection::TImageCollectionItemSources::GetSource(int)
++__fastcall Imagecollection::TImageCollectionItemSources::TImageCollectionItemSources(Imagecollection::TImageCollectionItem *)
++__fastcall Imagecollection::TImageCollectionItemSources::Update(Classes::TCollectionItem *)
++__fastcall Imagecollection::TImageCollectionSourceItem::~TImageCollectionSourceItem()
++__fastcall Imagecollection::TImageCollectionSourceItem::Assign(Classes::TPersistent *)
++__fastcall Imagecollection::TImageCollectionSourceItem::GetDisplayName()
++__fastcall Imagecollection::TImageCollectionSourceItem::ImageChanged(System::TObject *)
++__fastcall Imagecollection::TImageCollectionSourceItem::SetImage(Imagecollection::TWICImage *)
++__fastcall Imagecollection::TImageCollectionSourceItem::TImageCollectionSourceItem(Classes::TCollection *)
++__fastcall Imagecollection::TWICImage::LoadFromStream(Classes::TStream *)
++__fastcall Imglist::ImageListsHaveAlpha()
++__fastcall Imglist::TDpiImageList::ScalesForDpi()
++__fastcall Virtualimagelist::Finalization()
++__fastcall Virtualimagelist::initialization()
++__fastcall Virtualimagelist::TVirtualImageList::~TVirtualImageList()
++__fastcall Virtualimagelist::TVirtualImageList::Add(const System::AnsiString, const System::AnsiString)
++__fastcall Virtualimagelist::TVirtualImageList::Add(const System::AnsiString, int)
++__fastcall Virtualimagelist::TVirtualImageList::AddItem(const System::AnsiString, const System::AnsiString, int)
++__fastcall Virtualimagelist::TVirtualImageList::AddResolutions()
++__fastcall Virtualimagelist::TVirtualImageList::Assign(Classes::TPersistent *)
++__fastcall Virtualimagelist::TVirtualImageList::Change()
++__fastcall Virtualimagelist::TVirtualImageList::Clear()
++__fastcall Virtualimagelist::TVirtualImageList::CollectionChanged(System::TObject *)
++__fastcall Virtualimagelist::TVirtualImageList::CollectionRenamed(int, const System::AnsiString, const System::AnsiString)
++__fastcall Virtualimagelist::TVirtualImageList::CreateStrip(int, int)
++__fastcall Virtualimagelist::TVirtualImageList::DefineProperties(Classes::TFiler *)
++__fastcall Virtualimagelist::TVirtualImageList::Delete(const System::AnsiString)
++__fastcall Virtualimagelist::TVirtualImageList::Delete(int)
++__fastcall Virtualimagelist::TVirtualImageList::GetIndexByName(const System::AnsiString)
++__fastcall Virtualimagelist::TVirtualImageList::GetNameByIndex(int)
++__fastcall Virtualimagelist::TVirtualImageList::GetShownSize(int)
++__fastcall Virtualimagelist::TVirtualImageList::IsDisabledSuffixStored()
++__fastcall Virtualimagelist::TVirtualImageList::Loaded()
++__fastcall Virtualimagelist::TVirtualImageList::MakeDesignImages()
++__fastcall Virtualimagelist::TVirtualImageList::MatchCollection()
++__fastcall Virtualimagelist::TVirtualImageList::Notification(Classes::TComponent *, Classes::TOperation)
++__fastcall Virtualimagelist::TVirtualImageList::OwnerDpi()
++__fastcall Virtualimagelist::TVirtualImageList::Rebuild()
++__fastcall Virtualimagelist::TVirtualImageList::ScalesForDpi()
++__fastcall Virtualimagelist::TVirtualImageList::SetAutoFill(bool)
++__fastcall Virtualimagelist::TVirtualImageList::SetAutoFillMode(Virtualimagelist::TImageListAutoFillMode)
++__fastcall Virtualimagelist::TVirtualImageList::SetDisabledGrayscale(bool)
++__fastcall Virtualimagelist::TVirtualImageList::SetDisabledOpacity(unsigned char)
++__fastcall Virtualimagelist::TVirtualImageList::SetDisabledSuffix(const System::AnsiString)
++__fastcall Virtualimagelist::TVirtualImageList::SetImageCollection(Baseimagecollection::TCustomImageCollection *)
++__fastcall Virtualimagelist::TVirtualImageList::SetImages(Virtualimagelist::TVirtualImageListItems *)
++__fastcall Virtualimagelist::TVirtualImageList::SetScaled(bool)
++__fastcall Virtualimagelist::TVirtualImageList::SetShownSize(int, int)
++__fastcall Virtualimagelist::TVirtualImageList::SkipBitmap(Classes::TStream *)
++__fastcall Virtualimagelist::TVirtualImageList::TVirtualImageList(Classes::TComponent *)
++__fastcall Virtualimagelist::TVirtualImageListItem::Assign(Classes::TPersistent *)
++__fastcall Virtualimagelist::TVirtualImageListItem::GetDisplayName()
++__fastcall Virtualimagelist::TVirtualImageListItem::SetCollectionIndex(int)
++__fastcall Virtualimagelist::TVirtualImageListItem::SetCollectionName(const System::AnsiString)
++__fastcall Virtualimagelist::TVirtualImageListItem::SetDisabled(bool)
++__fastcall Virtualimagelist::TVirtualImageListItem::TVirtualImageListItem(Classes::TCollection *)
++__fastcall Virtualimagelist::TVirtualImageListItems::Add()
++__fastcall Virtualimagelist::TVirtualImageListItems::GetImage(int)
++__fastcall Virtualimagelist::TVirtualImageListItems::TVirtualImageListItems(Virtualimagelist::TVirtualImageList *)
++__fastcall Virtualimagelist::TVirtualImageListItems::Update(Classes::TCollectionItem *)
++__tpdsc__ Baseimagecollection::TCustomImageCollection
++__tpdsc__ Baseimagecollection::TImageCollectionLink
++__tpdsc__ Baseimagecollection::TImageRenamedEvent
++__tpdsc__ Imagecollection::TImageCollection
++__tpdsc__ Imagecollection::TImageCollectionInterpolationMode
++__tpdsc__ Imagecollection::TImageCollectionItem
++__tpdsc__ Imagecollection::TImageCollectionItems
++__tpdsc__ Imagecollection::TImageCollectionItemSources
++__tpdsc__ Imagecollection::TImageCollectionOnDrawEvent
++__tpdsc__ Imagecollection::TImageCollectionOnGetBitmapEvent
++__tpdsc__ Imagecollection::TImageCollectionSourceItem
++__tpdsc__ Imagecollection::TWICImage
++__tpdsc__ Imglist::TDpiImageList
++__tpdsc__ Virtualimagelist::TImageListAutoFillMode
++__tpdsc__ Virtualimagelist::TVirtualImageList
++__tpdsc__ Virtualimagelist::TVirtualImageListItem
++__tpdsc__ Virtualimagelist::TVirtualImageListItems
++Baseimagecollection::TCustomImageCollection::
++Baseimagecollection::TImageCollectionLink::
++Imagecollection::TImageCollection::
++Imagecollection::TImageCollectionItem::
++Imagecollection::TImageCollectionItems::
++Imagecollection::TImageCollectionItemSources::
++Imagecollection::TImageCollectionSourceItem::
++Imagecollection::TWICImage::
++Imglist::TDpiImageList::
++Virtualimagelist::TVirtualImageList::
++Virtualimagelist::TVirtualImageListItem::
++Virtualimagelist::TVirtualImageListItems::

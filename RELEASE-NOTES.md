@@ -11,6 +11,63 @@ installing in [README.md](source/README.md).
 
 ## [Unreleased]
 
+## [2.2.5.0]
+
+> **An overview of the units' uses.** A unit's diagram shows its uses in labelled bands joined as a tree, a project's
+> groups its units by folder, and a new *Matrix* mode and a minimap show the whole of it at a glance.
+
+### Added
+
+- **IDE**
+  - Diagram tab
+    - *Matrix*: the units' uses as a dependency matrix, the units' names and the columns' numbers staying in view as
+      the cells scroll; a cell answers *Why Does A Use B?* and opens the place in the uses clause.
+    - *Group by Folder*: a project's units in a frame per folder, one line with its count between two frames.
+    - *Hide Indirect Lines*: a project's graph without the lines other lines already imply.
+    - *Minimap*: a small picture of a large diagram in its corner; a click or a drag on it scrolls there.
+
+### Changed
+
+- **IDE**
+  - Diagram tab
+    - A unit's uses are shown in labelled bands around it - Delphi's units, interface uses, implementation uses, used
+      by - their lines joined as a tree instead of meeting in one point.
+    - Delphi's units are one box that lists them.
+    - The lines of a project's graph end spread along the sides of the boxes.
+
+## [2.2.4.4]
+
+> **Linked forms as in Delphi 6.** A form that uses another form's image lists opens with its tool bar's buttons at
+> their size, and Undo and Redo are on the main tool bar.
+
+### Changed
+
+- **IDE**
+  - Undo and Redo are buttons of the main tool bar, after Open Project, instead of the code and design views' page bars.
+- **Form designer**
+  - A form that other open forms refer to is not closed on its own, as in Delphi 6; Close All and closing the project
+    still close every form.
+
+### Fixed
+
+- **Form designer**
+  - A tool bar using another form's image lists had larger buttons when its form was opened, or when that form was
+    closed or changed by undo; its buttons now keep their size, as in Delphi 6.
+  - A form with a main menu and other border icons or border style than the default grew by the menu bar's height each
+    time it was opened or read again.
+
+## [2.2.4.3]
+
+> **Components of other forms.** A tool bar's *Images*, a control's *PopupMenu* and every other reference can name a
+> component of another form of the project, as in Delphi 6, and such references are no longer lost.
+
+### Fixed
+
+- **Form designer**
+  - References to another form's components (`Images = frmMain.ImageList1`): the Object Inspector lists the components
+    of the project's other open forms and takes them; opening a form opens the forms it refers to, as Delphi 6 does; a
+    reference to a form that is closed is kept and saved instead of lost.
+
 ## [2.2.4.2]
 
 > **Tooltips like Windows' own.** The hints of programs built on the modernized RTL/VCL look like Windows'
@@ -2471,7 +2528,10 @@ The first release.
   - Updates in place, keeping the settings.
   - Installs Microsoft's WinHelp viewer for Delphi 7's help.
 
-[Unreleased]: https://github.com/tony2u/d6studio/compare/v2.2.4.2...HEAD
+[Unreleased]: https://github.com/tony2u/d6studio/compare/v2.2.5.0...HEAD
+[2.2.5.0]: https://github.com/tony2u/d6studio/compare/v2.2.4.2...v2.2.5.0
+[2.2.4.4]: https://github.com/tony2u/d6studio/compare/v2.2.4.3...v2.2.4.4
+[2.2.4.3]: https://github.com/tony2u/d6studio/compare/v2.2.4.2...v2.2.4.3
 [2.2.4.2]: https://github.com/tony2u/d6studio/compare/v2.2.4.1...v2.2.4.2
 [2.2.4.1]: https://github.com/tony2u/d6studio/compare/v2.2.4.0...v2.2.4.1
 [2.2.4.0]: https://github.com/tony2u/d6studio/compare/v2.2.3.1...v2.2.4.0

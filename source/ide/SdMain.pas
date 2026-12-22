@@ -100,6 +100,9 @@ type
   TDesignWindowHost = class(TInterfacedObject, ISdDesignHost)
   private
     FMain: TAppBuilder;
+    { the form the design windows work on: the Object Inspector's, which stays while the form's code is shown, else
+      the design view shown; nil: none }
+    function WorkDesigner: TFormDesigner;
   public
     function MainWindowRect: TRect;
     function WorkspaceOrigin: TPoint;
@@ -150,7 +153,6 @@ type
     function SqlBar: TWinControl; override;
     function SqlCompletions(Page: TEditorPage; List: TCIItemList; var Start: Integer): Boolean; override;
     function MinimapBar: TWinControl; override;
-    function UndoBar: TWinControl; override;
     function PaletteBar: TWinControl; override;
     function ViewTabsMenu: TPopupMenu; override;
     function ViewTabsAtRight: Boolean; override;
@@ -180,12 +182,14 @@ type
     function TypeModel(const FileName: string): TCIBrowseModel; override;
     procedure DiagramViewMade(View: TSdDiagramView); override;
     function UnitGraph(const FileName: string; out Focus: TUnitNode): TUnitGraph; override;
-    function DiagramForeignUnits: Boolean; override;
+    function DiagramOptions: TSdDiagramOptions; override;
     procedure OverrideMenu(Page: TEditorPage; Line: Integer; const ScreenPt: TPoint); override;
     procedure TestMarkMenu(Page: TEditorPage; Line: Integer; const ScreenPt: TPoint); override;
     function TestMarkNote(Page: TEditorPage; Line: Integer): string; override;
     procedure TestMarksWanted; override;
     procedure PageSaved(Page: TEditorPage); override;
+    function SameProject(A, B: TEditorPage): Boolean; override;
+    procedure OpenLinkedForms(Page: TEditorPage; Roots: TStrings); override;
     function PeekPage(const FileName: string; out Opened: Boolean): TEditorPage; override;
     procedure ClosePeeked(Page: TEditorPage); override;
     procedure UnitNames(Page: TEditorPage; const Prefix: string; List: TCIItemList); override;
@@ -202,6 +206,9 @@ type
     tbSep1: TToolButton;
     tbSaveAll: TToolButton;
     tbOpenProject: TToolButton;
+    tbSep7: TToolButton;
+    tbUndo: TToolButton;
+    tbRedo: TToolButton;
     tbSep2: TToolButton;
     tbAddToProject: TToolButton;
     tbRemoveFromProject: TToolButton;
@@ -232,11 +239,15 @@ type
     DiagramBar: TToolBar;
     tbDiagClasses: TToolButton;
     tbDiagUnits: TToolButton;
+    tbDiagMatrix: TToolButton;
     tbDiagForeign: TToolButton;
+    tbDiagFolders: TToolButton;
+    tbDiagIndirect: TToolButton;
     tbDiagSep1: TToolButton;
     tbDiagExpandAll: TToolButton;
     tbDiagCollapseAll: TToolButton;
     tbDiagReset: TToolButton;
+    tbDiagMinimap: TToolButton;
     ZoomBar: TToolBar;
     tbZoomOut: TToolButton;
     tbZoomIn: TToolButton;
@@ -376,7 +387,11 @@ type
     aDiagReset: TAction;
     aDiagClasses: TAction;
     aDiagUnits: TAction;
+    aDiagMatrix: TAction;
     aDiagForeign: TAction;
+    aDiagFolders: TAction;
+    aDiagIndirect: TAction;
+    aDiagMinimap: TAction;
     aDiagWhyUses: TAction;
     aViewHistory: TAction;
     aHistPrevChange: TAction;
@@ -588,11 +603,15 @@ type
     pmDiagSep1: TMenuItem;
     pmDiagClasses: TMenuItem;
     pmDiagUnits: TMenuItem;
+    pmDiagMatrix: TMenuItem;
     pmDiagForeign: TMenuItem;
+    pmDiagFolders: TMenuItem;
+    pmDiagIndirect: TMenuItem;
     pmDiagSep2: TMenuItem;
     pmDiagExpandAll: TMenuItem;
     pmDiagCollapseAll: TMenuItem;
     pmDiagReset: TMenuItem;
+    pmDiagMinimap: TMenuItem;
     MainMenu: TMainMenu;
     FileMenu: TMenuItem;
     New1: TMenuItem;
@@ -975,9 +994,6 @@ type
     tbRefactor: TToolButton;
     MinimapBar: TToolBar;
     tbMinimap: TToolButton;
-    UndoBar: TToolBar;
-    tbUndo: TToolButton;
-    tbRedo: TToolButton;
     MinimapPopup: TPopupMenu;
     mmShow: TMenuItem;
     mmSep1: TMenuItem;
@@ -1621,13 +1637,13 @@ type
     FTypeModelFiles: string;
     FOverrideFile, FOverrideClass: string;
     { the Diagram tab's Units mode: the uses graph of a project (SdUnitGraph; nil: none) - the texts it was brought up
-      to date with (PagesTextGen), its project's files, the files of the pages open then -; Delphi's units shown in it
-      ([Layout] DiagramDelphiUnits) }
+      to date with (PagesTextGen), its project's files, the files of the pages open then -; the options of the diagrams' pictures
+      ([Layout] DiagramOptionKeys) }
     FUnitGraph: TUnitGraph;
     FUnitGraphGen: Integer;
     FUnitGraphKey: string;
     FUnitGraphPages: TStringList;
-    FDiagramForeign: Boolean;
+    FDiagramOptions: TSdDiagramOptions;
     FRefs: TSdRefactorTools; // the refactorings, the Refactorings view (SdRefactorTools)
     FForms: TSdFormTools; // Search | Find in Forms and Replace in Forms (SdFormTools)
     FStruct: TSdStructTools; // Search | Structural Search and Replace, the saved patterns (SdStructTools)
@@ -1847,6 +1863,7 @@ type
     function UnitGraph(const FileName: string; out Focus: TUnitNode): TUnitGraph;
     procedure ShowUnitDependencies;
     procedure DiagramWhyUses;
+    procedure ToggleDiagramOption(Option: TSdDiagramOption);
     procedure ShowOverrideMenu(Page: TEditorPage; Line: Integer; const ScreenPt: TPoint);
     procedure OverrideHierarchyExecute(Sender: TObject);
     procedure ShowTypeHierarchy(const FileName, Source: string; Pos: Integer);
@@ -2153,6 +2170,7 @@ type
     procedure AttachToProcess;
     procedure ValidFormMap;
     function FormUnitOf(const ClassName: string; P: TSdProject): string;
+    function UnitOfForm(const FormName: string; P: TSdProject): TProjectUnit;
     function FindFormClass(const ClassName: string; P: TSdProject; out Pas, Dfm: string): Boolean;
     function AncestorDfms(const ClassName: string; Dfms: TStrings; P: TSdProject; Base: PString = nil): Boolean;
     function AncestorChain(const ClassName: string; Dfms, Classes: TStrings; P: TSdProject; Base: PString): Boolean;
@@ -2464,6 +2482,7 @@ type
     function ConfirmSave(Page: TWinControl): Boolean;
     procedure LeavePage(Page: TWinControl; Swap: Boolean);
     function CloseDoc(Doc: TWinControl; Prompt: Boolean): Boolean;
+    function CloseDocAsked(Doc: TWinControl): Boolean;
     procedure ActivatePage(Page: TWinControl);
     procedure AddPageTab(Page: TWinControl);
     procedure AddDoc(Doc: TWinControl);
@@ -3954,12 +3973,6 @@ begin
   Result := FMain.MinimapBar;
 end;
 
-{ Undo and Redo of the code and design views: the Edit menu's actions }
-function TMainServices.UndoBar: TWinControl;
-begin
-  Result := FMain.UndoBar;
-end;
-
 { Environment Options | Designer | Categories shown as: the palette bar's categories as a drop-down list (0) or as
   tabs (1, and a value it does not know) }
 function PaletteCategoryStyle: TPaletteCategories;
@@ -4121,9 +4134,9 @@ begin
   Result := FMain.UnitGraph(FileName, Focus);
 end;
 
-function TMainServices.DiagramForeignUnits: Boolean;
+function TMainServices.DiagramOptions: TSdDiagramOptions;
 begin
-  Result := FMain.FDiagramForeign;
+  Result := FMain.FDiagramOptions;
 end;
 
 procedure TMainServices.QuickFixMenu(Page: TEditorPage; const ScreenPt: TPoint);
@@ -4165,6 +4178,29 @@ procedure TMainServices.PageSaved(Page: TEditorPage);
 begin
   FMain.FFormMapStale := True; // its form may be of another class now, or new
   FMain.FTests.PageSaved(Page);
+end;
+
+function TMainServices.SameProject(A, B: TEditorPage): Boolean;
+begin
+  Result := FMain.ProjectOfFile(A.FileName) = FMain.ProjectOfFile(B.FileName);
+end;
+
+{ the unit of each form named in Roots (Images = frmMain.ImageList1: frmMain) - of Page's project, else of another
+  loaded one - opened with its form, not shown; one open already keeps its page }
+procedure TMainServices.OpenLinkedForms(Page: TEditorPage; Roots: TStrings);
+var
+  I: Integer;
+  U: TProjectUnit;
+  P: TEditorPage;
+begin
+  if FMain.FClosing then Exit;
+  for I := 0 to Roots.Count - 1 do
+  begin
+    U := FMain.UnitOfForm(Roots[I], FMain.ProjectOfFile(Page.FileName));
+    if (U = nil) or SameText(U.FileName, Page.FileName) then Continue;
+    P := FMain.OpenFile(U.FileName, False);
+    if P <> nil then P.EnsureDesigner;
+  end;
 end;
 
 { a file's page for Peek Definition: the open one, else one opened without being shown (its tab comes) }
@@ -4539,6 +4575,7 @@ procedure TAppBuilder.CreatePanes;
 var
   I: Integer;
   S: string;
+  DiagOpt: TSdDiagramOption;
 
 begin
   { the dock: the editor in the centre, areas at the left, the right and under the editor (the
@@ -4978,7 +5015,10 @@ begin
   { the Resources view: a tab of Project Manager's group (View | Project Windows | Resources); its status line shows
     the chosen resource or the file }
   FRes.MakeView(FDock, FProjPanel);
-  FDiagramForeign := Settings.ReadBool('Layout', 'DiagramDelphiUnits', True);
+  FDiagramOptions := [];
+  for DiagOpt := Low(TSdDiagramOption) to High(TSdDiagramOption) do
+    if Settings.ReadBool('Layout', DiagramOptionKeys[DiagOpt], DiagOpt in DefaultDiagramOptions) then
+      Include(FDiagramOptions, DiagOpt);
   { the pages' views' tabs (their strip's menu) and the file tabs in rows (the file tabs' menu) }
   FViewTabsRight := Settings.ReadBool('Layout', 'ViewTabsRight', False);
   aViewTabsLeft.Checked := not FViewTabsRight;
@@ -8859,6 +8899,7 @@ var
   HL: TStringList;
   V: TSdPackageView;
   S: string;
+  DiagOpt: TSdDiagramOption;
 begin
   if Settings = nil then
     Exit;
@@ -8899,7 +8940,8 @@ begin
     V := TSdPackageView(FPkgs.Views[0]);
   Settings.WriteInteger('Layout', 'PackageColumnWidth', V.ColumnWidth);
   Settings.WriteBool('Layout', 'ResourceStatusBar', FRes.Panel.ShowStatus);
-  Settings.WriteBool('Layout', 'DiagramDelphiUnits', FDiagramForeign);
+  for DiagOpt := Low(TSdDiagramOption) to High(TSdDiagramOption) do
+    Settings.WriteBool('Layout', DiagramOptionKeys[DiagOpt], DiagOpt in FDiagramOptions);
   Settings.WriteBool('Layout', 'ViewTabsRight', FViewTabsRight);
   Settings.WriteInteger('Layout', 'ResourceColumnWidth', FRes.View.ColumnWidth);
   WriteOptions(HistorySwitchTable, Settings, 'Layout');
@@ -9356,11 +9398,21 @@ begin
   aDiagReset.Enabled := Dgm <> nil;
   aDiagClasses.Enabled := Dgm <> nil;
   aDiagUnits.Enabled := Dgm <> nil;
-  aDiagClasses.Checked := (Dgm <> nil) and not P.DiagramUnits;
-  aDiagUnits.Checked := (Dgm <> nil) and P.DiagramUnits;
-  aDiagForeign.Enabled := aDiagUnits.Checked;
-  aDiagForeign.Checked := FDiagramForeign;
-  aDiagWhyUses.Enabled := aDiagUnits.Checked;
+  aDiagMatrix.Enabled := Dgm <> nil;
+  aDiagClasses.Checked := (Dgm <> nil) and (P.DiagramMode = dmClasses);
+  aDiagUnits.Checked := (Dgm <> nil) and (P.DiagramMode = dmUnits);
+  aDiagMatrix.Checked := (Dgm <> nil) and (P.DiagramMode = dmMatrix);
+  { the uses' options: Delphi's units in both pictures, the folders where the units' boxes have groups (not
+    in a unit's bands), the lines other lines imply in the layers' lines }
+  aDiagForeign.Enabled := aDiagUnits.Checked or aDiagMatrix.Checked;
+  aDiagForeign.Checked := doForeign in FDiagramOptions;
+  aDiagFolders.Enabled := aDiagForeign.Enabled and (Dgm.DiagramLayout <> dlBands);
+  aDiagFolders.Checked := doFolders in FDiagramOptions;
+  aDiagIndirect.Enabled := aDiagUnits.Checked and (Dgm.DiagramLayout = dlLayers);
+  aDiagIndirect.Checked := doHideIndirect in FDiagramOptions;
+  aDiagMinimap.Enabled := Dgm <> nil;
+  aDiagMinimap.Checked := doMinimap in FDiagramOptions;
+  aDiagWhyUses.Enabled := aDiagForeign.Enabled;
   { the History tab: its tool bar and menu act on the page shown's }
   aViewHistory.Enabled := (P <> nil) and P.CanHistory;
   aViewHistory.Checked := aViewHistory.Enabled and P.HistoryView;
@@ -11154,8 +11206,25 @@ begin
   Page := OpenFile(FProject.FileName, True);
   if Page = nil then
     Exit;
-  Page.DiagramUnits := True;
+  if Page.DiagramMode = dmClasses then
+    Page.DiagramMode := dmUnits;
   Page.ShowDiagram(True);
+end;
+
+{ a Diagram tab's option, every page's: the diagram shown follows - its small picture at once, its uses' picture
+  drawn again }
+procedure TAppBuilder.ToggleDiagramOption(Option: TSdDiagramOption);
+begin
+  if Option in FDiagramOptions then
+    Exclude(FDiagramOptions, Option)
+  else
+    Include(FDiagramOptions, Option);
+  if (ActivePage = nil) or not ActivePage.DiagramView or (ActivePage.Diagram = nil) then
+    Exit;
+  if Option = doMinimap then
+    ActivePage.Diagram.Minimap := doMinimap in FDiagramOptions
+  else if ActivePage.DiagramMode <> dmClasses then
+    ActivePage.ShowDiagram(True, False);
 end;
 
 { the Diagram tab's Why Does It Use It? for the two units of its LinkPair, in Search Results: a unit its clause names -
@@ -13613,44 +13682,14 @@ begin
   end;
 end;
 
-{ "Form1.Button1" or "Form1" among the forms that are open }
-{ a root (form, data module) by its name among the open designers - those of the designed page's
-  project first: two projects of the group may each have a Form1 }
+{ "Form1.Button1" or "Form1" among the forms that are open - of the designed form's project: two projects of the group
+  may each have a Form1 }
 function TDesignWindowHost.FindGlobalComponent(const Name: string): TComponent;
-var
-  I, P, Pass: Integer;
-  RootName, Rest: string;
-  Page: TEditorPage;
-  Prj: TSdProject;
 begin
-  Result := nil;
-  P := Pos('.', Name);
-  if P > 0 then
-  begin
-    RootName := Copy(Name, 1, P - 1);
-    Rest := Copy(Name, P + 1, MaxInt);
-  end
+  if FMain.FClosing then
+    Result := nil
   else
-  begin
-    RootName := Name;
-    Rest := '';
-  end;
-  Prj := FMain.CodeInsightProject;
-  for Pass := 0 to 1 do
-    for I := 0 to FMain.FPages.Count - 1 do
-    begin
-      Page := TEditorPage(FMain.FPages[I]);
-      if (Page.Designer <> nil) and (Page.Designer.Root <> nil) and
-        SameText(Page.Designer.Root.Name, RootName) and
-        ((Pass = 1) or ((Prj <> nil) and (Prj.FindUnit(Page.FileName) <> nil))) then
-      begin
-        if Rest = '' then
-          Result := Page.Designer.Root
-        else
-          Result := Page.Designer.Root.FindComponent(Rest);
-        Exit;
-      end;
-    end;
+    Result := FindDesignedComponent(Name, WorkDesigner, nil);
 end;
 
 procedure TDesignWindowHost.OpenRootByName(const RootName: string; Show: Boolean);
@@ -13661,8 +13700,15 @@ procedure TDesignWindowHost.DesignDialog(Dialog: TDesignDialog);
 begin
 end;
 
-{ the form the design windows work on: the Object Inspector's, which stays while the form's code
-  is shown, else the design view shown }
+function TDesignWindowHost.WorkDesigner: TFormDesigner;
+begin
+  Result := nil;
+  if FMain.FInspector <> nil then
+    Result := FMain.FInspector.Designer;
+  if Result = nil then
+    Result := FMain.ActiveDesigner;
+end;
+
 function TDesignWindowHost.FormDesigner: IDesigner;
 var
   D: TFormDesigner;
@@ -13670,11 +13716,7 @@ begin
   Result := nil;
   if FMain.FClosing then
     Exit;
-  D := nil;
-  if FMain.FInspector <> nil then
-    D := FMain.FInspector.Designer;
-  if D = nil then
-    D := FMain.ActiveDesigner;
+  D := WorkDesigner;
   if D <> nil then
     Result := D;
 end;
@@ -13993,7 +14035,7 @@ end;
 procedure TAppBuilder.TabsClose(Sender: TObject; Index: Integer);
 begin
   if (Index >= 0) and (Index < FDocs.Count) then
-    CloseDoc(TWinControl(FDocs[Index]), True);
+    CloseDocAsked(TWinControl(FDocs[Index]));
 end;
 
 { the keyboard to Doc's view - a file's (the code, the designed form, the diagram ...) or a resource's
@@ -14372,13 +14414,44 @@ begin
     LeavePage(Doc, not(FClosing or FClosingAll));
 end;
 
+{ a page the user closes (File|Close, a file tab's close box), asked about its changes: refused while other open
+  forms refer to its form's components, as Delphi 6 refuses it - their references would lose them }
+function TAppBuilder.CloseDocAsked(Doc: TWinControl): Boolean;
+begin
+  if (Doc is TEditorPage) and (TEditorPage(Doc).Designer <> nil) and TEditorPage(Doc).Designer.HasLinkedForms then
+  begin
+    MessageBox(Handle, PChar(Format('Module ''%s'' has open descendents or linked modules. Cannot close.',
+      [ExtractFileName(TEditorPage(Doc).FileName)])), 'Error', MB_OK or MB_ICONERROR);
+    Result := False;
+  end
+  else
+    Result := CloseDoc(Doc, True);
+end;
+
 { every page closes, the last first - those without a tab before them; False: one did not (Prompt: its changes
   were not let go) }
 function TAppBuilder.CloseAllDocs(Prompt: Boolean): Boolean;
+
+  { a form that other open forms refer to closes after them: their references keep its components while they
+    are asked about and saved }
+  function NextDoc: TWinControl;
+  var
+    I: Integer;
+  begin
+    for I := AllDocCount - 1 downto 0 do
+    begin
+      Result := AllDoc(I);
+      if not (Result is TEditorPage) or (TEditorPage(Result).Designer = nil) or
+        not TEditorPage(Result).Designer.HasLinkedForms then
+        Exit;
+    end;
+    Result := AllDoc(AllDocCount - 1);
+  end;
+
 begin
   Result := True;
   while AllDocCount > 0 do
-    if not CloseDoc(AllDoc(AllDocCount - 1), Prompt) then
+    if not CloseDoc(NextDoc, Prompt) then
     begin
       Result := False;
       Exit;
@@ -16481,15 +16554,8 @@ end;
 
 { a form, data module or frame of the project has this name }
 function TAppBuilder.RootNameUsed(const Name: string): Boolean;
-var
-  K: Integer;
 begin
-  Result := True;
-  if FProject <> nil then
-    for K := 0 to FProject.UnitCount - 1 do
-      if SameText(FProject.Units[K].FormName, Name) then
-        Exit;
-  Result := False;
+  Result := (FProject <> nil) and (FProject.FindUnitByForm(Name) <> nil);
 end;
 
 function TAppBuilder.UniqueRootName(const Base: string): string;
@@ -17718,6 +17784,23 @@ begin
       end;
       if (Result = '') and not E.Beside then
         Result := E.Pas;
+    end;
+end;
+
+{ the unit of the form, data module or frame named FormName: P's, else the first of the loaded projects' (the group's,
+  the packages beside it); nil: none }
+function TAppBuilder.UnitOfForm(const FormName: string; P: TSdProject): TProjectUnit;
+var
+  I: Integer;
+begin
+  Result := nil;
+  if P <> nil then Result := P.FindUnitByForm(FormName);
+  if (Result <> nil) or (FGroup = nil) then Exit;
+  for I := 0 to FGroup.AllCount - 1 do
+    if FGroup.AllProject(I) <> nil then
+    begin
+      Result := FGroup.AllProject(I).FindUnitByForm(FormName);
+      if Result <> nil then Exit;
     end;
 end;
 
@@ -20938,7 +21021,7 @@ end;
 procedure TAppBuilder.ActClose(Sender: TObject);
 begin
   if ActiveDoc <> nil then
-    CloseDoc(ActiveDoc, True);
+    CloseDocAsked(ActiveDoc);
 end;
 
 function TAppBuilder.CloseAllFiles: Boolean;
@@ -22878,7 +22961,7 @@ var
   FromName, ToName: string;
   Units: Boolean;
 begin
-  Units := (ActivePage <> nil) and ActivePage.DiagramUnits;
+  Units := (ActivePage <> nil) and (ActivePage.DiagramMode <> dmClasses);
   pmDiagWhyUses.Visible := Units;
   pmDiagSep1.Visible := Units;
   if Units and (ActivePage.Diagram <> nil) and ActivePage.Diagram.LinkPair(FromName, ToName) then
@@ -23085,18 +23168,24 @@ begin
       else
         ResetView;
   end
-  else if (Sender = aDiagClasses) or (Sender = aDiagUnits) then
+  else if (Sender = aDiagClasses) or (Sender = aDiagUnits) or (Sender = aDiagMatrix) then
   begin
     if (ActivePage <> nil) and ActivePage.DiagramView then
-      ActivePage.DiagramUnits := Sender = aDiagUnits;
+      if Sender = aDiagUnits then
+        ActivePage.DiagramMode := dmUnits
+      else if Sender = aDiagMatrix then
+        ActivePage.DiagramMode := dmMatrix
+      else
+        ActivePage.DiagramMode := dmClasses;
   end
   else if Sender = aDiagForeign then
-  begin
-    { every page's Units mode follows; the one shown is drawn again }
-    FDiagramForeign := not FDiagramForeign;
-    if (ActivePage <> nil) and ActivePage.DiagramView and ActivePage.DiagramUnits then
-      ActivePage.ShowDiagram(True, False);
-  end
+    ToggleDiagramOption(doForeign)
+  else if Sender = aDiagFolders then
+    ToggleDiagramOption(doFolders)
+  else if Sender = aDiagIndirect then
+    ToggleDiagramOption(doHideIndirect)
+  else if Sender = aDiagMinimap then
+    ToggleDiagramOption(doMinimap)
   else if Sender = aDiagWhyUses then
     DiagramWhyUses
   else if (Sender = ViewUnitCommand) or (Sender = ViewFormCommand) then

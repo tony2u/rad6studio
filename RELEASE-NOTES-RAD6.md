@@ -7,6 +7,35 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [2.2.5.0] - 2026-12-22
+
+The shared IDE carries D6 Studio 2.2.4.3, 2.2.4.4 and 2.2.5.0 (d7studio 2.2.4.3, 2.2.4.4 and 2.2.5.0): a
+form can refer to components of another open form of the project, linked forms open and close as in
+Delphi 6, Undo and Redo are on the main tool bar, and the Diagram tab has a matrix, folder groups,
+indirect lines hidden and a minimap. The RTL/VCL patch, its rebuilt packages, static libraries and
+C++ headers did not change from 2.2.4.2; `patch\Update4` and `patch\Update2` stay as they were.
+
+### Added
+
+- **Form designer**: the Object Inspector lists components of the project's other open forms for a
+  component-valued property (`Images = frmMain.ImageList1`); opening a form opens the forms it refers
+  to; a reference to a closed form is kept and saved.
+- **Diagram tab**: *Matrix* mode shows the units' uses as a dependency matrix; *Group by Folder*
+  frames a project's units by folder; *Hide Indirect Lines* leaves out implied lines; *Minimap*
+  shows a small picture of the diagram; a unit's uses are shown in labelled bands with tree lines.
+
+### Changed
+
+- **IDE**: Undo and Redo are buttons of the main tool bar, after Open Project.
+- **Form designer**: a form other open forms refer to cannot be closed on its own; Close All and
+  closing the project close every form; a form's linked image lists keep tool bar buttons at their
+  size; a form with a main menu and non-default border does not grow when read again.
+
+### Fixed
+
+- **Form designer**: references to another form's components are no longer lost on save; a tool bar
+  using another form's image lists keeps its button size when that form is closed or changed by undo.
+
 ## [2.2.4.2] - 2026-12-21
 
 The shared IDE and RTL/VCL carry D6 Studio 2.2.4.1 and 2.2.4.2 (d7studio 2.2.4.1 and 2.2.4.2): a

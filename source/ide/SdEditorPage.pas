@@ -105,7 +105,6 @@ type
     function DesignerBar: TWinControl; virtual;
     function CodeBar: TWinControl; virtual;        // a bar of the code view's commands (none: nil)
     function MinimapBar: TWinControl; virtual;     // ... of its minimap's, at the bar's right end (none: nil)
-    function UndoBar: TWinControl; virtual;        // Undo / Redo of the code and design views (none: nil)
     { the designer's palette bar: the design view's second bar, under its page bar (none: nil) }
     function PaletteBar: TWinControl; virtual;
     function SqlBar: TWinControl; virtual;         // a .sql page's: its connection, Run (none: nil)
@@ -120,11 +119,11 @@ type
     procedure HistoryViewMade(View: TSdHistoryView); virtual;
     { a page's Diagram tab is made: its menu (the main form's) }
     procedure DiagramViewMade(View: TSdDiagramView); virtual;
-    { the Diagram tab's Units mode: the uses graph of the project FileName belongs to (its own when it is
-      a project's file), FileName's node in Focus; nil - none (the default). DiagramForeignUnits: Delphi's
-      units are shown, as boxes of their names (the default: they are) }
+    { the Diagram tab's Units and Matrix modes: the uses graph of the project FileName belongs to (its own when it is
+      a project's file), FileName's node in Focus; nil - none (the default). DiagramOptions: the options of their
+      pictures and of every diagram's small picture (the default: Delphi's units, folders, the small picture) }
     function UnitGraph(const FileName: string; out Focus: TUnitNode): TUnitGraph; virtual;
-    function DiagramForeignUnits: Boolean; virtual;
+    function DiagramOptions: TSdDiagramOptions; virtual;
     { what Page's bar holds changed (Editor Options | Navigation bar, another kind of file): the
       bar of the page shown is arranged again }
     procedure PageBarChanged(Page: TEditorPage); virtual;
@@ -201,6 +200,11 @@ type
     { the breakpoints of Page into the markers of its editors: its code's, and a C++ page's header's
       (the header's editor was not read when the breakpoints were marked before); the default does nothing }
     procedure RefreshBreakMarkers(Page: TEditorPage); virtual;
+    { A's and B's files belong to the same project (the default: True) }
+    function SameProject(A, B: TEditorPage): Boolean; virtual;
+    { the forms named Roots that Page's form refers to (SdDfmText.DfmReferencedRoots), each opened with its form
+      before Page's form is read, as Delphi opens a form's linked forms (the default does nothing) }
+    procedure OpenLinkedForms(Page: TEditorPage; Roots: TStrings); virtual;
   end;
 
   TPageBridge = class(TSdSourceBridge)
@@ -240,6 +244,8 @@ type
     function ProgramIconKey: string; override;
     function ProgramIcon: string; override;
     function OldProgramHeader: Boolean; override;
+    function SameProject(Other: TSdSourceBridge): Boolean; override;
+    function ReadAgain(const DfmText: string): Boolean; override;
   end;
 
   { the page's file and its form for the History tab (SdHistoryFrame) }
@@ -363,6 +369,7 @@ type
     FPlacedSeq: Integer;
     FEncodingChanged: Boolean;    // converted to another encoding, not saved yet
     FDesignFailed: Boolean;
+    FDesignOpening: Boolean;          // EnsureDesigner is under way: a form it opens first may refer back to this one
     { ReleaseDesigner: the designer is out until RestoreDesigner, which shows the Design tab again
       when it was shown and selects what was selected }
     FReleased: Boolean;
@@ -482,8 +489,8 @@ type
     { a form's text as its file holds it: binary when the file is }
     function FormBytesOf(const Dfm: string): string;
     procedure DiagramGoto(Sender: TObject; const FileName: string; Line, Col: Integer);
-    function GetDiagramUnits: Boolean;
-    procedure SetDiagramUnits(Value: Boolean);
+    function GetDiagramMode: TSdDiagramMode;
+    procedure SetDiagramMode(Value: TSdDiagramMode);
     procedure PreviewLink(Sender: TObject; const Target: WideString);
     procedure ShowViewOf(Kind: TPageViewKind; Value, TakeFocus: Boolean);
     { the designer goes (Reload, DropDesigner), its zoom and scroll positions kept for the one made next
@@ -986,8 +993,9 @@ type
     property DesignView: Boolean read GetDesignView;
     property DiagramView: Boolean read GetDiagramView;
     property Diagram: TSdDiagramView read GetDiagram;    // nil until the tab was first shown
-    { the Diagram tab shows the units' uses (Units mode), not the unit's classes; a change shows it again }
-    property DiagramUnits: Boolean read GetDiagramUnits write SetDiagramUnits;
+    { the Diagram tab's picture: the unit's classes, the units' uses as lines (Units mode) or as a matrix (Matrix
+      mode); a change shows it again }
+    property DiagramMode: TSdDiagramMode read GetDiagramMode write SetDiagramMode;
     property HistoryView: Boolean read GetHistoryView;
     property History: TSdHistoryView read GetHistory;    // nil until the tab was first shown
     property PreviewView: Boolean read GetPreviewView;
@@ -1200,8 +1208,8 @@ type
   private
     FDiagram: TSdDiagramView;
     FWasShown: Boolean;          // shown before: its selection and place stay
-    FUnits: Boolean;             // Units mode: the units' uses, not the unit's classes
-    FShownUnits: Boolean;        // ... the mode it was shown in last
+    FMode: TSdDiagramMode;       // the picture: the unit's classes, the units' uses, as lines or as a matrix
+    FShownMode: TSdDiagramMode;  // ... the one it was shown in last
   public
     destructor Destroy; override;
     function Tab: string; override;
@@ -1419,11 +1427,6 @@ begin
   Result := False;
 end;
 
-function TIDEServices.UndoBar: TWinControl;
-begin
-  Result := nil;
-end;
-
 function TIDEServices.PaletteBar: TWinControl;
 begin
   Result := nil;
@@ -1443,9 +1446,9 @@ begin
   Result := nil;
 end;
 
-function TIDEServices.DiagramForeignUnits: Boolean;
+function TIDEServices.DiagramOptions: TSdDiagramOptions;
 begin
-  Result := True;
+  Result := DefaultDiagramOptions;
 end;
 procedure TIDEServices.PageBarChanged(Page: TEditorPage);
 begin
@@ -1601,6 +1604,15 @@ procedure TIDEServices.PageSaved(Page: TEditorPage);
 begin
 end;
 
+function TIDEServices.SameProject(A, B: TEditorPage): Boolean;
+begin
+  Result := True;
+end;
+
+procedure TIDEServices.OpenLinkedForms(Page: TEditorPage; Roots: TStrings);
+begin
+end;
+
 procedure TIDEServices.ShowPlaces(Page: TEditorPage; Places: TList; const ScreenPt: TPoint; Routine: Integer);
 var
   I: Integer;
@@ -1717,6 +1729,18 @@ end;
 function TPageBridge.OldProgramHeader: Boolean;
 begin
   Result := (IDE <> nil) and IDE.OldProgramHeader(FPage);
+end;
+
+function TPageBridge.SameProject(Other: TSdSourceBridge): Boolean;
+begin
+  Result := (IDE = nil) or not (Other is TPageBridge) or IDE.SameProject(FPage, TPageBridge(Other).FPage);
+end;
+
+{ the page's way of reading its form again: no undo step, the form as modified as it was }
+function TPageBridge.ReadAgain(const DfmText: string): Boolean;
+begin
+  FPage.ReadFormAgain(DfmText, DfmText);
+  Result := True;
 end;
 
 procedure TPageBridge.DesignerModified;
@@ -3983,13 +4007,14 @@ end;
 
 function TEditorPage.EnsureDesigner: Boolean;
 var
-  Errs, Anc: TStringList;
+  Errs, Anc, Roots: TStringList;
   D: TFormDesigner;
   S, DfmName: string;
   I: Integer;
 begin
   Result := FDesigner <> nil;
-  if Result or not FHasForm or FDesignFailed then Exit;
+  if Result or not FHasForm or FDesignFailed or FDesignOpening then Exit;
+  FDesignOpening := True;
   Errs := TStringList.Create;
   D := TFormDesigner.Create(DesignPanel, FBridge, False);     // the page's frame is around it
   try
@@ -3999,12 +4024,25 @@ begin
       D.ModuleClass := FRootModule;
       { an inherited form: its ancestors' forms first }
       Anc := TStringList.Create;
+      Roots := TStringList.Create;
       try
         if not LoadAncestors(FDfmText, Anc) then
           raise Exception.CreateFmt('the form of its ancestor %s is not found (it must be a form of the project)',
             [FSGetAncestorName(GetSource, FFormClass)]);
+        { the forms its components refer to before it, as Delphi opens a form's linked forms: the references
+          are set while the form is read, before its components' Loaded (a tool bar lays its buttons out by its
+          images there) }
+        DfmReferencedRoots(FDfmText, Roots);
+        for I := 0 to Anc.Count - 1 do DfmReferencedRoots(Anc[I], Roots);
+        if (Roots.Count > 0) and (IDE <> nil) then
+          try
+            IDE.OpenLinkedForms(Self, Roots);
+          except
+            ReportCaughtError('form designer, the forms ' + ExtractFileName(FormFileName) + ' refers to opened');
+          end;
         D.LoadFromText(DfmToHost(FDfmText), Errs, Anc);
       finally
+        Roots.Free;
         Anc.Free;
       end;
       if Errs.Count > 0 then
@@ -4041,6 +4079,7 @@ begin
       end;
     end;
   finally
+    FDesignOpening := False;
     D.Free;
     Errs.Free;
   end;
@@ -4416,15 +4455,15 @@ begin
   if FEditor.CanFocus then FEditor.SetFocus;
 end;
 
-function TEditorPage.GetDiagramUnits: Boolean;
+function TEditorPage.GetDiagramMode: TSdDiagramMode;
 begin
-  Result := TDiagramPageView(FViews[pvDiagram]).FUnits;
+  Result := TDiagramPageView(FViews[pvDiagram]).FMode;
 end;
 
-procedure TEditorPage.SetDiagramUnits(Value: Boolean);
+procedure TEditorPage.SetDiagramMode(Value: TSdDiagramMode);
 begin
-  if Value = DiagramUnits then Exit;
-  TDiagramPageView(FViews[pvDiagram]).FUnits := Value;
+  if Value = DiagramMode then Exit;
+  TDiagramPageView(FViews[pvDiagram]).FMode := Value;
   FViews[pvDiagram].Refresh;
 end;
 
@@ -7246,7 +7285,7 @@ begin
   if FPage.NavigationWanted then Nav := IDE.NavigationBar
   else if FPage.IsSql then Nav := IDE.SqlBar
   else Nav := nil;
-  FPage.FPageBar.Arrange([IDE.ZoomBar, IDE.UndoBar, IDE.CodeBar, Nav, IDE.MinimapBar], Nav);
+  FPage.FPageBar.Arrange([IDE.ZoomBar, IDE.CodeBar, Nav, IDE.MinimapBar], Nav);
 end;
 
 { a C++Builder source's header: the file name under the tab, the editor in its own slot }
@@ -7511,7 +7550,7 @@ end;
 
 procedure TDesignPageView.ArrangeBar;
 begin
-  FPage.FPageBar.Arrange([IDE.ZoomBar, IDE.UndoBar, IDE.DesignerBar], nil);
+  FPage.FPageBar.Arrange([IDE.ZoomBar, IDE.DesignerBar], nil);
 end;
 
 { the components of a palette category to drop on the form (SdPaletteBar) }
@@ -7550,6 +7589,7 @@ var
   Graph: TUnitGraph;
   Focus: TUnitNode;
   Keep: Boolean;
+  Options: TSdDiagramOptions;
 begin
   if FDiagram = nil then
   begin
@@ -7560,13 +7600,16 @@ begin
     FDiagram.OnGoto := FPage.DiagramGoto;
     if IDE <> nil then IDE.DiagramViewMade(FDiagram);
   end;
-  Keep := FWasShown and (FShownUnits = FUnits);
-  if FUnits then
+  Keep := FWasShown and (FShownMode = FMode);
+  if IDE <> nil then Options := IDE.DiagramOptions else Options := DefaultDiagramOptions;
+  FDiagram.Minimap := doMinimap in Options;
+  if FMode <> dmClasses then
   begin
     Graph := nil;
     Focus := nil;
     if IDE <> nil then Graph := IDE.UnitGraph(FPage.FFileName, Focus);
-    FDiagram.ShowUnits(Graph, Focus, (IDE = nil) or IDE.DiagramForeignUnits, Keep);
+    if FMode = dmMatrix then FDiagram.ShowMatrix(Graph, Focus, Options, Keep)
+    else FDiagram.ShowUnits(Graph, Focus, Options, Keep);
   end
   else
   begin
@@ -7580,7 +7623,7 @@ begin
     end;
   end;
   FWasShown := True;
-  FShownUnits := FUnits;
+  FShownMode := FMode;
   Result := veShow;
 end;
 

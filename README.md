@@ -17,7 +17,7 @@ bar and the Diagram, with the unit's header declarations merged in.
 
 The setup is on the [Releases](https://github.com/tony2u/rad6studio/releases/latest) page:
 
-`RADStudio-2.2.6.0-setup.exe`
+`RADStudio-2.2.7.0-setup.exe`
 
 RAD Studio checks its [GitHub releases](https://github.com/tony2u/rad6studio/releases) for updates
 (*Help | Check for Updates*). **Update** downloads the new setup, verifies its SHA-256, restores the
@@ -435,7 +435,8 @@ C++ specifics are in [RELEASE-NOTES-RAD6.md](RELEASE-NOTES-RAD6.md).
   work on it as on a Win32 form. A C++ program can also build its UI in code (`Demos\AndroidDemoCpp`).
 - **The RAD Studio IDE** - docked and tabbed views, the Scintilla code editor with code insight,
   Error Insight, quick fixes, refactorings, Find and Replace in Forms, Structural Search and Replace,
-  history, code metrics, diagrams, light and dark themes, and the familiar Delphi 6/C++Builder layout.
+  Inspect Project (the code inspections and unused code of a whole project, with a baseline file and
+  bulk fixes), history, code metrics, diagrams, light and dark themes, and the familiar Delphi 6/C++Builder layout.
 - **Profiler and diagnostics** - *Run | Profile*, the Profiler view with its call tree and flame
   graph, *View | Debug Windows | Diagnostic Tools* with process memory and CPU graphs, the
   Memory Leaks view and coverage.
@@ -515,7 +516,7 @@ Borland's `Lib\Debug` set) that *Use debug libraries* links.
 `Build-PatchBCB6.ps1` writes `patch\Update4` (`Files\` and `manifest.txt`); it is generated, not
 committed. `Make-InstallerBCB6.ps1` assembles `installer\payload-bcb6` (the IDE from `work\p2\ide`
 and `cb6build.exe` from `work\cb6build`) and compiles `installer\RAD6Studio.iss`, producing
-`dist\RADStudio-2.2.6.0-setup.exe`.
+`dist\RADStudio-2.2.7.0-setup.exe`.
 
 ## This repository
 
@@ -563,4 +564,3 @@ licenses, which [THIRD-PARTY-NOTICES.md](source/THIRD-PARTY-NOTICES.md) lists. D
 C++Builder 6 are not part of RAD Studio: it needs
 your own licensed C++Builder 6 installation, and the setup patches that installation in place.
 RAD Studio is not affiliated with, endorsed or sponsored by Borland or Embarcadero.
-

@@ -343,7 +343,7 @@ begin
   end
   else
   begin
-    Head := '  Width = 320'#13#10 + '  Height = 240'#13#10;
+    Head := '  Width = 696'#13#10 + '  Height = 480'#13#10;
     Size := '';
     Top := '108';
     FontName := 'MS Sans Serif';

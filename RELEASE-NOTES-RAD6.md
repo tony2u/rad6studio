@@ -7,6 +7,36 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [2.2.7.0] - 2026-12-25
+
+The shared IDE carries D6 Studio 2.2.7.0 (d7studio 2.2.7.0): Inspect Project and its baseline, the
+`cb6build -inspect` command, and the package component reports; `icons.bmp` has the new Inspect
+Project icon and the help has its topics. The modernized RTL/VCL did not change in 2.2.7: the
+C++Builder 6 runtime packages, static libraries, C++ headers, `.bpi`s, sources and the patch
+(`patch\Update4`) stay at 2.2.6.0. The IDE, `cb6build` and the two experts were rebuilt.
+
+### Added
+
+- **Inspect Project** (*Project | Inspect Project*): the code inspections and the search for unused
+  code of a whole project or project group in a view of its own, by inspection, unit or folder;
+  a baseline file beside the project (`.d6baseline`) that tells new, known and fixed findings
+  apart, and that holds the inspections that run, the same for everyone; *Fix* for the quick fixes
+  of many findings at once, previewed in the Refactorings view.
+- **`cb6build -inspect`**: reports the findings the project's baseline does not have, with exit
+  code 4 when a build and the tests passed; `cb6build` never writes the baseline. A C++Builder 6
+  project's Pascal units, if any, are inspected and one with none is skipped with a note.
+- **Packages**: compiling an installed package reports the components it added and those no
+  longer registered; the report of an install names all components, with their units.
+
+### Changed
+
+- **Help**: the Inspect Project topics (*Project|Inspect Project* and the Inspect Project view)
+  and the `-inspect` option and exit code 4 in *The command-line build*; `SdHelpMap.inc` names the
+  view for F1.
+- **C++Builder 6 projects**: `cb6build -inspect` accepts C++Builder projects; inspecting them
+  skips the `.bpr` itself and checks only their `.pas` units, or writes
+  `no Pascal units to inspect (C++Builder project)` and passes.
+
 ## [2.2.6.0] - 2026-12-22
 
 The shared IDE and RTL/VCL carry D6 Studio 2.2.6.0 (d7studio 2.2.6.0): images for every scale
@@ -1508,5 +1538,4 @@ RTL/VCL.
   debugger.
 - The optional D6 Studio AI assistant, Git expert and Windows 11 components are in the shared
   sources but are not installed by this setup.
-
 

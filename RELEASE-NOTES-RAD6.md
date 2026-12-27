@@ -7,6 +7,21 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [2.2.7.1] - 2026-12-27
+
+The shared IDE carries D6 Studio 2.2.7.1 (d7studio 2.2.7.1), a service release: the editor's
+`Scintilla.dll`, built again from Scintilla 5.6.9 and D6 Studio's changes to it, and the version. The
+modernized RTL/VCL did not change in 2.2.7.1: the C++Builder 6 runtime packages, static libraries,
+C++ headers, `.bpi`s, sources and the patch (`patch\Update4`) stay at 2.2.7.0. The IDE and
+`cb6build` were built again.
+
+### Changed
+
+- **Code editor**: `Scintilla.dll` is built again from Scintilla 5.6.9 and D6 Studio's changes to
+  it - inline hints, the parameter names shown inside a line - so the editor is as it was; the file
+  no longer carries the path of the machine the previous build was made on.
+- **Setup**: the version *Help | About* shows, and that Setup's file name carries, is 2.2.7.1.
+
 ## [2.2.7.0] - 2026-12-25
 
 The shared IDE carries D6 Studio 2.2.7.0 (d7studio 2.2.7.0): Inspect Project and its baseline, the
@@ -1538,4 +1553,3 @@ RTL/VCL.
   debugger.
 - The optional D6 Studio AI assistant, Git expert and Windows 11 components are in the shared
   sources but are not installed by this setup.
-

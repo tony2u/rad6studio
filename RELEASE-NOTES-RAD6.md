@@ -7,6 +7,47 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [2.3.0.0] - 2026-12-27
+
+The shared IDE carries D6 Studio 2.3.0.0 (d7studio 2.3.0.0): *Project | Find Duplicate Code*
+finds the code a project has more than once - also with other names and values, the copies that
+differ first -, compares two copies side by side or inline, takes a change over from one to the
+other and merges the copies into one routine; Code Lens tells a routine's copies, and when one was
+changed and the others were not; `cb6build -duplicates` reports the copies the project's baseline
+does not have, with exit code 4. Inspect Project reaches the units only a uses clause names.
+
+The modernized RTL/VCL did not change in 2.3.0.0: the C++Builder 6 runtime packages, static
+libraries, C++ headers, `.bpi`s, sources and the patch (`patch\Update4`) stay at 2.2.7.1. The IDE,
+`cb6build` and the two experts were built again.
+
+### Added
+
+- **Find Duplicate Code** (*Project | Find Duplicate Code*): the statements that are in a project
+  or a project group more than once, in a view of its own; the copies that differ come first, two
+  copies compared side by side or inline with the names that stand for one another taken as the
+  same; *Take Over Change* makes a change in the other copy too, *Merge into One Routine* replaces
+  the copies by calls of one routine, what differs its parameters; the copies you keep are
+  accepted into the project's `.d6baseline`.
+- **`cb6build -duplicates`**: reports the copies the baseline does not have, in the format
+  `-format` gives, and ends with exit code 4 when the build and the tests passed. A C++Builder 6
+  project's Pascal units, if any, are searched; one with none is skipped with a note, as
+  `-inspect` does.
+- **Code Lens**: a routine whose code has copies in the project says how many, and once it was
+  changed and they were not, that its list has them and *Compare Copies*.
+
+### Changed
+
+- **Inspect Project**: the units that only a uses clause names are inspected as well, those in the
+  project's folder or on its own search path; what they have is new against a baseline of before.
+
+### Fixed
+
+- **Views**: a list with a tree (Inspect Project, Metrics, Profiler ...) keeps the chosen row when
+  its view is docked or floated.
+- **Extract Method**: a variable assigned only under a condition keeps its value otherwise; a
+  variable of the routine around a nested one is handed over; no empty `var` is left; branches of
+  a `case` statement and types without a name are refused.
+
 ## [2.2.7.1] - 2026-12-27
 
 The shared IDE carries D6 Studio 2.2.7.1 (d7studio 2.2.7.1), a service release: the editor's

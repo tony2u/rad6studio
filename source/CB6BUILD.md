@@ -52,9 +52,9 @@ order, Delphi and C++Builder projects alike. Run `cb6build -help` for the list b
 | `-junit <file>` | Writes the test results as JUnit XML (runs the tests). *Delphi 6 projects only.* |
 | `-cobertura <file>` | Writes the coverage as Cobertura XML (runs the tests with coverage). *Delphi 6 projects only.* |
 | `-inspect` | Runs the code inspections over each project after its build and reports the findings its baseline does not have ([below](#inspections)). |
+| `-duplicates` | Searches each project for copied code after its build and reports the copies its baseline does not have ([below](#copied-code)). |
 | `-format text` | Messages as RAD Studio shows them: `[Error] Unit1.pas(24): ...` (the default). |
-| `-format msbuild` | Messages as MSBuild writes them: `C:\...\Unit1.pas(24): error D6: ...` - Azure DevOps, Jenkins and TeamCity read them as errors and warnings of the build. |
-| `-format github` | Messages as GitHub Actions' workflow commands: `::error file=src/Unit1.pas,line=24::...` - the errors and warnings are marked on the lines of the files, in the run and in a pull request. |
+| `-format msbuild` | Messages as MSBuild writes them: `C:\...\Unit1.pas(24): error D6: ...` - Azure DevOps, Jenkins and TeamCity read them as errors and warnings of the build. || `-format github` | Messages as GitHub Actions' workflow commands: `::error file=src/Unit1.pas,line=24::...` - the errors and warnings are marked on the lines of the files, in the run and in a pull request. |
 | `-timeout <s>` | Stops a test run that has not ended after `<s>` seconds (600 by default; 0: no limit). *Delphi 6 projects only.* |
 | `-quiet` | Writes errors only, and the summary of each project. |
 
@@ -114,13 +114,27 @@ cb6build -platform Android MyApp.bpr
 | 1 | A build failed - also a build event's command (or a project, its configuration or its baseline could not be read). |
 | 2 | Every build succeeded, but a test failed, raised an exception or could not run. |
 | 3 | The command line is wrong, a file is missing, or no C++Builder 6 was found. |
-| 4 | Every build succeeded and every test passed, but `-inspect` found something new. |
+| 4 | Every build succeeded and every test passed, but `-inspect` or `-duplicates` found something new. |
+
+## Copied code
+
+With `-duplicates` the units of each project that was built are searched for statements that are there more than once, as
+*Project ▸ Find Duplicate Code* does in the IDE, and the copies are compared with the same baseline file:
+
+- a new group of copies is written as a warning at each of its places, which names another one, and `cb6build` ends with
+  exit code 4 unless a build or a test failed;
+- a copy is new when its code came to one more routine, or when two copies that were accepted as the same differ now -
+  one of them was changed without the other;
+- the least size of a copy is the baseline's, else 75 tokens - about ten lines -; without a baseline every copy is new.
+- a C++Builder 6 project's Pascal units, if any, are searched; one with none is skipped with a note, as `-inspect` does.
+
+`-inspect` and `-duplicates` can be given together.
 
 ## Inspections
 
 With `-inspect` the code inspections and the search for unused code run over the units of each project that was built,
-as *Project ▸ Inspect Project* does in the IDE, and are compared with the project's baseline, `<project>.d6baseline`
-beside it:
+as *Project ▸ Inspect Project* does in the IDE - the units its source lists, and those only a uses clause names that are in
+its folder or on its own search path -, and are compared with the project's baseline, `<project>.d6baseline` beside it:
 
 - a finding the baseline does not have is written as a warning (unused code as a hint) at its line, in the format
   `-format` gives - also with `-quiet` -, and `cb6build` ends with exit code 4 unless a build or a test failed;
@@ -156,6 +170,7 @@ found: DUnit is not on the paths), that does not start, runs no test or does not
 
 With `-coverage` the host runs under RAD Studio's coverage: each line of the test project's units -
 its test units left out - is counted the first time it runs, at almost full speed.
+
 
 ## Reports
 

@@ -7,6 +7,24 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [2.3.1.0] - 2026-12-28
+
+The shared IDE carries D6 Studio 2.3.1.0 (d7studio 2.3.1.0): the units a form's components need go
+into the uses clause of its unit at every save and compile, as in Delphi 6 - those of the
+components' classes and their ancestors (`DB` with `ADODB`, `Grids` with `DBGrids`), those a
+package asks for, and those of components placed earlier, not only of new ones. A C++Builder form
+unit is left alone: its components' units are the `#include` lines of its header, which the
+designer adds as the components are placed.
+
+The modernized RTL/VCL did not change in 2.3.1.0: the C++Builder 6 runtime packages, static
+libraries, C++ headers, `.bpi`s, sources and the patch (`patch\Update4`) stay at 2.2.7.1. The IDE,
+`cb6build` and the two experts were built again.
+
+### Fixed
+
+- **Form designer**: the uses clause of a Pascal form unit, as above.
+- **Demo**: the Open Tools API demo's selection editor that requires a unit, and its self-test.
+
 ## [2.3.0.0] - 2026-12-27
 
 The shared IDE carries D6 Studio 2.3.0.0 (d7studio 2.3.0.0): *Project | Find Duplicate Code*

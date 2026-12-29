@@ -7,6 +7,20 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [2.3.2.0] - 2026-12-29
+
+The shared IDE carries D6 Studio 2.3.2.0 (d7studio 2.3.2.0): the window classes a design package
+registers are removed when the package is unloaded, so compiling an installed package whose
+classes were left registered no longer ends RAD Studio.
+
+The modernized RTL/VCL did not change in 2.3.2.0: the C++Builder 6 runtime packages, static
+libraries, C++ headers, `.bpi`s, sources and the patch (`patch\Update4`) stay at 2.2.7.1. The IDE,
+`cb6build` and the two experts were built again.
+
+### Fixed
+
+- **IDE**: a package's window classes go with the package as it is unloaded.
+
 ## [2.3.1.0] - 2026-12-28
 
 The shared IDE carries D6 Studio 2.3.1.0 (d7studio 2.3.1.0): the units a form's components need go

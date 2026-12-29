@@ -21,7 +21,7 @@ const
   RepositoryUrl = 'https://github.com/tony2u/rad6studio';
 {$ELSE}
   { D6 Studio's public repository: its releases and its issues }
-  RepositoryUrl = 'https://github.com/iznoguuud/d6studio';
+  RepositoryUrl = 'https://github.com/tony2u/d6studio';
 {$ENDIF}
 
 { the computer's name (its NetBIOS name, as the network knows it) }

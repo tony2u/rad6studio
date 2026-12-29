@@ -7,6 +7,22 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [2.3.4.0] - 2026-12-29
+
+The shared IDE carries D6 Studio 2.3.4.0 (d7studio 2.3.4.0): the VCL's
+`TToolBar.CreateButtons` deletes the old buttons before the button size is set,
+so a tool bar with images and a drop-down button no longer has its buttons grow
+each time the DPI or the image list changes.
+
+This release rebuilds the modernized RTL/VCL: the C++Builder 6 runtime packages,
+the static libraries (Lib\Release and Lib\Debug), the `.bpi`s and the C++ headers
+are generated again from the changed `ComCtrls`; the patch `Update4` is new
+accordingly. Everything else stays as 2.3.3.0 left it.
+
+### Fixed
+
+- **RTL/VCL**: `TToolBar` buttons of a tool bar with images and a drop-down button grew at each DPI or image list change.
+
 ## [2.3.3.0] - 2026-12-29
 
 The shared IDE carries D6 Studio 2.3.3.0 (d7studio 2.3.3.0): the VCL's

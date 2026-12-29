@@ -7,6 +7,23 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [2.3.3.0] - 2026-12-29
+
+The shared IDE carries D6 Studio 2.3.3.0 (d7studio 2.3.3.0): the VCL's
+`TGraphicControl` frees its canvas with `FreeAndNil` and `WMPaint` checks that
+the canvas is there, so deleting a button from a tool bar that also holds a
+combo box no longer raises access violations, in the form designer and in
+programs.
+
+This release rebuilds the modernized RTL/VCL: the C++Builder 6 runtime packages,
+the static libraries (Lib\Release and Lib\Debug), the `.bpi`s and the C++ headers
+are generated again from the changed `Controls`; the patch `Update4` is new
+accordingly. Everything else stays as 2.2.7.1 left it.
+
+### Fixed
+
+- **RTL/VCL**: `TGraphicControl` freed while its parent paints (a button of a `TToolBar` with a combo box).
+
 ## [2.3.2.0] - 2026-12-29
 
 The shared IDE carries D6 Studio 2.3.2.0 (d7studio 2.3.2.0): the window classes a design package

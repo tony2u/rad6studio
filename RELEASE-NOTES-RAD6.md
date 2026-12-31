@@ -7,6 +7,19 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [2.3.5.0] - 2026-12-31
+
+The shared IDE carries D6 Studio 2.3.5.0 (d7studio 2.3.5.0): the file tabs' Back and Forward
+buttons keep their bottom border, and non-visual components show a designer hint while
+*Show component captions* is off. This release changes only the IDE and designer sources; the
+modernized RTL/VCL, the C++Builder 6 runtime packages, the static libraries and the patch
+`Update4` stay as 2.3.4.0 left them.
+
+### Fixed
+
+- **IDE**: the bottom border of the Back and Forward buttons beside the file tabs was cut off.
+- **Form designer**: non-visual components showed no designer hint; they do while *Show component captions* is off.
+
 ## [2.3.4.0] - 2026-12-29
 
 The shared IDE carries D6 Studio 2.3.4.0 (d7studio 2.3.4.0): the VCL's

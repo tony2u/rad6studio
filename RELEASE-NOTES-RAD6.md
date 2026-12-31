@@ -1,6 +1,6 @@
 # RAD Studio release notes
 
-RAD Studio is the C++Builder 6 port of [D6 Studio](https://github.com/iznoguuud/d6studio). This
+RAD Studio is the C++Builder 6 port of [D6 Studio](https://github.com/tony2u/d6studio). This
 file lists the port's own changes. The shared IDE's features and changes are in
 [RELEASE-NOTES.md](RELEASE-NOTES.md) and [source/FEATURES.md](source/FEATURES.md).
 

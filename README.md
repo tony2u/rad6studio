@@ -1,6 +1,6 @@
 # RAD Studio
 
-**RAD Studio** is a C++Builder 6 IDE built from the [D6 Studio](https://github.com/iznoguuud/d6studio)
+**RAD Studio** is a C++Builder 6 IDE built from the [D6 Studio](https://github.com/tony2u/d6studio)
 sources with C++Builder 6's `dcc32`, running on a modernized RTL/VCL. It opens, builds, designs and
 debugs C++Builder 6 projects (`.bpr`) while keeping the layout and the familiar workflow of the
 Delphi/C++Builder IDE. C++ code insight works on the VCL headers and the project's own files:

@@ -125,6 +125,8 @@ Type: files; Name: "{app}\Bin\import.log"
 Type: files; Name: "{app}\Bin\D6Studio.dof"
 ; the UTF-8 copy of bcc32, made from C++Builder 6's own bcc32.exe by Setup
 Type: files; Name: "{app}\Bin\bcc32u8.exe"
+; the UTF-8 copy of dcc32, made from C++Builder 6's own dcc32.exe by Setup
+Type: files; Name: "{app}\Bin\dcc32u8.exe"
 ; the patch, its applier and the backups of C++Builder 6's own files
 Type: filesandordirs; Name: "{app}\RAD6Studio"
 
@@ -210,7 +212,9 @@ begin
   end;
 end;
 
-{ ---- the UTF-8 C++ compiler: bcc32.exe under another name, with the manifest beside it ---- }
+{ ---- the UTF-8 compilers: bcc32.exe and dcc32.exe under other names, with the
+  manifests beside them: the C++ compiler and the Delphi compiler of a Delphi
+  unit or program - ---- }
 
 procedure CreateUtf8CppCompiler;
 var
@@ -224,6 +228,20 @@ begin
     SW_HIDE, ewWaitUntilTerminated, Code);
   if not FileExists(U8) then
     CopyFile(Bcc, U8, False);
+end;
+
+procedure CreateUtf8DelphiCompiler;
+var
+  Dcc, U8: String;
+  Code: Integer;
+begin
+  Dcc := BcbPath + '\Bin\dcc32.exe';
+  U8 := BcbPath + '\Bin\dcc32u8.exe';
+  if FileExists(U8) or (not FileExists(Dcc)) then Exit;
+  Exec(ExpandConstant('{sys}\cmd.exe'), '/c mklink /H "' + U8 + '" "' + Dcc + '"', '',
+    SW_HIDE, ewWaitUntilTerminated, Code);
+  if not FileExists(U8) then
+    CopyFile(Dcc, U8, False);
 end;
 
 { the Material controls: their packages, their palette page and their units }
@@ -364,6 +382,7 @@ begin
   begin
     ForceDirectories(StudioPath);
     CreateUtf8CppCompiler;
+    CreateUtf8DelphiCompiler;
     { an upgrade: put C++Builder 6's own files back first, then apply the new
       patch to them. The old backup is dropped so the new patch takes its own. }
     if FileExists(StudioPath + '\backup\state.txt') then

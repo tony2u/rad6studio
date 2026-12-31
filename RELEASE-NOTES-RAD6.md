@@ -7,6 +7,29 @@ file lists the port's own changes. The shared IDE's features and changes are in
 The newest version comes first. The version is the one *Help | About* shows and the setup's file
 name carries.
 
+## [2.3.5.1] - 2026-12-31
+
+The shared IDE carries D6 Studio 2.3.5.1 (d7studio 2.3.5.1): Messages, the Error List and Search
+Results select several lines and copy them (*Copy Current Line*, *Copy Selected Lines*, Ctrl+C,
+*Copy All Messages*); Search Results opens a file on Enter; Copy works in Query Results, Data
+Explorer, Test Explorer, Logcat, Duplicate Code, Inspect Project, Heap Snapshots and Diagnostic
+Tools. This release changes only the IDE and designer sources; the modernized RTL/VCL, the
+C++Builder 6 runtime packages, the static libraries and the patch `Update4` stay as 2.3.5.0 left
+them.
+
+Also in this release: RAD Studio's Setup now makes `dcc32u8.exe` beside `bcc32u8.exe`, so UTF-8
+Delphi units and programs compile with the UTF-8 compiler without the warning and without
+garbled non-ASCII text.
+
+### Added
+
+- **IDE**: Messages, Error List and Search Results can select several lines; Copy Current Line, Copy Selected Lines (Ctrl+C) and Copy All Messages in their menu.
+- **Setup**: RAD Studio's Setup creates `dcc32u8.exe` from C++Builder 6's `dcc32.exe` (with its manifest), as it creates `bcc32u8.exe`.
+
+### Fixed
+
+- **IDE**: Search Results opens a file at a line on Enter; Copy works in Query Results, Data Explorer, Test Explorer, Logcat, Duplicate Code, Inspect Project, Heap Snapshots and Diagnostic Tools.
+
 ## [2.3.5.0] - 2026-12-31
 
 The shared IDE carries D6 Studio 2.3.5.0 (d7studio 2.3.5.0): the file tabs' Back and Forward
